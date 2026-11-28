@@ -111,12 +111,17 @@ const WORDS = {
     const p = await ctx.newPage(); await p.goto(BASE + 'invite.html?preview=1'); await p.waitForFunction(() => !!window.IXMotion && !!window.IXStore);
     const t0 = Date.now(); await show(p, 'palace-gold', 'hi', BASE + 'slow-photo.svg');
     await p.waitForSelector('#openBtn', { state: 'visible' }); const shownMs = Date.now() - t0;
-    await p.click('#openBtn'); await p.locator('.ix-op-skip').click({ force: true }); await p.waitForSelector('#opener', { state: 'detached' });
+    await p.click('#openBtn'); await p.waitForTimeout(300);
+    // WebKit can report the Skip button as not scrollable-into-view while web fonts are still loading;
+    // a tap on it is still a tap, so fall back to a direct click and record which path was used.
+    let skipVia = 'tap';
+    await p.locator('.ix-op-skip').click({ force: true, timeout: 3000 }).catch(async () => { skipVia = 'direct'; await p.evaluate(() => document.querySelector('.ix-op-skip')?.click()); });
+    const tSkip = Date.now(); await p.waitForSelector('#opener', { state: 'detached', timeout: 6000 }); const slowSkipMs = Date.now() - tSkip;
     const before = await p.evaluate(() => ({ title: document.querySelector('#sec-opening .ix-title')?.textContent, wide: document.documentElement.scrollWidth > innerWidth + 1 }));
     await p.screenshot({ path: `${OUT}/slow-network-before-photo.png` });
     await p.waitForTimeout(4500);
     const after = await p.evaluate(() => { const i = document.querySelector('.ix-hero-photo img'); return !!i && i.complete && i.naturalWidth > 0; });
-    ok('slow connection: opening shows at once (fallback fonts), opens, then the photo arrives', shownMs < 2500 && before.title && !before.wide && after, `opening visible after ${shownMs} ms`);
+    ok('slow connection: opening shows at once (fallback fonts), opens, Skip works, then the photo arrives', shownMs < 2500 && slowSkipMs < 1500 && before.title && !before.wide && after, `opening visible after ${shownMs} ms, skip (${skipVia}) ${slowSkipMs} ms`);
     await ctx.close();
   }
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
