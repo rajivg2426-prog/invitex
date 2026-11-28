@@ -22,6 +22,8 @@ const DB = {
   'secret': { status: 'password_required' },
   'evil': { status: 'ok', invitation: { text: { en: { title: '<script>alert(1)</script>"x' } }, events: [], media: { cover: 'javascript:alert(1)' }, design: {} } },
   'unpaid': { status: 'not_open', title: 'Owner wedding' },
+  'with-card': { status: 'ok', invitation: { ...inv, shareCard: { url: 'https://x.supabase.co/storage/v1/object/public/invite-media/u/i/share-card-ab12cd34.jpg', v: 'ab12cd34' } } },
+  'bad-card': { status: 'ok', invitation: { ...inv, shareCard: { url: 'javascript:alert(1)' } } },
 };
 const calls = [];
 const fake = async (url, init = {}) => {
@@ -81,6 +83,14 @@ ok('other pages are not touched', html === PAGE && calls.length === n0);
 ok('Cloudflare variables win over js/config.js', calls.at(-1).url.startsWith('https://env.supabase.co/') && calls.at(-1).headers.apikey === 'sb_publishable_env');
 ok('buildMeta never throws on junk', !!buildMeta({ status: 'ok', invitation: { events: [{ date: 'nope' }] } }, 'https://a.b/invite?i=x').title);
 ok('default picture is small enough for WhatsApp (under 300 KB)', fs.statSync(new URL('../img/og-invite.jpg', import.meta.url)).size < 300 * 1024);
+{
+  const m = buildMeta(DB['with-card'], 'https://invitex.pages.dev/invite?i=with-card');
+  ok('card made on the Share tab is the WhatsApp picture, with its 1200×630 size', m.image.endsWith('/share-card-ab12cd34.jpg') && !m.hasOwnImage, m.image);
+  const h = (await run('/invite?i=with-card', WA)).html;
+  ok('card preview tags: og:image + width 1200 + height 630', tag(h, 'og:image').endsWith('share-card-ab12cd34.jpg') && tag(h, 'og:image:width') === '1200' && tag(h, 'og:image:height') === '630');
+  const b = buildMeta(DB['bad-card'], 'https://invitex.pages.dev/invite?i=bad-card');
+  ok('a broken card link is ignored (falls back to the designer picture)', b.image === inv.design.market.image, b.image);
+}
 const routes = JSON.parse(fs.readFileSync(new URL('../_routes.json', import.meta.url), 'utf8'));
 ok('_routes.json limits the function to invitation pages', routes.version === 1 && routes.include.join() === '/invite,/invite.html');
 

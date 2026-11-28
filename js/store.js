@@ -490,7 +490,7 @@
     async duplicateInvitation(id) {
       const src = await this.getInvitation(id);
       const copy = IX.deepClone(src);
-      copy.id = crypto.randomUUID(); copy.slug = ''; copy.status = 'draft'; copy.published = null; copy.publishedAt = null;
+      copy.id = crypto.randomUUID(); copy.slug = ''; copy.status = 'draft'; copy.published = null; copy.publishedAt = null; delete copy.shareCard;
       Object.values(copy.text).forEach((t) => t.title && (t.title += ' (copy)'));
       return this.saveInvitation(copy);
     }
@@ -499,6 +499,16 @@
       const ext = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'audio/mpeg': 'mp3', 'video/mp4': 'mp4' }[blob.type] || 'bin';
       const path = `${user.id}/${meta.invitationId || 'misc'}/${IX.uid('m_')}.${ext}`;
       this._check(await this.sb.storage.from(this.bucket).upload(path, blob, { contentType: blob.type, upsert: false, cacheControl: '31536000' }));
+      return this.sb.storage.from(this.bucket).getPublicUrl(path).data.publicUrl;
+    }
+    // The WhatsApp link-preview picture of an invitation: a new file per version (so no cache ever
+    // serves an old one), and the previous version is removed.
+    async putShareCard(invId, blob, version, oldUrl) {
+      const user = await this.getUser();
+      const path = `${user.id}/${invId}/share-card-${version}.jpg`;
+      const up = await this.sb.storage.from(this.bucket).upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
+      this._check(up);
+      if (oldUrl && !oldUrl.includes(path)) await this.deleteMedia(oldUrl).catch(() => {});
       return this.sb.storage.from(this.bucket).getPublicUrl(path).data.publicUrl;
     }
     async resolveMedia(ref) { return ref || ''; }

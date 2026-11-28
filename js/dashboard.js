@@ -507,11 +507,12 @@
           ${stylePicker()}
           <div class="copyrow"><input class="input" readonly value="${esc(link)}" aria-label="Invitation link" id="lnk"><button class="btn" id="cpy">Copy link</button></div>
           <div class="wa-prev" aria-label="How it looks in WhatsApp">
-            <div class="wa-bubble"><img id="waImg" alt="Your invitation card" width="1080" height="1350"><div id="waText" class="wa-text"></div><span class="wa-time">now</span></div>
+            <div class="wa-bubble"><div class="wa-lp"><img id="waImg" alt="Your invitation card" width="1200" height="630"><div class="wa-lp-t"><b>${esc(H.title(inv))}</b><span>${esc(link.replace(/^https?:\/\//, '').split('/')[0])}</span></div></div><div id="waText" class="wa-text"></div><span class="wa-time">now</span></div>
           </div>
+          <p class="tiny muted" id="waCardNote">${IX.isProduction ? 'Guests get one message: your card on top, then the message and the link. Tapping it opens the invitation, with its music.' : 'In Demo/Local mode the card can’t be put online, so WhatsApp shows a general picture above the link.'}</p>
           <div class="sx-actions">
-            <button class="btn wa" id="waCard">Send card on WhatsApp</button>
-            <a class="btn" target="_blank" rel="noopener" id="waAll" href="${esc(IX.whatsappUrl(msg))}">WhatsApp, text only</a>
+            <a class="btn wa" target="_blank" rel="noopener" id="waAll" href="${esc(IX.whatsappUrl(msg))}">Send on WhatsApp</a>
+            <button class="btn" id="waCard">Send card as a picture</button>
             <a class="btn" id="mailAll" href="${esc(IX.mailtoUrl('', 'Invitation: ' + H.title(inv), msg))}">Email</a>
             ${navigator.share ? '<button class="btn" id="nshare">More apps…</button>' : ''}
             <a class="btn ghost" target="_blank" rel="noopener" href="${esc(link)}">Open as a guest</a></div>
@@ -556,7 +557,24 @@
       }
     };
     const ready = paint();
-    ready.then(() => { body.querySelector('#waImg').src = cv.toDataURL('image/jpeg', 0.85); }).catch((e) => console.warn(e));
+    // The picture WhatsApp shows above the link: the card on a wide (1200×630) background, put online
+    // with the invitation so the link preview (functions/_middleware.js) can use it.
+    const waImg = body.querySelector('#waImg');
+    const sendBtn = body.querySelector('#waAll');
+    const shareReady = ready.then(async () => {
+      const blob = await linkPreviewJpeg(cv);
+      waImg.src = URL.createObjectURL(blob);
+      if (l === (inv.defaultLang || 'en')) await publishShareCard(inv, blob);   // the link preview shows the main-language card
+    }).catch((e) => { console.warn('Card preview could not be put online', e); });
+    // If the card is still being put online when Send is clicked, wait for it, so the first guests see it too.
+    let shareDone = false; shareReady.then(() => { shareDone = true; });
+    sendBtn.addEventListener('click', (e) => {
+      if (shareDone) return;
+      e.preventDefault();
+      const w = window.open('about:blank', '_blank');
+      const href = sendBtn.href;
+      Promise.race([shareReady, new Promise((r) => setTimeout(r, 8000))]).then(() => { if (w) w.location.href = href; else window.open(href, '_blank', 'noopener'); });
+    });
     // Card image + message as ONE WhatsApp message: the card, with the message (and RSVP link) as its caption.
     // Phones and tablets: the share sheet hands WhatsApp the picture and the text together, and WhatsApp
     // uses the text as the caption. Computers: a link can't attach a file, so the card is copied and
@@ -588,6 +606,43 @@
       await paint();
       cv.toBlob((b) => IX.download((inv.slug || 'invitation') + '.png', b), 'image/png');
     };
+  }
+
+  // 1200×630 JPEG (the size WhatsApp shows large above a link, and well under its 300 KB limit):
+  // a soft, blurred copy of the card fills the width and the card itself sits in the middle.
+  async function linkPreviewJpeg(card) {
+    const W = 1200, Hh = 630, c = document.createElement('canvas'); c.width = W; c.height = Hh;
+    const x = c.getContext('2d');
+    const sc = W / card.width;
+    x.fillStyle = '#222'; x.fillRect(0, 0, W, Hh);
+    x.filter = 'blur(18px) brightness(.8)';
+    x.drawImage(card, -60, (Hh - card.height * sc) / 2 - 60, W + 120, card.height * sc + 120);   // oversized, so the blur has no pale rim
+    x.filter = 'none';
+    const h = Hh - 40, w = Math.round(card.width * h / card.height);
+    x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 24;
+    x.drawImage(card, (W - w) / 2, 20, w, h);
+    for (const q of [0.85, 0.75, 0.65, 0.55]) {
+      const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', q));
+      if (b && b.size < 250000) return b;
+    }
+    return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.5));
+  }
+  async function sha8(blob) {
+    const d = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    return Array.from(new Uint8Array(d)).slice(0, 4).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  // Puts the link-preview picture online (Production only) and records it on the invitation and on
+  // its published copy, which is what the link preview reads. Only when the card has changed.
+  async function publishShareCard(inv, blob) {
+    if (!IX.isProduction || !H.store.putShareCard || inv.status !== 'published' || !inv.published) return;
+    const v = await sha8(blob);
+    const cur = inv.shareCard || {};
+    if (cur.v === v && inv.published.shareCard && inv.published.shareCard.v === v) return;
+    const url = await H.store.putShareCard(inv.id, blob, v, cur.url);
+    inv.shareCard = { url, v };
+    inv.published.shareCard = { url, v };
+    const saved = await H.store.saveInvitation(inv);
+    if (saved && D && D.inv === inv) Object.assign(inv, { updatedAt: saved.updatedAt });
   }
 
   function dataUrlBlob(u) {

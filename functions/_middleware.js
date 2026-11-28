@@ -46,6 +46,8 @@ const whenLine = (ev) => {
   return s;
 };
 const pictureOf = (inv) => {
+  const card = inv.shareCard && httpsUrl(inv.shareCard.url);   // the invitation card itself, 1200×630 (made on the Share tab)
+  if (card) return card;
   const m = inv.design && inv.design.market;
   const media = inv.media || {};
   const calligOnly = inv.calligraphy && inv.calligraphy.active !== false;   // drawn in the browser, no picture to share
@@ -66,8 +68,9 @@ export function buildMeta(result, pageUrl) {
     const place = ev ? clip([ev.venue, ev.city].filter(Boolean).join(', '), 90) : '';
     const desc = [sub, whenLine(ev), place].filter(Boolean).join(' · ') || 'Open your invitation and reply in one tap.';
     const pic = pictureOf(inv);
+    const isCard = !!(pic && inv.shareCard && pic === inv.shareCard.url);
     return { ...base, title, description: clip(desc + (desc.endsWith('.') ? '' : '.') + ' Tap to open and RSVP.', 200),
-      image: pic || base.image, imageAlt: pic ? 'Invitation card: ' + title : base.imageAlt, hasOwnImage: !!pic };
+      image: pic || base.image, imageAlt: pic ? 'Invitation card: ' + title : base.imageAlt, hasOwnImage: !!pic && !isCard };
   }
   if (st === 'password_required' || st === 'wrong_password') return { ...base, title: "You're invited", description: 'A private invitation. Open it with the password the host gave you.' };
   if (st === 'expired') return { ...base, title: clip(result.title, 90) || 'Invitation', description: 'This invitation has ended.' };

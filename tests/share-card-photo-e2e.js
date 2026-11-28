@@ -30,10 +30,10 @@ const STUB = "window.INVITEX_CONFIG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAUL
     }, photoUrl(cors));
     await host.goto(BASE + `index.html#/dash/${id}/share`); await host.waitForSelector('#waImg');
     const tag = cors ? 'photo site allows sharing (like Supabase)' : 'photo site refuses sharing';
-    const filled = await host.waitForFunction(() => /^data:image\/jpeg/.test(document.getElementById('waImg').src), null, { timeout: 15000 }).then(() => true, () => false);
+    const filled = await host.waitForFunction(() => (() => { const i = document.getElementById('waImg'); return /^blob:/.test(i.src) && i.complete && i.naturalWidth === 1200; })(), null, { timeout: 15000 }).then(() => true, () => false);
     ok(`${tag}: WhatsApp preview shows the card image`, filled);
     const natural = filled ? await host.evaluate(() => { const i = document.getElementById('waImg'); return i.complete && i.naturalWidth; }) : 0;
-    ok(`${tag}: preview image is 1080 wide`, natural === 1080, String(natural));
+    ok(`${tag}: preview image is the 1200-wide link picture`, natural === 1200, String(natural));
     // Is the photo itself on the card? Sample the middle of the arch, where the photo is drawn.
     const px = await host.evaluate(() => Array.from(document.getElementById('cardCanvas').getContext('2d').getImageData(540, 400, 1, 1).data).slice(0, 3)).catch(() => null);
     const green = px && px[1] > 140 && px[0] < 100;
