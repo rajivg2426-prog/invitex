@@ -41,7 +41,7 @@
       events: [model.newEvent(cat.main || cat.events[0])],
       highlights: [],
       hostsList: [], // [{ref, name, role}]
-      media: { cover: '', background: '', logo: '', decor: '', gallery: [], music: window.IXLibrary ? IXLibrary.defaultMusic(cat.id) : '', voice: '', video: '' }, // new invitations start with a sample track for the occasion
+      media: { cover: '', background: '', logo: '', decor: '', gallery: [], music: window.IXLibrary && IXLibrary.defaultMusic ? IXLibrary.defaultMusic(cat.id) : '', voice: '', video: '' }, // new invitations start with a sample track for the occasion
       design: {
         fonts: { ...t.fonts },
         fontScale: 1,

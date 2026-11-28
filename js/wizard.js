@@ -495,7 +495,7 @@
     body.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => {
       const c = IXT.CATEGORIES.find((x) => x.id === b.dataset.cat);
       // keep the starting music in step with the occasion, unless the host chose their own
-      if (window.IXLibrary && inv.media.music === IXLibrary.defaultMusic(inv.category)) inv.media.music = IXLibrary.defaultMusic(c.id);
+      if (window.IXLibrary && IXLibrary.defaultMusic && inv.media.music === IXLibrary.defaultMusic(inv.category)) inv.media.music = IXLibrary.defaultMusic(c.id);
       inv.category = c.id;
       W.galTab = IXGallery.TAB_FOR_CAT[c.id] || 'all';
       if (W.ai) { W.ai.cat = c.id; if (!W.ai.styleSetByUser) W.ai.style = null; }
