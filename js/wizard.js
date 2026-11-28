@@ -2,18 +2,19 @@
 (function () {
   'use strict';
   const IX = window.IX, M = IX.model, esc = IX.esc, H = window.H;
-  const STEPS = ['Design', 'Personalise', 'Style', 'Preview', 'Share'];
+  // Three steps: Choose a design, Personalise it (words, photos and, optionally, the look),
+  // then Preview & Share (check every page, pick the link, publish and send).
+  const STEPS = ['Choose', 'Personalise', 'Preview & Share'];
   const NSTEPS = STEPS.length;
   // One line per step telling the host what to do here and what comes next.
   const STEP_HELP = [
-    'Choose your design: a ready design, your own picture, AI or calligraphy. The preview shows it straight away. You can change it any time.',
-    'Add the names, date, place, photos and family details. Tip: you can also click any line on the card preview and type right there.',
-    'Optional: change fonts, colours, decorations and which parts appear. Skip this if you like the design as it is.',
-    'Check every page as your guests will see it: the cover, the invitation, events and RSVP, on a phone or a computer.',
-    'Pick your link name, publish, and send it on WhatsApp. You get a link and a QR code, and replies arrive in your RSVP dashboard.',
+    'Choose your design: a premium animated design, a ready design, your own picture, AI or calligraphy. The preview shows it straight away. You can change it any time.',
+    'Add the names, date, place, photos and family details. Tip: you can also click any line on the card preview and type right there. Colours, fonts and pages are under “Look & sections” if you want them.',
+    'Check every page as your guests will see it, pick your link name, publish, and send it on WhatsApp. Replies arrive in your RSVP dashboard.',
   ];
-  // Steps that can be skipped straight to Share.
-  const SKIPPABLE = [3, 4];
+  // Old links used five steps (Design, Personalise, Style, Preview, Share): map them onto the three.
+  const LEGACY_STEP = { 3: 2, 4: 3, 5: 3 };
+  const SKIPPABLE = [];
   // Friendly list of event locations for the time zone (the full world list was confusing).
   const TZ_CHOICES = [
     ['Asia/Kolkata', 'India'], ['Asia/Kathmandu', 'Nepal'], ['Asia/Dubai', 'UAE / Dubai'], ['Asia/Riyadh', 'Saudi Arabia / Kuwait / Qatar'],
@@ -39,7 +40,7 @@
     const inv = await H.store.getInvitation(id);
     if (!inv) { H.render('<div class="card"><h2>Invitation not found</h2><a class="btn" href="#/">Back</a></div>'); return; }
     normalise(inv);
-    W = { inv, step: step === 'share' ? NSTEPS : IX.clamp(IX.int(step, 1), 1, NSTEPS), lang: inv.defaultLang, pv: 'mobile', pvLang: null, saving: false, ready: false, pvOpener: false, pvZoom: 1, pvPage: 'cover' };
+    W = { inv, step: step === 'share' ? NSTEPS : IX.clamp(LEGACY_STEP[IX.int(step, 1)] || IX.int(step, 1), 1, NSTEPS), lang: inv.defaultLang, pv: 'mobile', pvLang: null, saving: false, ready: false, pvOpener: false, pvZoom: 1, pvPage: 'cover' };
     H.render(`
       <div class="wiz-head">
         <div><h1 id="wTitle">${esc(H.title(inv))}</h1><span class="tiny muted">Every change is saved automatically.</span></div>
@@ -81,7 +82,7 @@
       if (e.data?.type === 'ix-preview-lang') W.pvLang = e.data.lang;
       if (e.data?.type === 'ix-preview-opened') W.pvOpener = false;
       if (e.data?.type === 'ix-preview-page') pvMarkPage(PV_PAGES.find((p) => p[2].includes(e.data.id))?.[0] || W.pvPage);
-      if (e.data?.type === 'ix-preview-goto-done' && !e.data.found) IX.toast('That page is turned off on this card. You can turn it on in step 3, Style.');
+      if (e.data?.type === 'ix-preview-goto-done' && !e.data.found) IX.toast('That page is turned off on this card. You can turn it on in step 2, under Look & sections.');
       // typing directly on the card in the preview
       if (e.data?.type === 'ix-edit') {
         const { key, lang, value } = e.data;
@@ -353,11 +354,11 @@
     updateStatus();
     if (n < NSTEPS) nb.textContent = `Next: ${STEPS[n]} →`;
     const body = document.getElementById('stepBody');
-    [null, step1, stepFill, stepStyle, stepPreview, step6][n](body);
+    [null, step1, stepPersonalise, stepPreviewShare][n](body);
     body.insertAdjacentHTML('afterbegin', `<div class="step-guide"><span class="sg-n">Step ${n} of ${NSTEPS}: ${esc(STEPS[n - 1])}</span><span>${esc(STEP_HELP[n - 1])}</span>${SKIPPABLE.includes(n) ? '<button type="button" class="linkbtn sg-skip" id="skipShare">Skip to Share →</button>' : ''}</div>`);
     const sk = body.querySelector('#skipShare'); if (sk) sk.onclick = () => goStep(NSTEPS);
     // the page buttons follow the step: Preview opens on the cover
-    if (n === 4) pvGoto('cover');
+    if (n === 3) pvGoto('cover');
     // anything typed is saved before moving on, so going back and forth never loses work
     if (W.dirty) debouncedSave();
     document.querySelector('.step-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -475,7 +476,7 @@
       <h2>3. Colours &amp; shape</h2>
       <div class="swatches" role="radiogroup" aria-label="Colour theme">${th.palettes.map((p, i) => `<button type="button" class="swatch ${i === inv.paletteIndex ? 'on' : ''}" role="radio" aria-checked="${i === inv.paletteIndex}" data-pal="${i}"><i style="background:linear-gradient(135deg,${p.bg} 50%,${p.accent} 50%)"></i>${esc(p.name)}</button>`).join('')}</div>
       <div class="seg" role="radiogroup" aria-label="Card shape">${[['portrait', 'Tall (best for phones)'], ['landscape', 'Wide'], ['square', 'Square']].map(([l, n]) => `<label><input type="radio" name="layout" value="${l}" ${inv.layout === l ? 'checked' : ''}>${n}</label>`).join('')}</div>
-      <div class="row between" style="gap:.5rem"><p class="tiny muted" style="margin:0">You can fine-tune fonts and colours in step 3, Style.</p>
+      <div class="row between" style="gap:.5rem"><p class="tiny muted" style="margin:0">You can fine-tune fonts and colours in step 2, under Look &amp; sections.</p>
         <button type="button" class="btn sm ghost" id="resetDesign" title="Put back this design's own fonts and colours">↺ Reset design</button></div>
     </div>`;
     body.querySelectorAll('[data-way]').forEach((b) => (b.onclick = () => { W.way = b.dataset.way; step1(body); }));
@@ -1592,26 +1593,39 @@
           : `<p class="small muted" style="margin:0">Want names in artistic handwriting with flourishes and paper texture? Choose a calligraphy style in step 1.</p><button type="button" class="btn" id="toCallig">✒ See calligraphy styles</button>`}
       </div>
       <div id="styleLook"></div>`;
-    body.querySelectorAll('[data-spal]').forEach((b) => (b.onclick = () => { inv.paletteIndex = +b.dataset.spal; Object.assign(inv.design, { textColor: '', bgColor: '', accentColor: '' }); changed(); goStep(3, true); }));
+    body.querySelectorAll('[data-spal]').forEach((b) => (b.onclick = () => { inv.paletteIndex = +b.dataset.spal; Object.assign(inv.design, { textColor: '', bgColor: '', accentColor: '' }); changed(); goStep(2, true); }));
     const tc = body.querySelector('#toCallig'); if (tc) tc.onclick = () => { W.way = 'callig'; goStep(1); setTimeout(() => document.getElementById('designCard')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); };
     step5(body.querySelector('#styleLook'));
   }
-  /* ---------- Step 4: preview ----------
+  /* ---------- Step 2: Personalise ----------
+   * The words, photos and message first; the optional look (colours, fonts, decorations,
+   * sections) folded underneath, so most hosts never need to open it. */
+  function stepPersonalise(body) {
+    body.innerHTML = `<div id="p2Fill"></div>
+      <details class="fill-panel look-panel" id="fpLook" ${W.lookOpen ? 'open' : ''}>
+        <summary><span class="fp-n">✦</span><span><b>Look &amp; sections</b><small>Optional: colour theme, fonts, decorations, animation and which pages appear</small></span></summary>
+        <div class="fp-body" id="p2Style"></div></details>`;
+    stepFill(body.querySelector('#p2Fill'));
+    stepStyle(body.querySelector('#p2Style'));
+    const d = body.querySelector('#fpLook');
+    d.addEventListener('toggle', () => { W.lookOpen = d.open; });
+  }
+  /* ---------- Step 3: Preview & Share ---------- */
+  function stepPreviewShare(body) {
+    body.innerHTML = '<div id="p3Preview" class="stack"></div><div id="p3Share" class="stack"></div>';
+    stepPreview(body.querySelector('#p3Preview'));
+    step6(body.querySelector('#p3Share'));
+  }
+  /* ---------- preview ----------
    * The whole card as guests will see it, page by page, plus a short "ready to share?" check. */
   function stepPreview(body) {
-    const inv = W.inv, issues = readiness(inv).filter(([, t]) => !/link name/.test(t));
     const pages = PV_PAGES.map(([id, l]) => `<button type="button" class="pvs-page" data-pvs="${id}"><b>${l}</b><small>${{ cover: 'The first screen with names and date', invite: 'Welcome, family and your message', events: 'Each event, time and place, with directions', rsvp: 'How guests reply' }[id]}</small></button>`).join('');
     body.innerHTML = `<div class="card stack"><h2>See every page</h2>
         <p class="small muted" style="margin:0">Tap a page to see it in the preview${matchMedia('(max-width: 1020px)').matches ? '' : ' on the right'}. Switch between phone and computer at the top of the preview.</p>
         <div class="pvs-pages">${pages}</div>
         <div class="row" style="gap:.5rem;flex-wrap:wrap"><button type="button" class="btn" id="pvsGuest">▶ Open as a guest sees it</button><button type="button" class="btn ghost" id="pvsDesk">🖥 Computer view</button><button type="button" class="btn ghost" id="pvsMob">📱 Phone view</button></div>
       </div>
-      <div class="card stack"><h2>Ready to share?</h2>
-        ${issues.length ? `<ul class="ready-list">${issues.map(([k, t]) => `<li class="${k}">${k === 'bad' ? '⚠' : 'ℹ'} ${esc(t)}</li>`).join('')}</ul>
-          <div class="row" style="gap:.5rem"><button type="button" class="btn" data-back="2">← Back to Personalise</button></div>`
-          : '<p class="ready-ok">✓ Names, date, place and message are all in. You can share it next.</p>'}
-        <p class="tiny muted" style="margin:0">Guests can reply on the card. Their answers arrive in your RSVP dashboard after you publish.</p>
-      </div>`;
+`;
     const small = () => matchMedia('(max-width: 1020px)').matches;
     body.querySelectorAll('[data-pvs]').forEach((b) => (b.onclick = () => { pvGoto(b.dataset.pvs); if (small()) document.getElementById('fabPv').click(); }));
     body.querySelector('#pvsGuest').onclick = () => { W.pvOpener = true; pvMarkPage('cover'); pushPreview(); document.getElementById(small() ? 'fabPv' : 'pvFull').click(); };
@@ -1691,7 +1705,8 @@
       if (!(await H.store.slugAvailable(v, inv.id))) { msg.innerHTML = '<span class="err">This link name is already taken. Try another.</span>'; slugIn.setAttribute('aria-invalid', 'true'); return; }
       slugIn.removeAttribute('aria-invalid');
       msg.innerHTML = '✔ Available: <b>' + esc(IX.inviteUrl(v)) + '</b>';
-      if (inv.slug !== v) { inv.slug = v; changed(); }
+      // the link name is not shown on the card, so the preview is not redrawn (that would jump it back while the host browses pages)
+      if (inv.slug !== v) { inv.slug = v; changed(true, false); }
       body.querySelectorAll('.notice.bad').forEach((n) => { if (/link name/.test(n.textContent)) n.remove(); });
     }, 350);
     slugIn.addEventListener('input', () => { slugIn.value = slugIn.value.toLowerCase().replace(/\s+/g, '-'); checkSlug(); });
