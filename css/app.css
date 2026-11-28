@@ -1273,3 +1273,9 @@ main:has(.ax) { max-width: 1400px; }
 .mk-tile b { font-size: 14px; } .mk-tile small { font-size: 12px; color: var(--muted); }
 .mk-cur { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: .8rem; align-items: center; padding: .7rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .mk-cur img { width: 90px; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 6px; }
+
+/* Premium animated designs in the gallery (live looping preview from the Motion Engine) */
+.design-tile.premium { position: relative; }
+.dp-visual .pm-mini { aspect-ratio: 4 / 5; border-radius: 10px; }
+.dp-premium { position: absolute; z-index: 5; top: .45rem; left: .45rem; padding: .16rem .5rem; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: #3b2a06; background: linear-gradient(135deg, #f7e2a1, #d9b45f); box-shadow: 0 2px 6px rgba(60, 40, 0, .25); pointer-events: none; }
+.chip[data-gmotion].on { background: linear-gradient(135deg, #f7e2a1, #d9b45f); color: #3b2a06; border-color: #c9a24c; }

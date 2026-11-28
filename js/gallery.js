@@ -173,5 +173,16 @@
   }
   const matches = (id, f) => inTab(id, f.occ || 'all') && (!f.styles || !f.styles.length || f.styles.some((st) => (STYLE_OF[id] || []).includes(st))) && palFor(id, f.colours) >= 0;
 
-  window.IXGallery = { META, TABS, TAB_FOR_CAT, inTab, suggest, FONT_PAIRS, pairsFor, STYLES, STYLE_OF, DESC, COLOURS_F, palColours, palFor, matches };
+  /* ---------- premium animated designs (Motion Engine) ---------- */
+  // Their occasions, style words and descriptions come from each design's own spec,
+  // so a marketplace designer's design lands in the right tabs and filters too.
+  const ANIM = window.IXMotion ? IXMotion.FAMILIES : [];
+  if (window.IXMotion) { const gm = IXMotion.galleryMeta(); Object.assign(META, gm.meta); Object.assign(STYLE_OF, gm.style); Object.assign(DESC, gm.desc); }
+  const isPremium = (id) => !!(window.IXMotion && IXMotion.isPremium(id));
+  // f.motion: only premium animated designs; f.anim: animation families (envelope, doors, …)
+  const motionOk = (id, f) => (!f.motion || isPremium(id)) && (!f.anim || !f.anim.length || (isPremium(id) && f.anim.includes(IXMotion.familyOf(id))));
+  const matchesBase = matches;
+  const matchesAll = (id, f) => matchesBase(id, f) && motionOk(id, f);
+
+  window.IXGallery = { META, TABS, TAB_FOR_CAT, inTab, suggest, FONT_PAIRS, pairsFor, STYLES, STYLE_OF, DESC, COLOURS_F, palColours, palFor, matches: matchesAll, ANIM, isPremium };
 })();
