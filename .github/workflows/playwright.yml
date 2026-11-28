@@ -53,6 +53,11 @@ jobs:
         run: node tests/calligraphy.js
         env:
           BASE: http://localhost:8765/
+      - name: Run sample music & video library tests
+        if: ${{ !cancelled() && steps.server.outcome == 'success' }}
+        run: node tests/sample-library-e2e.js
+        env:
+          BASE: http://localhost:8765/
       - name: Upload test evidence
         if: always()
         uses: actions/upload-artifact@v6

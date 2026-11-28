@@ -1096,13 +1096,17 @@
       const ref = m[key];
       const u = ref ? U[ref] : '';
       const acc = kind === 'image' ? '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp' : kind === 'audio' ? '.mp3,audio/mpeg' : '.mp4,video/mp4';
+      const lib = window.IXLibrary && IXLibrary.find(ref);
       const prev = kind === 'image' ? `<div class="prev" style="${u ? `background-image:url('${esc(u)}');${key === 'logo' ? 'background-size:contain' : ''}` : ''}">${u ? '' : '🖼'}</div>`
-        : `<div class="prev">${kind === 'audio' ? '🎵' : '🎬'}</div>`;
+        : lib && lib.poster ? `<div class="prev" style="background-image:url('${esc(lib.poster)}')"></div>` : `<div class="prev">${kind === 'audio' ? '🎵' : '🎬'}</div>`;
+      const canLib = window.IXLibrary && (key === 'music' || key === 'video');
       return `<div class="media-slot">${prev}<div class="stack" style="--gap:.4rem">
         <div><b>${esc(label)}</b><div class="tiny muted">${esc(hint)}</div></div>
+        ${lib ? `<div class="lib-chosen">✦ Sample: <b>${esc(lib.title)}</b></div>` : ''}
         ${u && kind === 'audio' ? `<audio controls preload="none" src="${esc(u)}" style="width:100%"></audio>` : ''}
         ${u && kind === 'video' ? `<video controls preload="metadata" src="${esc(u)}" style="width:100%;max-height:180px;border-radius:8px"></video>` : ''}
-        <div class="row"><label class="btn sm">${u ? '⇄ Replace' : '⬆ Upload'}<input type="file" hidden accept="${acc}" data-slot="${key}" data-kind="${kind}"></label>
+        <div class="row">${canLib ? `<button type="button" class="btn sm ${u ? '' : 'primary'}" data-lib="${key}">${lib ? '⇄ Change sample' : kind === 'audio' ? '♪ Choose sample music' : '▶ Choose a sample video'}</button>` : ''}
+        <label class="btn sm">${u && !lib ? '⇄ Replace' : canLib ? '⬆ Upload your own' : u ? '⇄ Replace' : '⬆ Upload'}<input type="file" hidden accept="${acc}" data-slot="${key}" data-kind="${kind}"></label>
         ${u && kind === 'image' ? `<button class="btn sm" data-recrop="${key}">✂ Crop</button>` : ''}
         ${u ? `<button class="btn sm danger" data-del="${key}">✕ Remove</button>` : ''}</div></div></div>`;
     };
@@ -1129,10 +1133,10 @@
         ${slot('logo', 'Company / family logo', 'Shown small, in a round frame at the top of the card. A PNG with a transparent background works best.')}
       </div>
       <div class="card stack"><h2>Audio &amp; video</h2>
-        ${slot('music', 'Background music (MP3)', 'Starts after the guest taps “Open Invitation”. Guests can pause it any time. Max 12 MB.', 'audio')}
+        ${slot('music', 'Background music', 'Pick one of our free sample tracks, or upload your own MP3 (max 12 MB). Starts after the guest taps “Open Invitation”; guests can pause it any time.', 'audio')}
         ${slot('voice', 'Voice welcome message (MP3)', 'A personal spoken invitation. Max 12 MB.', 'audio')}
-        ${slot('video', 'Short video introduction (MP4)', 'Keep it under 1 minute. Max 40 MB.', 'video')}
-        <p class="tiny muted">Audio and video files are stored as uploaded (browsers cannot compress them). Use short clips for fast loading. Only upload music you have the right to use.</p>
+        ${slot('video', 'Video', 'Pick a free moving background (your title and date are shown on it), or upload your own MP4 under 1 minute (max 40 MB).', 'video')}
+        <p class="tiny muted">Sample music and videos are free for every invitation. Your own files are stored as uploaded (browsers cannot compress them), so use short clips for fast loading. Only upload music you have the right to use.</p>
       </div>`;
     const rerender = () => step2(body);
     const aspectOf = (key) => ({ cover: '4:5', background: '3:4', logo: 'free' }[key] || '4:5');
@@ -1143,6 +1147,16 @@
       if (!ref) return;
       if (m[key]) discard(m[key]);
       m[key] = ref; changed(); rerender();
+    }));
+    body.querySelectorAll('[data-lib]').forEach((b) => (b.onclick = async () => {
+      const key = b.dataset.lib;
+      const pick = await pickSample(key === 'music' ? 'audio' : 'video', m[key]);
+      if (!pick || pick === m[key]) return;
+      if (m[key]) discard(m[key]);
+      m[key] = pick;
+      if (key === 'video') inv.design.sections.media = true;
+      changed(); rerender();
+      IX.toast(`Added “${IXLibrary.find(pick).title}”`, 'ok');
     }));
     body.querySelectorAll('[data-recrop]').forEach((b) => (b.onclick = async () => {
       const key = b.dataset.recrop;
@@ -1192,6 +1206,46 @@
       discard(it.ref);
       it.ref = ref; changed(); rerender();
     }));
+  }
+
+  /* Sample library picker. Resolves to the chosen item's ref, or null. */
+  function pickSample(kind, current) {
+    const list = IXLibrary.forOccasion(kind === 'audio' ? IXLibrary.MUSIC : IXLibrary.VIDEO, W.inv.category);
+    const cat = (IXT.CATEGORIES.find((c) => c.id === W.inv.category) || {}).name || '';
+    const mins = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    const card = (x) => `<div class="lib-item ${x.ref === current ? 'on' : ''}">
+        ${kind === 'video' ? `<video class="lib-vid" muted loop playsinline preload="none" poster="${esc(x.poster)}" src="${esc(x.ref)}" aria-hidden="true"></video>`
+          : `<button type="button" class="lib-play" data-play="${esc(x.ref)}" aria-label="Play ${esc(x.title)}" aria-pressed="false"><span>▶</span></button>`}
+        <div class="lib-txt"><b>${esc(x.title)}</b>${x.occasions.includes(W.inv.category) && cat ? ` <span class="lib-tag">Suits ${esc(cat.toLowerCase())}</span>` : ''}
+          <span class="tiny muted">${esc(x.mood)}${kind === 'audio' ? ` · ${mins(x.secs)}, loops` : ' · loops'}</span></div>
+        <button type="button" class="btn sm ${x.ref === current ? '' : 'primary'}" data-use="${esc(x.ref)}">${x.ref === current ? '✓ In use' : 'Use this'}</button>
+      </div>`;
+    let audio = null;
+    return H.modal({
+      title: kind === 'audio' ? 'Choose sample music' : 'Choose a sample video',
+      wide: true,
+      body: `<p class="small muted">${kind === 'audio' ? 'Tap ▶ to listen.' : 'Each video is a short moving background that loops. Your invitation title and date are shown on top of it.'} All samples are free to use on any invitation.</p>
+        <div class="lib-list">${list.map(card).join('')}</div>`,
+      actions: [{ label: 'Cancel', value: null }],
+      onOpen: (mod, done) => {
+        const stop = () => { if (audio) { audio.pause(); audio = null; } mod.querySelectorAll('[data-play]').forEach((b) => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); b.firstElementChild.textContent = '▶'; }); };
+        mod.querySelectorAll('[data-play]').forEach((b) => (b.onclick = () => {
+          const was = b.classList.contains('on');
+          stop();
+          if (was) return;
+          audio = new Audio(b.dataset.play);
+          audio.play().catch(() => IX.toast('Could not play this track', 'bad'));
+          audio.onended = stop;
+          b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); b.firstElementChild.textContent = '❚❚';
+        }));
+        // videos play while they are on screen (cheap: each is about 300 KB)
+        const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()))) : null;
+        mod.querySelectorAll('.lib-vid').forEach((v) => (io ? io.observe(v) : v.play().catch(() => {})));
+        mod.querySelectorAll('[data-use]').forEach((b) => (b.onclick = () => { stop(); io && io.disconnect(); done(b.dataset.use); }));
+        const obs = new MutationObserver(() => { if (!mod.isConnected) { stop(); io && io.disconnect(); obs.disconnect(); } });
+        obs.observe(document.getElementById('modalRoot'), { childList: true });
+      },
+    });
   }
 
   /* ---------- Step 3: details & events ---------- */

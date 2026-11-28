@@ -274,6 +274,15 @@
   const deco = (ctx) => (ctx.inv.design.decorations && ctx.motif.corner ? `<div class="ix-corner tl" aria-hidden="true">${ctx.motif.corner}</div><div class="ix-corner tr" aria-hidden="true">${ctx.motif.corner}</div>` : '');
   const decoB = (ctx) => (ctx.inv.design.decorations && ctx.motif.corner ? `<div class="ix-corner bl" aria-hidden="true">${ctx.motif.corner}</div><div class="ix-corner br" aria-hidden="true">${ctx.motif.corner}</div>` : '');
   const divider = (ctx) => `<div class="ix-divider" aria-hidden="true">${ctx.motif.divider}</div>`;
+  // A sample-library video is a silent moving background: it loops on its own with the title and first date on top.
+  function libVideo(ctx, v) {
+    const lib = window.IXLibrary && IXLibrary.find(ctx.inv.media.video);
+    if (!lib) return '';
+    const inv = ctx.inv, ev = firstEvent(inv);
+    const date = ev ? IX.fmtDate(ev.date, inv.timezone, S.lang) : '';
+    return `<div class="ix-video ix-video-lib"><video autoplay muted loop playsinline preload="metadata" poster="${esc(lib.poster)}" src="${esc(v)}" aria-hidden="true"></video>
+      <div class="ix-video-over"><p class="ix-vo-title">${esc(M.txt(inv, S.lang, 'title') || '')}</p>${date ? `<p class="ix-vo-date">${esc(date)}</p>` : ''}</div></div>`;
+  }
   const sec = (id, inner, cls = '') => `<section class="ix-sec ix-sec-${id} reveal ${cls}" id="sec-${id}" aria-labelledby="h-${id}">${inner}</section>`;
   const h2 = (id, text) => `<h2 class="ix-h2" id="h-${id}">${esc(text)}</h2>`;
 
@@ -414,7 +423,7 @@
       const v = url(ctx.inv.media.video), a = url(ctx.inv.media.voice);
       if (!v && !a) return '';
       return sec('media', `${h2('media', t('message'))}${divider(ctx)}
-        ${v ? `<div class="ix-video"><video controls playsinline preload="metadata" src="${esc(v)}"></video></div>` : ''}
+        ${v ? libVideo(ctx, v) || `<div class="ix-video"><video controls playsinline preload="metadata" src="${esc(v)}"></video></div>` : ''}
         ${a ? `<div class="ix-audio"><p>${esc(t('playVoice'))}</p><audio controls preload="none" src="${esc(a)}" data-voice-audio></audio></div>` : ''}`, 'ix-card');
     },
     rsvp(ctx) {

@@ -202,6 +202,12 @@ body.layout-landscape .ix-gallery { grid-template-columns: repeat(4, 1fr); }
 /* media */
 .ix-video video { width: 100%; border-radius: 14px; background: #000; }
 .ix-audio { margin-top: 1rem; } .ix-audio audio { width: 100%; }
+.ix-video-lib { position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 16 / 9; background: #000; }
+.ix-video-lib video { position: absolute; inset: 0; height: 100%; object-fit: cover; border-radius: 0; }
+.ix-video-over { position: absolute; inset: 0; display: grid; place-content: center; gap: .3rem; padding: 1rem; text-align: center; color: #fff; background: radial-gradient(ellipse at center, rgba(0,0,0,.38), rgba(0,0,0,.08) 70%); }
+.ix-video-over p { margin: 0; text-shadow: 0 2px 12px rgba(0,0,0,.55); overflow-wrap: anywhere; }
+.ix-vo-title { font-family: var(--f-script); font-size: clamp(1.7rem, 7vw, 2.6rem); line-height: 1.15; }
+.ix-vo-date { font: 600 .82rem/1.3 system-ui, 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', sans-serif; letter-spacing: .14em; text-transform: uppercase; opacity: .95; }
 
 /* forms */
 .ix-form { text-align: left; display: grid; gap: 1rem; margin-top: 1rem; }
