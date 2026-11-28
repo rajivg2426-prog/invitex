@@ -37,6 +37,7 @@ PUBLIC_BASE_URL: 'https://invites.example.com/', // optional
 
 ### 2.3 Deploy
 - **Netlify / Cloudflare Pages / Vercel**: drag-and-drop the folder, or connect the repository with no build command and the root folder as the publish directory.
+  On Cloudflare Pages each merge to `main` deploys by itself. If a merge does not show up under **Deployments**, check **Settings → Builds** that the GitHub connection is active, then push or merge any new commit to `main`.
 - **GitHub Pages**: push the folder and enable Pages on the branch.
 - Serve over **HTTPS** (needed for clipboard, camera check-in and the native share sheet).
 
