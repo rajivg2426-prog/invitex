@@ -557,21 +557,32 @@
     };
     const ready = paint();
     ready.then(() => { body.querySelector('#waImg').src = cv.toDataURL('image/jpeg', 0.85); }).catch((e) => console.warn(e));
-    // Card image + message. Phones: the share sheet sends both together (pick WhatsApp, then the chat).
-    // Computers can't attach a file through a link, so the image is saved and WhatsApp opens with the message ready.
+    // Card image + message as ONE WhatsApp message: the card, with the message (and RSVP link) as its caption.
+    // Phones and tablets: the share sheet hands WhatsApp the picture and the text together, and WhatsApp
+    // uses the text as the caption. Computers: a link can't attach a file, so the card is copied and
+    // WhatsApp opens with the message typed; pasting the card there turns the typed message into its caption.
+    const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
     body.querySelector('#waCard').onclick = async () => {
       track('whatsapp');
       await ready;
       const name = (inv.slug || 'invitation') + '.png';
       const blob = dataUrlBlob(cv.toDataURL('image/png'));
       const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      if (touch && file && navigator.canShare && navigator.canShare({ files: [file], text: mp.value })) {
         try { await navigator.share({ files: [file], text: mp.value }); } catch (e) { /* closed the share sheet */ }
         return;
       }
+      let copied = false;
+      try {
+        if (navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; }
+      } catch (e) { console.warn('Could not copy the card', e); }
       window.open(IX.whatsappUrl(mp.value), '_blank', 'noopener');
-      IX.download(name, blob);
-      IX.toast('Card image saved. In WhatsApp, attach it with the clip button. The message is already typed.', 'ok', 7000);
+      const paste = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘V' : 'Ctrl+V';
+      if (copied) IX.toast(`Card copied. In WhatsApp, pick the chat and press ${paste}: the card goes in with your message as its caption. Then press Send.`, 'ok', 12000);
+      else {
+        IX.download(name, blob);
+        IX.toast('Card image saved. In WhatsApp, pick the chat, then attach the card with the clip button: your typed message moves under the picture as its caption. Then press Send.', 'ok', 12000);
+      }
     };
     body.querySelector('#dlImg').onclick = async () => {
       await paint();

@@ -38,12 +38,21 @@ const setup = async (ctx) => {
   ok('preview shows the message with the link highlighted', /warmly invited/.test(await host.locator('#waText').innerText()) && (await host.locator('#waText .wa-link').count()) === 1);
   await host.locator('.share-grid > .card').first().screenshot({ path: OUT + '/1-share-en.png' });
 
-  // Desktop has no file sharing: the image is saved and WhatsApp opens with the message.
-  const [dl, pop] = await Promise.all([host.waitForEvent('download'), host.waitForEvent('popup'), host.click('#waCard')]);
-  ok('desktop: card image downloads as PNG', /\.png$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  // Computer: the card is copied and WhatsApp opens with the message typed; pasting the card there
+  // makes the message its caption, so guests get ONE message (card + link).
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(BASE).origin });
+  const [pop] = await Promise.all([host.waitForEvent('popup'), host.click('#waCard')]);
   ok('desktop: WhatsApp opens with the short message', decodeURIComponent(pop.url()).includes("You're warmly invited") && decodeURIComponent(pop.url()).includes('RSVP here:'), pop.url().slice(0, 90));
   await pop.close();
-  ok('host is told how to attach the image', /attach it with the clip button/.test(await host.locator('.toast, [class*=toast]').first().innerText().catch(() => '')));
+  const clip = await host.evaluate(async () => { const it = (await navigator.clipboard.read())[0]; const b = await it.getType('image/png'); return [it.types.join(','), b.size]; }).catch((e) => ['', 0, String(e)]);
+  ok('desktop: the card image is copied, ready to paste', clip[0].includes('image/png') && clip[1] > 20000, JSON.stringify(clip));
+  ok('host is told to paste the card so the message becomes its caption', /Card copied\. In WhatsApp, pick the chat and press (Ctrl\+V|⌘V): the card goes in with your message as its caption/.test(await host.locator('#ix-toasts').innerText().catch(() => '')));
+  // Without clipboard access the card is downloaded instead, with the same caption advice.
+  await host.evaluate(() => { navigator.clipboard.write = () => Promise.reject(new Error('blocked')); document.getElementById('ix-toasts').innerHTML = ''; });
+  const [dl, pop2] = await Promise.all([host.waitForEvent('download'), host.waitForEvent('popup'), host.click('#waCard')]);
+  await pop2.close();
+  ok('desktop, no clipboard: card image downloads as PNG', /\.png$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  ok('desktop, no clipboard: told the message becomes the caption', /attach the card with the clip button: your typed message moves under the picture as its caption/.test(await host.locator('#ix-toasts').innerText().catch(() => '')));
 
   await host.click('label:has([name=msgLang][value=hi])'); await host.waitForTimeout(400);
   m = await msg();
