@@ -88,6 +88,30 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
   ok('LIB 7: guest page shows the sample video with the title on it', vid && /golden-sparkles\.mp4$/.test(vid.src) && vid.muted && vid.loop && /Kabir/.test(over), JSON.stringify(vid) + ' ' + over);
   await g.screenshot({ path: OUT + '/6-guest-video.png' });
 
+  // an invitation published before the library existed (music '') plays the occasion's track
+  await host.evaluate(async () => {
+    const inv = IX.model.newInvitation('birthday');
+    inv.media.music = ''; inv.slug = 'old-birthday'; inv.text.en.title = 'Riya turns 5';
+    await H.store.publish(inv);
+  });
+  const g2 = await ctx.newPage(); watch(g2, 'guest2');
+  await g2.goto(BASE + 'invite.html?i=old-birthday'); await g2.waitForSelector('#openBtn');
+  await g2.click('#openBtn'); await g2.waitForTimeout(1200);
+  if (!(await g2.locator('#musicBtn.on').count())) { await g2.click('#musicBtn').catch(() => {}); await g2.waitForTimeout(1200); }
+  ok('LIB 9: an older invitation with no music chosen plays the birthday sample', (await g2.locator('#musicBtn.on').count()) === 1);
+  await g2.close();
+
+  // a host who removes the music keeps it off for guests
+  await host.evaluate(async () => {
+    const inv = (await H.store.all('invitations')).find((i) => i.slug === 'sample-library-test');
+    inv.media.music = 'none'; await H.store.publish(inv);
+  });
+  const g3 = await ctx.newPage(); watch(g3, 'guest3');
+  await g3.goto(BASE + 'invite.html?i=sample-library-test'); await g3.waitForSelector('#openBtn');
+  await g3.click('#openBtn'); await g3.waitForTimeout(1000);
+  ok('LIB 10: music switched off stays off', (await g3.locator('#musicBtn').count()) === 0);
+  await g3.close();
+
   ok('LIB 8: no page errors', !errs.length, errs.join(' | '));
   fs.writeFileSync(OUT + '/results.json', JSON.stringify({ results, errs }, null, 2));
   await browser.close();
