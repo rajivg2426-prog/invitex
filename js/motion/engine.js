@@ -124,6 +124,8 @@
     });
     if (spec.author && spec.author.type && !['house', 'designer'].includes(spec.author.type)) errors.push('author.type: house or designer.');
     if (designer && (!spec.author || spec.author.type !== 'designer' || !spec.author.name)) errors.push('author: designer specs need { type: "designer", id, name }.');
+    // a designer can never replace a house design or a classic theme
+    if (designer && spec.id && ((DESIGNS[spec.id] && DESIGNS[spec.id]._source === 'house') || (window.IXT && IXT.THEMES[spec.id] && !DESIGNS[spec.id]))) errors.push('id: "' + spec.id + '" is already used by an InviteX design. Use your own, e.g. d-yourname-' + spec.id + '.');
     return { ok: !errors.length, errors, warnings: warn };
   }
   function lum(h) {
