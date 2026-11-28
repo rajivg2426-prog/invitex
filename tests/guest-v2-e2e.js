@@ -1,14 +1,16 @@
 /* V2 guest page, RSVP details, guest list filters and sharing centre.
  * Serve the repo (python3 -m http.server 8765) and run: node tests/guest-v2-e2e.js
  * Forces Demo/Local mode by stubbing js/config.js, so no Supabase project is touched. */
-const { chromium, devices } = require('playwright');
+// BROWSER=webkit runs the same test in WebKit (Safari's engine) on an iPhone profile.
+const pw = require('playwright'); const { devices } = pw; const chromium = pw[process.env.BROWSER || 'chromium'];
+const PHONE = process.env.BROWSER === 'webkit' ? 'iPhone 13' : 'Pixel 7';
 const fs = require('fs');
 const BASE = process.env.BASE || 'http://localhost:8765/', OUT = process.argv[2] || __dirname + '/e2e-output/guest-v2'; fs.mkdirSync(OUT, { recursive: true });
 const res = []; const ok = (t, c, n = '') => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + t + (n ? ' — ' + n : '')); };
 const STUB = "window.INVITEX_CONFIG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAULT_TIMEZONE:'Asia/Kolkata'};";
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 2 });
+  const ctx = await b.newContext({ ...devices[PHONE], deviceScaleFactor: 2 });
   await ctx.route(/wa\.me|calendar\.google|google\.com\/maps/, (r) => r.fulfill({ status: 200, body: 'stub' }));
   await ctx.route(/js\/config\.js/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: STUB }));
   const errs = []; ctx.on('page', (p) => p.on('pageerror', (e) => errs.push(e.message)));

@@ -59,9 +59,7 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
   await host.screenshot({ path: OUT + '/4-editor-after.png' });
 
   // publish
-  await host.click('#nextBtn'); await host.waitForSelector('#secList'); // style
-  await host.click('#nextBtn'); await host.waitForSelector('.pvs-pages'); // preview
-  await host.click('#nextBtn'); await host.waitForSelector('#slug'); // share
+  await host.click('#nextBtn'); await host.waitForSelector('.pvs-pages'); await host.waitForSelector('#slug'); // step 3: Preview & Share
   await host.fill('#slug', 'sample-library-test');
   await host.waitForSelector('text=Available', { timeout: 5000 });
   await host.waitForTimeout(900);
