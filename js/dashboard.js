@@ -78,10 +78,13 @@
   const msgLangs = () => (D.inv.languages || ['en']).filter((l) => l === 'en' || LANG_TPL[l]);
   const msgLang = () => (msgLangs().includes(D.inv.shareLang) ? D.inv.shareLang : msgLangs().includes(D.inv.defaultLang) ? D.inv.defaultLang : 'en');
   // toRsvp: the link opens straight on the reply form (used by reminders)
+  // WhatsApp remembers the preview of a link it has seen (even "no preview"), so each version of the
+  // card gets links of its own: ...&c=<card version>. The invitation page ignores it.
+  const cardTag = (inv) => (inv.shareCard && inv.shareCard.v ? { c: inv.shareCard.v } : {});
   function fill(tpl, guest, toRsvp = false) {
     const inv = D.inv, ev = (inv.events || []).find((e) => e.date) || inv.events[0] || {};
     const tz = inv.timezone, l = msgLang();
-    const extra = l === (inv.defaultLang || 'en') ? {} : { lang: l };
+    const extra = Object.assign(l === (inv.defaultLang || 'en') ? {} : { lang: l }, cardTag(inv));
     const link = (guest && guest.token ? IX.inviteUrl(inv.slug, { g: guest.token, ...extra }) : IX.inviteUrl(inv.slug, extra)) + (toRsvp ? '#rsvp' : '');
     return tpl
       .replace(/\{name\}/g, guest ? guest.name : l === 'en' ? 'friend' : LANG_TPL[l].friend)
@@ -496,7 +499,8 @@
     const inv = D.inv;
     const track = (ch, action) => window.IXCampaign && IXCampaign.markShared(null, ch, action);
     const l = msgLang();
-    const link = IX.inviteUrl(inv.slug, l === (inv.defaultLang || 'en') ? {} : { lang: l });
+    const link = IX.inviteUrl(inv.slug, Object.assign(l === (inv.defaultLang || 'en') ? {} : { lang: l }, cardTag(inv)));
+    const plainLink = IX.inviteUrl(inv.slug, l === (inv.defaultLang || 'en') ? {} : { lang: l });   // for the QR codes: never changes
     const msg = generalMsg();
     body.innerHTML = `
       ${IX.isProduction ? '' : '<div class="notice warn" style="margin-bottom:1rem"><b>Demo/Local mode:</b> this link opens only in this browser. Guests on other phones will see “Invitation not found” until Production mode is set up. Use it to test the full guest journey here.</div>'}
@@ -519,7 +523,7 @@
           <div class="field"><label for="msgPrev">Message</label><textarea class="input" id="msgPrev" rows="${msgStyle() === 'card' ? 4 : 9}">${esc(msg)}</textarea><span class="hint">Edit before sharing. This general message greets everyone the same way; for a message with each guest's name and their own link, use <b>Personal invites</b>.</span></div>
         </div>
         <div class="card stack" style="text-align:center"><h2>QR code</h2>
-          <div class="qr-box" id="qr">${IX.qrSVG(link, { size: 220 })}</div>
+          <div class="qr-box" id="qr">${IX.qrSVG(plainLink, { size: 220 })}</div>
           <p class="tiny muted">Print it on physical cards or show it at the venue. Scanning opens the invitation.</p>
           <div class="row" style="justify-content:center"><button class="btn" id="qrPng">Download QR (PNG)</button></div>
         </div>
@@ -533,7 +537,7 @@
       </div>`;
     body.querySelector('[data-goto=guests]').onclick = () => document.querySelector('[data-tab=guests]').click();
     wireLangPicker(body, () => shareTools(body));
-    body.querySelector('#cpy').onclick = async () => { await IX.copy(link); IX.toast('Link copied', 'ok'); track('copy', 'share'); };
+    body.querySelector('#cpy').onclick = async () => { await IX.copy(body.querySelector('#lnk').value); IX.toast('Link copied', 'ok'); track('copy', 'share'); };
     body.querySelector('#waAll').addEventListener('click', () => track('whatsapp'));
     body.querySelector('#mailAll').addEventListener('click', () => track('email'));
     const mp = body.querySelector('#msgPrev');
@@ -543,17 +547,17 @@
     showText();
     const ns = body.querySelector('#nshare');
     if (ns) ns.onclick = () => { track('native'); navigator.share({ title: H.title(inv), text: mp.value.replace(link, '').trim(), url: link }).catch(() => {}); };
-    body.querySelector('#qrPng').onclick = async () => { track('qr', 'link'); IX.download((inv.slug || 'invite') + '-qr.png', await IX.qrPNG(link, 800)); };
+    body.querySelector('#qrPng').onclick = async () => { track('qr', 'link'); IX.download((inv.slug || 'invite') + '-qr.png', await IX.qrPNG(plainLink, 800)); };
     let cv = body.querySelector('#cardCanvas'), noPhoto = false;
     // Draws the card and makes sure it can be saved. If the photo's site refused to share it
     // (the canvas is "tainted", which never wears off), a fresh canvas takes its place and the
     // card is drawn without the photo, rather than leaving the preview empty and the buttons broken.
     const paint = async () => {
-      await drawCard(cv, inv, link, { noPhoto });
+      await drawCard(cv, inv, plainLink, { noPhoto });
       try { cv.toDataURL('image/png'); } catch (e) {
         console.warn('Card photo could not be exported; drawing the card without it.', e);
         const fresh = cv.cloneNode(false); cv.replaceWith(fresh); cv = fresh; noPhoto = true;
-        await drawCard(cv, inv, link, { noPhoto });
+        await drawCard(cv, inv, plainLink, { noPhoto });
       }
     };
     const ready = paint();
@@ -564,7 +568,13 @@
     const shareReady = ready.then(async () => {
       const blob = await linkPreviewJpeg(cv);
       waImg.src = URL.createObjectURL(blob);
-      if (l === (inv.defaultLang || 'en')) await publishShareCard(inv, blob);   // the link preview shows the main-language card
+      if (l === (inv.defaultLang || 'en') && await publishShareCard(inv, blob)) {   // the link preview shows the main-language card
+        // a new card: switch the message and buttons to the new link (keeping any edits to the message)
+        const nl = IX.inviteUrl(inv.slug, Object.assign(l === (inv.defaultLang || 'en') ? {} : { lang: l }, cardTag(inv)));
+        mp.value = mp.value.split(link).join(nl);
+        body.querySelector('#lnk').value = nl;
+        mp.oninput();
+      }
     }).catch((e) => { console.warn('Card preview could not be put online', e); });
     // If the card is still being put online when Send is clicked, wait for it, so the first guests see it too.
     let shareDone = false; shareReady.then(() => { shareDone = true; });
@@ -637,12 +647,13 @@
     if (!IX.isProduction || !H.store.putShareCard || inv.status !== 'published' || !inv.published) return;
     const v = await sha8(blob);
     const cur = inv.shareCard || {};
-    if (cur.v === v && inv.published.shareCard && inv.published.shareCard.v === v) return;
+    if (cur.v === v && inv.published.shareCard && inv.published.shareCard.v === v) return false;
     const url = await H.store.putShareCard(inv.id, blob, v, cur.url);
     inv.shareCard = { url, v };
     inv.published.shareCard = { url, v };
     const saved = await H.store.saveInvitation(inv);
     if (saved && D && D.inv === inv) Object.assign(inv, { updatedAt: saved.updatedAt });
+    return true;
   }
 
   function dataUrlBlob(u) {
