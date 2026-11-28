@@ -11,8 +11,10 @@
  *   never counts as that guest opening their invitation.
  * - Password-protected, unpublished, expired or not-yet-shared invitations show a general
  *   preview with no details.
- * - Supabase address and key: the Cloudflare variables SUPABASE_URL and SUPABASE_ANON_KEY when
- *   set, otherwise read from js/config.js, so nothing needs setting up.
+ * - Supabase address and key, by site address (same rule as js/config.js):
+ *     production address -> Cloudflare variables SUPABASE_URL / SUPABASE_ANON_KEY, else the PRODUCTION block;
+ *     any preview address -> STAGING_SUPABASE_URL / STAGING_SUPABASE_ANON_KEY, else the STAGING block,
+ *     else no database (general preview). A preview never reads the production project.
  * Runs only for /invite and /invite.html (see _routes.json). Add ?og=1 to a link to see the
  * preview tags in a browser (View source). */
 
@@ -98,15 +100,26 @@ export function injectMeta(html, m) {
 }
 
 /* ---------- Supabase ---------- */
+// Production addresses use the production project; every preview / branch address uses the
+// staging project (or none: then the preview shows a general card). Mirrors js/config.js.
+export const block = (js, name) => (new RegExp('var ' + name + '\\s*=\\s*(\\{[\\s\\S]*?\\}|\\[[^\\]]*\\]);').exec(js) || [])[1] || '';
+const field = (txt, k) => (new RegExp(k + '\\s*:\\s*[\'"]([^\'"]*)[\'"]').exec(txt) || [])[1] || '';
 async function supabaseConfig(env, request, assets) {
-  if (env && env.SUPABASE_URL && env.SUPABASE_ANON_KEY) return { url: env.SUPABASE_URL, key: env.SUPABASE_ANON_KEY };
-  try {
-    const r = await assets(new URL('/js/config.js', request.url).href);
-    const js = await r.text();
-    const url = (/SUPABASE_URL\s*:\s*['"]([^'"]*)['"]/.exec(js) || [])[1];
-    const key = (/SUPABASE_ANON_KEY\s*:\s*['"]([^'"]*)['"]/.exec(js) || [])[1];
+  env = env || {};
+  const host = new URL(request.url).hostname;
+  let js = '';
+  try { js = await (await assets(new URL('/js/config.js', request.url).href)).text(); } catch (e) { js = ''; }
+  const hosts = (block(js, 'PRODUCTION_HOSTS').match(/['"][^'"]+['"]/g) || []).map((h) => h.slice(1, -1));
+  const prodBlock = block(js, 'PRODUCTION'), prodUrl = field(prodBlock, 'SUPABASE_URL');
+  if (hosts.includes(host)) {
+    if (env.SUPABASE_URL && env.SUPABASE_ANON_KEY) return { url: env.SUPABASE_URL, key: env.SUPABASE_ANON_KEY };
+    const url = field(prodBlock, 'SUPABASE_URL'), key = field(prodBlock, 'SUPABASE_ANON_KEY');
     return url && key ? { url, key } : null;
-  } catch (e) { return null; }
+  }
+  const st = block(js, 'STAGING');
+  const url = env.STAGING_SUPABASE_URL || field(st, 'SUPABASE_URL'), key = env.STAGING_SUPABASE_ANON_KEY || field(st, 'SUPABASE_ANON_KEY');
+  if (!url || !key || (prodUrl && url.replace(/\/$/, '') === prodUrl)) return null;   // never read production from a preview
+  return { url, key };
 }
 async function lookup(slug, cfg, f) {
   const r = await f(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/get_public_invitation', {

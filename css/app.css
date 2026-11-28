@@ -1279,3 +1279,14 @@ main:has(.ax) { max-width: 1400px; }
 .dp-visual .pm-mini { aspect-ratio: 4 / 5; border-radius: 10px; }
 .dp-premium { position: absolute; z-index: 5; top: .45rem; left: .45rem; padding: .16rem .5rem; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: #3b2a06; background: linear-gradient(135deg, #f7e2a1, #d9b45f); box-shadow: 0 2px 6px rgba(60, 40, 0, .25); pointer-events: none; }
 .chip[data-gmotion].on { background: linear-gradient(135deg, #f7e2a1, #d9b45f); color: #3b2a06; border-color: #c9a24c; }
+
+/* Quick details (Issue #57: three-minute creation) */
+.quick-card{border:2px solid var(--plum2, #6b2a4a);margin-bottom:1rem}
+.quick-card .qk-row{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.quick-card .qk-row:last-of-type{grid-template-columns:3fr 2fr}
+.quick-card .qk-row .field{min-width:0}
+.quick-card input[type=date],.quick-card input[type=time]{min-width:0;width:100%}
+.quick-card .qk-status{margin:0;color:var(--muted)}
+.quick-card .qk-status[data-ok="1"]{color:#0a6b3a;font-weight:600}
+.quick-card .qk-next{width:100%;justify-content:center}
+@media (max-width:359px){.quick-card .qk-row{grid-template-columns:1fr}}

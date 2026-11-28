@@ -4,12 +4,24 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 const res = []; const ok = (t, c, n = '') => { res.push(!!c); console.log((c ? 'PASS ' : 'FAIL ') + t + (n ? ' — ' + n : '')); };
-const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync('js/config.js', 'utf8'), ctx);
-const c = ctx.window.INVITEX_CONFIG;
+const CONFIG_JS = fs.readFileSync('js/config.js', 'utf8');
+const cfgAt = (hostname) => { const ctx = { window: {}, location: { hostname }, console: { error() {} } }; vm.runInNewContext(CONFIG_JS, ctx); return ctx.window.INVITEX_CONFIG; };
+const c = cfgAt('invitex.pages.dev');
+ok('production address uses production', c.ENV === 'production');
 ok('Supabase URL is a supabase.co project', /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(c.SUPABASE_URL));
-ok('browser key is the publishable key, never a secret/service key', /^sb_publishable_/.test(c.SUPABASE_ANON_KEY) && !Object.values(c).some((v) => /sb_secret_|service_role/.test(String(v))));
+ok('browser key is the publishable key, never a secret/service key', /^sb_publishable_/.test(c.SUPABASE_ANON_KEY) && !/sb_secret_|service_role|rzp_live_|rzp_test_/.test(CONFIG_JS.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')));
 ok('public links use https', /^https:\/\//.test(c.PUBLIC_BASE_URL));
 ok('India time zone by default', c.DEFAULT_TIMEZONE === 'Asia/Kolkata');
+// Staging isolation (Issue #57): previews, branches and local runs never reach the production database
+for (const h of ['staging-invitex-release-2026-11-28.invitex.pages.dev', 'feature-invitex-premium-experience.invitex.pages.dev', '1a2b3c4d.invitex.pages.dev', 'localhost', '127.0.0.1', 'invitex.pages.dev.evil.example', '']) {
+  const s = cfgAt(h);
+  ok(`staging isolation: "${h || '(no host)'}" is staging and not the production database`, s.ENV === 'staging' && s.SUPABASE_URL !== c.SUPABASE_URL && s.SUPABASE_ANON_KEY !== c.SUPABASE_ANON_KEY, s.SUPABASE_URL || 'Demo/Local mode');
+}
+{
+  const poisoned = CONFIG_JS.replace(/(var STAGING = \{\s*(?:\/\/.*\s*)*SUPABASE_URL: )''/, `$1'${c.SUPABASE_URL}'`).replace(/(var STAGING = \{[\s\S]*?SUPABASE_ANON_KEY: )''/, `$1'${c.SUPABASE_ANON_KEY}'`);
+  const ctx = { window: {}, location: { hostname: 'x.invitex.pages.dev' }, console: { error() {} } }; vm.runInNewContext(poisoned, ctx);
+  ok('staging isolation: if someone pastes the production project into STAGING, previews fall back to Demo/Local mode', poisoned !== CONFIG_JS && ctx.window.INVITEX_CONFIG.SUPABASE_URL === '');
+}
 const sql = fs.readFileSync('supabase/schema.sql', 'utf8');
 const rpc = sql.split('create or replace function public.submit_rsvp(')[1].split('end $$;')[0];
 ok('RSVP: invitation row is locked while a reply is saved', rpc.includes('published is not null for update'));

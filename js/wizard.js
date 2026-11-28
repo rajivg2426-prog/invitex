@@ -9,7 +9,7 @@
   // One line per step telling the host what to do here and what comes next.
   const STEP_HELP = [
     'Choose your design: a premium animated design, a ready design, your own picture, AI or calligraphy. The preview shows it straight away. You can change it any time.',
-    'Add the names, date, place, photos and family details. Tip: you can also click any line on the card preview and type right there. Colours, fonts and pages are under “Look & sections” if you want them.',
+    'Fill in the four quick details (names, date, time, place) and you are ready to share. Everything else, like family names, more events, photos and music, is optional under “All details”.',
     'Check every page as your guests will see it, pick your link name, publish, and send it on WhatsApp. Replies arrive in your RSVP dashboard.',
   ];
   // Old links used five steps (Design, Personalise, Style, Preview, Share): map them onto the three.
@@ -90,6 +90,8 @@
         W.inv.text[lang][key] = value;
         const f = document.getElementById('tf-' + key);
         if (f && W.lang === lang && document.activeElement !== f) f.value = value;
+        const qt = document.getElementById('qk-title');
+        if (key === 'title' && qt && W.lang === lang && document.activeElement !== qt) qt.value = value;
         changed(true, false);
         if (key === 'title' && value.trim()) { const n = document.getElementById('pvSample'); if (n) n.hidden = true; }
       }
@@ -327,6 +329,8 @@
       return;
     }
     if ((key === 'instructions' || key === 'extraInfo')) { const m = document.querySelector('details.more-text'); if (m) m.open = true; }
+    if (key === 'title' && document.getElementById('qk-title')) { const q = document.getElementById('qk-title'); q.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (!inline) q.focus({ preventScroll: true }); return; }
+    const all = document.getElementById('fpAll'); if (all && !all.open) all.open = true;
     const f = document.getElementById('tf-' + key);
     if (!f) return;
     const box = f.closest('.field');
@@ -1086,17 +1090,80 @@
   /* ---------- Step 2: fill your card (one page) ----------
    * Words, date & place are always open. Photos, the full message editor and the
    * look-and-feel options are folded panels, drawn the first time they are opened. */
+  /* Quick details: the four things a guest needs (names, date, time, place) in one short card,
+   * so a first-time host can go from design to share in about three minutes. The full form
+   * (wording, more events, address, contact, languages) stays one tap away under "All details". */
+  const quickEvIndex = (inv) => Math.max(0, inv.events.findIndex((e) => e.id === inv.mainEventId));
+  function quickCard() {
+    const inv = W.inv, L = W.lang, cat = IXT.CATEGORIES.find((c) => c.id === inv.category) || {};
+    const e = inv.events[quickEvIndex(inv)] || {};
+    const couple = cat.id === 'wedding' || cat.id === 'engagement';
+    const q = (id, label, type, val, ph = '', extra = '') => `<div class="field"><label for="qk-${id}">${label}</label><input class="input" id="qk-${id}" type="${type}" value="${esc(val || '')}" placeholder="${esc(ph)}" ${extra}></div>`;
+    return `<section class="card stack quick-card" aria-labelledby="qkH">
+        <div><h2 id="qkH" style="margin:0">Quick details</h2><p class="tiny muted" style="margin:.2rem 0 0">Just these four and your invitation is ready. The wording is already written for you.</p></div>
+        ${q('title', (couple ? 'Names of the couple' : 'Event title') + ' *', 'text', M.txt(inv, L, 'title'), couple ? 'Aarav & Diya' : (cat.id === 'birthday' ? 'e.g. Riya turns 5!' : 'e.g. Griha Pravesh'), `lang="${L}" autocomplete="off" enterkeyhint="next"`)}
+        <div class="qk-row">${q('date', 'Date *', 'date', e.date)}${q('start', 'Time', 'time', e.start)}</div>
+        <div class="qk-row">${q('venue', 'Venue', 'text', e.venue, 'e.g. Hotel Basant, Chandigarh', 'enterkeyhint="next"')}${q('city', 'City', 'text', e.city, 'e.g. Ludhiana', 'enterkeyhint="done"')}</div>
+        <p class="qk-status tiny" id="qkStatus" aria-live="polite"></p>
+        <button type="button" class="btn primary qk-next" id="qkNext">Looks good: Preview &amp; Share →</button>
+      </section>`;
+  }
+  function quickStatus() {
+    const st = document.getElementById('qkStatus'); if (!st) return;
+    const inv = W.inv, e = inv.events[quickEvIndex(inv)] || {};
+    const missing = [!M.txt(inv, inv.defaultLang, 'title') && 'names', !e.date && 'date'].filter(Boolean);
+    st.textContent = missing.length ? 'Still needed: ' + missing.join(' and ') + '.' : '✓ Ready to share. Photos, music and more wording are optional.';
+    st.dataset.ok = missing.length ? '0' : '1';
+  }
+  function wireQuick(body) {
+    const inv = W.inv, i = quickEvIndex(inv);
+    const sync = (sel, v) => { const f = body.querySelector(sel); if (f && document.activeElement !== f) f.value = v; };
+    const t = body.querySelector('#qk-title');
+    t.oninput = () => {
+      const L = W.lang; inv.text[L] = inv.text[L] || {}; inv.text[L].title = t.value;
+      sync('#tf-title', t.value); changed(); quickStatus();
+      const n = document.getElementById('pvSample'); if (n && t.value.trim()) n.hidden = true;
+    };
+    ['date', 'start', 'venue', 'city'].forEach((k) => {
+      const f = body.querySelector('#qk-' + k);
+      f.oninput = f.onchange = () => {
+        if (!inv.events[i]) inv.events[i] = M.newEvent(); inv.events[i][k] = f.value.trim() === '' ? '' : f.value;
+        sync(`[data-ev="${i}.${k}"]`, f.value); changed(); quickStatus();
+      };
+    });
+    body.querySelector('#qkNext').onclick = () => {
+      const e = inv.events[i] || {};
+      if (!M.txt(inv, inv.defaultLang, 'title')) { t.focus(); return IX.toast('Add the names first.', 'bad'); }
+      if (!e.date) { body.querySelector('#qk-date').focus(); return IX.toast('Add the date first.', 'bad'); }
+      goStep(NSTEPS);
+    };
+    // typing in the full form keeps the quick card in step
+    body.querySelector('#fpAll').addEventListener('input', () => {
+      const e = inv.events[i] || {};
+      sync('#qk-title', M.txt(inv, W.lang, 'title') || ''); ['date', 'start', 'venue', 'city'].forEach((k) => sync('#qk-' + k, e[k] || ''));
+      quickStatus();
+    });
+    quickStatus();
+  }
   function stepFill(body) {
     const panel = (id, n, title, hint, open = false) => `<details class="fill-panel" id="${id}" ${open ? 'open' : ''}>
         <summary><span class="fp-n">${n}</span><span><b>${title}</b><small>${hint}</small></span></summary><div class="fp-body"></div></details>`;
     const g = window.IXWording ? IXWording.groupOf(W.inv.category) : '';
+    // existing invitations with more than the essentials open with the full form, as before
+    if (W.studio) W.allOpen = true;
+    if (W.allOpen === undefined) W.allOpen = !!W.studio || W.inv.events.length > 1 || W.inv.status === 'published';
     body.innerHTML = `
-      <div id="fpWords"></div>
+      ${quickCard()}
+      <details class="fill-panel fp-all" id="fpAll" ${W.allOpen ? 'open' : ''}>
+        <summary><span class="fp-n">☰</span><span><b>All details</b><small>Optional: wording, family names, more events (Mehendi, Reception…), address, Maps link, contact, languages</small></span></summary>
+        <div class="fp-body" id="fpWords"></div></details>
       ${panel('fpPhotos', '＋', 'Photos, logo &amp; music', g === 'corp' ? 'Optional: speaker or company photos, logo, background music' : 'Optional: couple or family photos, gallery, logo, music, voice message')}
       ${panel('fpMessage', '✎', 'Main invitation message', 'Already written in your chosen style – open to read or change it')}`;
     step3(body.querySelector('#fpWords'));
+    wireQuick(body);
+    body.querySelector('#fpAll').addEventListener('toggle', (e) => { W.allOpen = e.target.open; });
     const renderers = { fpPhotos: step2, fpMessage: step4 };
-    body.querySelectorAll('.fill-panel').forEach((d) => {
+    body.querySelectorAll('.fill-panel:not(.fp-all)').forEach((d) => {
       d.addEventListener('toggle', () => { if (d.open && !d.dataset.drawn) { d.dataset.drawn = '1'; renderers[d.id](d.querySelector('.fp-body')); } });
     });
   }
@@ -1616,7 +1683,21 @@
     d.addEventListener('toggle', () => { W.lookOpen = d.open; });
   }
   /* ---------- Step 3: Preview & Share ---------- */
+  // A first-time host should not have to invent a link name: suggest a free one from the names
+  // (or the occasion and date for Hindi/Punjabi-only titles). They can still change it.
+  async function autoSlug(inv) {
+    if (inv.slug) return inv.slug;
+    const e = inv.events.find((x) => x.date) || {};
+    const base = (IX.slugify(M.txt(inv, 'en', 'title') || M.txt(inv, inv.defaultLang, 'title')) || [inv.category, (e.date || '').slice(0, 10)].filter(Boolean).join('-') || 'invite').slice(0, 40).replace(/-+$/, '');
+    const tries = [base, base + '-' + ((e.date || '').slice(0, 4) || 'invite'), ...[2, 3, 4, 5].map((n) => base + '-' + n), base + '-' + Math.random().toString(36).slice(2, 6)];
+    for (const t of tries) {
+      if (!IX.validSlug(t)) continue;
+      try { if (await H.store.slugAvailable(t, inv.id)) { inv.slug = t; changed(true, false); return t; } } catch (_) { return ''; }
+    }
+    return '';
+  }
   function stepPreviewShare(body) {
+    if (!W.inv.slug && M.txt(W.inv, W.inv.defaultLang, 'title')) { body.innerHTML = '<div class="card"><p class="muted" style="margin:0">Getting your link ready…</p></div>'; autoSlug(W.inv).then(() => { if (W.step === NSTEPS) stepPreviewShare(body); }); return; }
     body.innerHTML = '<div id="p3Preview" class="stack"></div><div id="p3Share" class="stack"></div>';
     stepPreview(body.querySelector('#p3Preview'));
     step6(body.querySelector('#p3Share'));
@@ -1779,6 +1860,7 @@
 
   async function publish() {
     const inv = W.inv;
+    if (!inv.slug) await autoSlug(inv);
     const hard = readiness(inv).filter(([k]) => k === 'bad');
     if (hard.length) { goStep(NSTEPS); return IX.toast(hard[0][1], 'bad', 5000); }
     try {

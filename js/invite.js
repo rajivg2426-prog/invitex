@@ -648,7 +648,7 @@
       f.querySelectorAll('[data-status]').forEach((b) => (b.disabled = true));
       btn.textContent = t('sending');
       let res;
-      try { res = await S.store.submitRsvp(slug, p, { password: S.password, guestToken: S.guestToken, editToken: S.editToken }); } catch (ex2) { res = { status: 'error', message: ex2.message }; }
+      try { res = await S.store.submitRsvp(slug, p, { password: S.password, guestToken: S.guestToken, editToken: S.editToken }); } catch (ex2) { res = { status: 'error', message: /fetch|network|load failed|offline|timed? ?out/i.test(String(ex2 && ex2.message)) || !navigator.onLine ? t('offline') : ex2.message }; }
       busy = false;
       if (res.status !== 'ok') {
         f.querySelectorAll('[data-status]').forEach((b) => (b.disabled = false)); btn.textContent = label;
@@ -785,8 +785,17 @@
         document.querySelector('.ix-page').classList.add('opened');
         if (S.music && inv.design.musicAutoplay && !isPreview) S.music.play().catch(() => {});
         if (isPreview) parent.postMessage({ type: 'ix-preview-opened' }, location.origin);
-        if (op.classList.contains('op-premium') && window.IXMotion) IXMotion.play(op, { reduced: inv.design.animation === 'none' }).then(() => op.remove());
-        else setTimeout(() => op.remove(), 1300);
+        // Skip: once the opening plays, a tap anywhere on it (or the Skip button, or Esc) shows the card at once.
+        let done = false;
+        const finish = () => { if (done) return; done = true; document.removeEventListener('keydown', onKey); op.remove(); };
+        const onKey = (e) => { if (e.key === 'Escape') finish(); };
+        ob.onclick = null;
+        const sk = document.createElement('button');
+        sk.type = 'button'; sk.className = 'ix-op-skip'; sk.textContent = t('skip') + ' ›';
+        op.appendChild(sk);
+        setTimeout(() => { op.addEventListener('click', finish); document.addEventListener('keydown', onKey); }, 50);
+        if (op.classList.contains('op-premium') && window.IXMotion) IXMotion.play(op, { reduced: inv.design.animation === 'none' }).then(finish);
+        else setTimeout(finish, 1300);
       };
     } else document.body.classList.remove('locked');
     // ICS

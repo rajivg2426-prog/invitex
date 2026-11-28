@@ -81,6 +81,18 @@ const n0 = calls.length;
 ok('other pages are not touched', html === PAGE && calls.length === n0);
 ({ html } = await run('/invite?i=anita-rohan', WA, { env: { SUPABASE_URL: 'https://env.supabase.co', SUPABASE_ANON_KEY: 'sb_publishable_env' } }));
 ok('Cloudflare variables win over js/config.js', calls.at(-1).url.startsWith('https://env.supabase.co/') && calls.at(-1).headers.apikey === 'sb_publishable_env');
+// Staging isolation: a branch preview never reads the production project
+{
+  const n1 = calls.length;
+  const runAt = async (host, env = {}) => { const request = new Request(`https://${host}/invite?i=anita-rohan`, { headers: { 'user-agent': WA } });
+    const res = await handle({ request, env, next: async () => new Response(PAGE, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }) }, fake); return res.text(); };
+  let h = await runAt('feature-invitex-premium-experience.invitex.pages.dev');
+  ok('preview address with no staging database: general preview, production not asked', calls.length === n1 && tag(h, 'og:title') === 'You&#39;re invited');
+  h = await runAt('feature-invitex-premium-experience.invitex.pages.dev', { SUPABASE_URL: 'https://prodenv.supabase.co', SUPABASE_ANON_KEY: 'sb_publishable_prod' });
+  ok('preview address ignores the production Cloudflare variables', calls.length === n1);
+  h = await runAt('abc123.invitex.pages.dev', { STAGING_SUPABASE_URL: 'https://staging.supabase.co', STAGING_SUPABASE_ANON_KEY: 'sb_publishable_st' });
+  ok('preview address uses the STAGING_ Cloudflare variables', calls.length === n1 + 1 && calls.at(-1).url.startsWith('https://staging.supabase.co/'));
+}
 ok('buildMeta never throws on junk', !!buildMeta({ status: 'ok', invitation: { events: [{ date: 'nope' }] } }, 'https://a.b/invite?i=x').title);
 ok('default picture is small enough for WhatsApp (under 300 KB)', fs.statSync(new URL('../img/og-invite.jpg', import.meta.url)).size < 300 * 1024);
 {

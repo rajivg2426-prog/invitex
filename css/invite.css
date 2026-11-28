@@ -68,7 +68,7 @@ body.layout-square .ix-hero { min-height: min(100svh, 720px); }
 .shape-circle .ix-hero-photo { aspect-ratio: 1; } .shape-circle .ix-hero-photo, .shape-circle .ix-hero-photo img { border-radius: 50%; }
 .shape-rounded .ix-hero-photo, .shape-rounded .ix-hero-photo img { border-radius: 22px; }
 .ix-hero-text { position: relative; z-index: 2; max-width: 30rem; }
-.motif-himalayan .ix-hero-text { margin-bottom: 30vh; }
+.motif-himalayan .ix-hero-art ~ .ix-hero-text { margin-bottom: 30vh; }
 /* logo sits in a small medallion so any logo looks part of the design */
 .ix-logo-wrap { width: 78px; height: 78px; margin: 0 auto 1.1rem; border-radius: 50%; display: grid; place-items: center; padding: 14px; border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent); box-shadow: inset 0 0 0 4px var(--bg), inset 0 0 0 5px color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--bg) 88%, #fff); }
 .ix-logo { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; margin: 0; object-fit: contain; }
@@ -406,3 +406,15 @@ body.is-print .ix-callig-card svg { filter: none; }
 .ix-mk-z > span[data-edit]:hover { outline-color: currentColor; }
 body.is-print .ix-mk-card { box-shadow: none; }
 .ix-mk-z.one > span { white-space: nowrap; overflow-wrap: normal; }
+
+/* Skip the opening animation (Issue #57): appears once the guest has tapped Open */
+.ix-op-skip { position: absolute; z-index: 5; top: max(14px, env(safe-area-inset-top)); right: 14px; min-height: 44px; min-width: 44px; padding: .55rem 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.55); background: rgba(0,0,0,.42); color: #fff; font: 600 14px/1 var(--f-body, system-ui); cursor: pointer; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: ixSkipIn .3s .4s both; }
+.ix-op-skip:focus-visible { outline: 3px solid var(--gold, #c9a15a); outline-offset: 2px; }
+@keyframes ixSkipIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ix-op-skip { animation: none; } }
+.ix-opener.op-premium.opening { pointer-events: auto; cursor: pointer; }
+.ix-opener.op-premium.opening .pm-cta { pointer-events: none; }
+
+/* Issue #57 audit: with a couple photo the first screen is taller than the phone, and the bottom
+   corner decorations were drawn over the venue line. Keep room for them below the text. */
+.ix-hero:has(> .ix-corner.bl) { padding-bottom: max(4rem, calc(clamp(110px, 34vw, 190px) * 1.05)); }

@@ -95,6 +95,15 @@ jobs:
           cat /tmp/invitex-server.log; exit 1
       - name: Browser regression (${{ matrix.browser }}, desktop and phone)
         run: bash tests/run-regression.sh browser ${{ matrix.browser }}
+      - name: Contact sheets of the 12 premium designs (one image per screen width)
+        if: always()
+        run: |
+          python3 -m pip install --quiet pillow || true
+          python3 tools/contact-sheet.py tests/e2e-output/premium-audit-${{ matrix.browser }} tests/e2e-output/premium-audit-${{ matrix.browser }}/sheets || true
+          if [ -f tests/e2e-output/quick-create-${{ matrix.browser }}/timing.json ]; then
+            echo "### Three-minute creation (${{ matrix.browser }})" >> "$GITHUB_STEP_SUMMARY"
+            node -e "const r=require('./tests/e2e-output/quick-create-${{ matrix.browser }}/timing.json');console.log('Median **'+r.medianSeconds+' s**, p90 **'+r.p90Seconds+' s** (target: median 180 s or less). Sign-up modelled separately: median '+r.signupMedianSeconds+' s. Failures: '+r.failures.length+'\n\n| Persona | Device | Result | Total s | App s | Person s |\n|---|---|---|---|---|---|\n'+r.runs.map(x=>'| '+x.who+' | '+x.device+' | '+(x.ok?'ok':'FAILED')+' | '+x.totalSeconds+' | '+x.appSeconds+' | '+x.personSeconds+' |').join('\n'))" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v6
