@@ -41,6 +41,7 @@ const STUB = "window.INVITEX_CONFIG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAUL
   await pop.waitForURL(/wa\.me/).catch(() => {});
   const u = decodeURIComponent(pop.url());
   ok('one click opens WhatsApp with the message and the RSVP link', /wa\.me\/\?text=/.test(u) && /RSVP here: https?:\/\/\S+invite\.html\?i=/.test(u), u.slice(0, 120));
+  ok('the link carries the card version, so WhatsApp makes a fresh preview for a new card', u.includes('&c=' + up[0].v) && (await host.inputValue('#lnk')).endsWith('&c=' + up[0].v) && (await host.inputValue('#msgPrev')).includes('&c=' + up[0].v), u.slice(-40));
   await pop.close();
   // Visiting again with nothing changed does not upload again.
   await host.goto(BASE + `index.html#/dash/${id}/overview`); await host.waitForTimeout(300);
