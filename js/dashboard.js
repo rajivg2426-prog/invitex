@@ -543,12 +543,25 @@
     const ns = body.querySelector('#nshare');
     if (ns) ns.onclick = () => { track('native'); navigator.share({ title: H.title(inv), text: mp.value.replace(link, '').trim(), url: link }).catch(() => {}); };
     body.querySelector('#qrPng').onclick = async () => { track('qr', 'link'); IX.download((inv.slug || 'invite') + '-qr.png', await IX.qrPNG(link, 800)); };
-    const cv = body.querySelector('#cardCanvas');
-    drawCard(cv, inv, link).then(() => { body.querySelector('#waImg').src = cv.toDataURL('image/jpeg', 0.85); }).catch((e) => console.warn(e));
+    let cv = body.querySelector('#cardCanvas'), noPhoto = false;
+    // Draws the card and makes sure it can be saved. If the photo's site refused to share it
+    // (the canvas is "tainted", which never wears off), a fresh canvas takes its place and the
+    // card is drawn without the photo, rather than leaving the preview empty and the buttons broken.
+    const paint = async () => {
+      await drawCard(cv, inv, link, { noPhoto });
+      try { cv.toDataURL('image/png'); } catch (e) {
+        console.warn('Card photo could not be exported; drawing the card without it.', e);
+        const fresh = cv.cloneNode(false); cv.replaceWith(fresh); cv = fresh; noPhoto = true;
+        await drawCard(cv, inv, link, { noPhoto });
+      }
+    };
+    const ready = paint();
+    ready.then(() => { body.querySelector('#waImg').src = cv.toDataURL('image/jpeg', 0.85); }).catch((e) => console.warn(e));
     // Card image + message. Phones: the share sheet sends both together (pick WhatsApp, then the chat).
     // Computers can't attach a file through a link, so the image is saved and WhatsApp opens with the message ready.
     body.querySelector('#waCard').onclick = async () => {
       track('whatsapp');
+      await ready;
       const name = (inv.slug || 'invitation') + '.png';
       const blob = dataUrlBlob(cv.toDataURL('image/png'));
       const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
@@ -561,7 +574,7 @@
       IX.toast('Card image saved. In WhatsApp, attach it with the clip button. The message is already typed.', 'ok', 7000);
     };
     body.querySelector('#dlImg').onclick = async () => {
-      await drawCard(cv, inv, link);
+      await paint();
       cv.toBlob((b) => IX.download((inv.slug || 'invitation') + '.png', b), 'image/png');
     };
   }
@@ -572,7 +585,7 @@
     return new Blob([a], { type: head.slice(5).split(';')[0] });
   }
 
-  async function drawCard(cv, inv, link) {
+  async function drawCard(cv, inv, link, opts = {}) {
     if (!document.getElementById('ixThemeFonts')) {
       const l = document.createElement('link'); l.id = 'ixThemeFonts'; l.rel = 'stylesheet'; l.href = IXT.FONT_URL; document.head.appendChild(l);
     }
@@ -596,7 +609,7 @@
     }
     c.strokeStyle = p.accent; c.lineWidth = 3; c.strokeRect(40, 40, W - 80, Hh - 80); c.lineWidth = 1; c.strokeRect(56, 56, W - 112, Hh - 112);
     let y = 150;
-    const coverUrl = await H.store.resolveMedia(inv.media.cover);
+    const coverUrl = opts.noPhoto ? '' : await H.store.resolveMedia(inv.media.cover);
     if (coverUrl) {
       try {
         const im = await IX.loadImage(coverUrl);

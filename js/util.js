@@ -297,13 +297,23 @@
       return { ok: false, error: `"${file.name}" does not look like a valid ${ext.toUpperCase()} file.` };
     return { ok: true, mime: real };
   };
-  IX.loadImage = (src) =>
+  // Pictures from another site (e.g. the photo uploaded to Supabase storage) are asked for with
+  // CORS, so a card drawn with them can still be saved as an image. Without it the browser marks
+  // the canvas as "tainted" and refuses toDataURL/toBlob: the share preview stayed empty and
+  // Download image / Send card failed. If that site refuses CORS, the picture still loads the old
+  // way (it shows, but can't be exported; callers handle that).
+  const plainLoad = (src, cors) =>
     new Promise((res, rej) => {
       const img = new Image();
+      if (cors) img.crossOrigin = 'anonymous';
       img.onload = () => res(img);
       img.onerror = () => rej(new Error('Could not read image'));
       img.src = src;
     });
+  const otherSite = (src) => {
+    try { return /^https?:$/.test(new URL(src, location.href).protocol) && new URL(src, location.href).origin !== location.origin; } catch (e) { return false; }
+  };
+  IX.loadImage = (src) => (otherSite(src) ? plainLoad(src, true).catch(() => plainLoad(src, false)) : plainLoad(src, false));
   let webpOK = null;
   const canWebp = () => {
     if (webpOK === null) {
