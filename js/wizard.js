@@ -149,6 +149,8 @@
     IXT.SECTIONS.forEach((s) => { if (!inv.design.sectionOrder.includes(s.id)) inv.design.sectionOrder.push(s.id); });
     inv.settings = Object.assign(base.settings, inv.settings || {});
     inv.media = Object.assign(base.media, inv.media || {});
+    // invitations from before the sample library: show (and publish) the track guests now hear
+    if (!inv.media.music && window.IXLibrary && IXLibrary.defaultMusic) inv.media.music = IXLibrary.defaultMusic(inv.category);
     inv.contact = inv.contact || { name: '', phone: '' };
     inv.highlights = inv.highlights || [];
     inv.hostsList = inv.hostsList || [];
@@ -495,7 +497,7 @@
     body.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => {
       const c = IXT.CATEGORIES.find((x) => x.id === b.dataset.cat);
       // keep the starting music in step with the occasion, unless the host chose their own
-      if (window.IXLibrary && inv.media.music === IXLibrary.defaultMusic(inv.category)) inv.media.music = IXLibrary.defaultMusic(c.id);
+      if (window.IXLibrary && IXLibrary.defaultMusic && inv.media.music === IXLibrary.defaultMusic(inv.category)) inv.media.music = IXLibrary.defaultMusic(c.id);
       inv.category = c.id;
       W.galTab = IXGallery.TAB_FOR_CAT[c.id] || 'all';
       if (W.ai) { W.ai.cat = c.id; if (!W.ai.styleSetByUser) W.ai.style = null; }
@@ -1095,7 +1097,7 @@
     const U = {};
     await Promise.all(refs.map(async (r) => (U[r] = await H.store.resolveMedia(r))));
     const slot = (key, label, hint, kind = 'image') => {
-      const ref = m[key];
+      const ref = m[key] === 'none' ? '' : m[key]; // 'none': the host switched music off
       const u = ref ? U[ref] : '';
       const acc = kind === 'image' ? '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp' : kind === 'audio' ? '.mp3,audio/mpeg' : '.mp4,video/mp4';
       const lib = window.IXLibrary && IXLibrary.find(ref);
@@ -1168,7 +1170,7 @@
     body.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
       const key = b.dataset.del;
       discard(m[key]);
-      m[key] = ''; changed(); rerender();
+      m[key] = key === 'music' ? 'none' : ''; changed(); rerender(); // empty music would bring back the sample track
     }));
     const listOf = (kind) => (kind === 'hosts' ? inv.hostsList : m.gallery);
     const addMany = async (files, kind) => {

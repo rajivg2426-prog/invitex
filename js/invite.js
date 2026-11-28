@@ -133,7 +133,7 @@
 
   async function resolveAll(inv) {
     const refs = M.mediaRefs(inv);
-    await Promise.all(refs.map(async (r) => { if (!(r in S.mediaUrls)) S.mediaUrls[r] = await S.store.resolveMedia(r).catch(() => ''); }));
+    await Promise.all(refs.map(async (r) => { if (!(r in S.mediaUrls)) S.mediaUrls[r] = r === 'none' ? '' : await S.store.resolveMedia(r).catch(() => ''); }));
   }
   const url = (ref) => (ref ? S.mediaUrls[ref] || '' : '');
 
@@ -166,6 +166,9 @@
 
   async function render(keepScroll) {
     const inv = S.inv;
+    // No music chosen (e.g. published before the sample library existed): play the occasion's
+    // sample track. A host who turned music off has 'none' saved, which stays silent.
+    if (inv.media && !inv.media.music && window.IXLibrary && IXLibrary.defaultMusic) inv.media.music = IXLibrary.defaultMusic(inv.category);
     const scrollY = window.scrollY;
     await resolveAll(inv);
     applyTheme(inv);
