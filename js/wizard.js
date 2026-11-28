@@ -1105,6 +1105,7 @@
         <div class="qk-row">${q('date', 'Date *', 'date', e.date)}${q('start', 'Time', 'time', e.start)}</div>
         <div class="qk-row">${q('venue', 'Venue', 'text', e.venue, 'e.g. Hotel Basant, Chandigarh', 'enterkeyhint="next"')}${q('city', 'City', 'text', e.city, 'e.g. Ludhiana', 'enterkeyhint="done"')}</div>
         <p class="qk-status tiny" id="qkStatus" aria-live="polite"></p>
+        ${window.IXStudio ? '<p class="tiny muted" style="margin:0">Want different words? <button type="button" class="linkbtn" id="qkStudio">✦ Write my wording</button></p>' : ''}
         <button type="button" class="btn primary qk-next" id="qkNext">Looks good: Preview &amp; Share →</button>
       </section>`;
   }
@@ -1131,6 +1132,8 @@
         sync(`[data-ev="${i}.${k}"]`, f.value); changed(); quickStatus();
       };
     });
+    const qs = body.querySelector('#qkStudio');
+    if (qs) qs.onclick = () => { W.studio = true; W.allOpen = true; goStep(2); setTimeout(() => document.getElementById('fpAll')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
     body.querySelector('#qkNext').onclick = () => {
       const e = inv.events[i] || {};
       if (!M.txt(inv, inv.defaultLang, 'title')) { t.focus(); return IX.toast('Add the names first.', 'bad'); }
@@ -1151,7 +1154,9 @@
     const g = window.IXWording ? IXWording.groupOf(W.inv.category) : '';
     // existing invitations with more than the essentials open with the full form, as before
     if (W.studio) W.allOpen = true;
-    if (W.allOpen === undefined) W.allOpen = !!W.studio || W.inv.events.length > 1 || W.inv.status === 'published';
+    // (and a host who opened "All details" once keeps it open on this device)
+    const pref = (() => { try { return localStorage.getItem('ivx-alldetails'); } catch (_) { return null; } })();
+    if (W.allOpen === undefined) W.allOpen = pref === '1' || !!W.studio || W.inv.events.length > 1 || W.inv.status === 'published';
     body.innerHTML = `
       ${quickCard()}
       <details class="fill-panel fp-all" id="fpAll" ${W.allOpen ? 'open' : ''}>
@@ -1161,7 +1166,7 @@
       ${panel('fpMessage', '✎', 'Main invitation message', 'Already written in your chosen style – open to read or change it')}`;
     step3(body.querySelector('#fpWords'));
     wireQuick(body);
-    body.querySelector('#fpAll').addEventListener('toggle', (e) => { W.allOpen = e.target.open; });
+    body.querySelector('#fpAll').addEventListener('toggle', (e) => { W.allOpen = e.target.open; try { localStorage.setItem('ivx-alldetails', e.target.open ? '1' : '0'); } catch (_) { /* storage blocked */ } });
     const renderers = { fpPhotos: step2, fpMessage: step4 };
     body.querySelectorAll('.fill-panel:not(.fp-all)').forEach((d) => {
       d.addEventListener('toggle', () => { if (d.open && !d.dataset.drawn) { d.dataset.drawn = '1'; renderers[d.id](d.querySelector('.fp-body')); } });

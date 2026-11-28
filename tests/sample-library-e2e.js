@@ -8,6 +8,7 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => { try { localStorage.setItem('ivx-alldetails', '1'); } catch (e) {} });   // this test drives the full form ("All details" open), not the Quick details card
   await ctx.route(/js\/config\.js/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.INVITEX_CONFIG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAULT_TIMEZONE:'Asia/Kolkata'};" }));
   const watch = (p, tag) => { p.on('pageerror', (e) => errs.push(tag + ' PAGEERR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/maps|fonts|ERR_|403/.test(m.text())) errs.push(tag + ' ' + m.text()); }); };
 
