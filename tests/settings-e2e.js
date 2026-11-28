@@ -47,7 +47,8 @@ const STUB = "window.INVITEX_CONFIG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAUL
 
   await p.click('[data-stab=plan]'); await p.waitForSelector('.st-plan');
   const pl = await p.locator('.st-plan').innerText();
-  ok('Plan shows Free, with no payment buttons or card fields', /Free/.test(pl) && /nothing to pay/.test(pl) && (await p.locator('.st-plan button, .st-plan input, .st-plan a').count()) === 0);
+  // Since paid sharing (V2.2) the plan is "Pay per sharing campaign"; in Demo mode there is nothing to pay.
+  ok('Plan says there is nothing to pay here, with no payment buttons or card fields', /nothing to pay/.test(pl) && (await p.locator('.st-plan button, .st-plan input, .st-plan a').count()) === 0);
   await shot(p, OUT + '/4-plan.png');
 
   await p.reload(); await p.waitForSelector('.st-plan');

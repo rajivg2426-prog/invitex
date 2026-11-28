@@ -1,13 +1,14 @@
 /* Premium Motion Engine: every one of the 12 premium designs on the real guest page.
  * For each design: the closed opening scene, the scene mid-animation, and the opened card,
- * on a phone, plus checks that the opening runs, finishes, unlocks the page, and never
+ * on a phone (or DEVICE=desktop), plus checks that the opening runs, finishes, unlocks the page, and never
  * makes the page wider than the screen. Runs in Chromium, and in WebKit when BROWSER=webkit.
  * Usage: BASE=http://localhost:8765/ [BROWSER=webkit] node tests/premium-designs-e2e.js [outDir] */
 const pw = require('playwright');
 const fs = require('fs');
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const BROWSER = process.env.BROWSER || 'chromium';
-const OUT = process.argv[2] || __dirname + '/e2e-output/premium-' + BROWSER; fs.mkdirSync(OUT, { recursive: true });
+const DEVICE = process.env.DEVICE || 'phone'; // phone | desktop
+const OUT = process.argv[2] || __dirname + '/e2e-output/premium-' + BROWSER + '-' + DEVICE; fs.mkdirSync(OUT, { recursive: true });
 const SHOTS = process.env.SHOTS !== '0';
 const results = []; const errs = [];
 const ok = (t, c, n = '') => { results.push([t, !!c, n]); console.log((c ? 'PASS ' : 'FAIL ') + t + (n ? ' — ' + n : '')); };
@@ -29,7 +30,8 @@ const SAMPLE = {
 (async () => {
   const type = pw[BROWSER];
   const browser = await type.launch();
-  const ctx = await browser.newContext({ ...pw.devices[BROWSER === 'webkit' ? 'iPhone 13' : 'Pixel 7'], ...(BROWSER === 'chromium' ? {} : {}) });
+  const PROFILE = DEVICE === 'desktop' ? { viewport: { width: 1366, height: 900 } } : pw.devices[BROWSER === 'webkit' ? 'iPhone 13' : 'Pixel 7'];
+  const ctx = await browser.newContext(PROFILE);
   await ctx.route(/js\/config\.js/, stub);
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errs.push(e.message));
@@ -73,7 +75,7 @@ const SAMPLE = {
   }
 
   // reduced motion: no waiting, no ambient particles
-  const rm = await browser.newContext({ ...pw.devices[BROWSER === 'webkit' ? 'iPhone 13' : 'Pixel 7'], reducedMotion: 'reduce' });
+  const rm = await browser.newContext({ ...PROFILE, reducedMotion: 'reduce' });
   await rm.route(/js\/config\.js/, stub);
   const q = await rm.newPage();
   await q.goto(BASE + 'invite.html?preview=1'); await q.waitForFunction(() => !!window.IXMotion && !!window.IXStore);
@@ -83,9 +85,9 @@ const SAMPLE = {
   await rm.close();
 
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));
-  fs.writeFileSync(OUT + '/results.json', JSON.stringify({ browser: BROWSER, results, errs }, null, 2));
+  fs.writeFileSync(OUT + '/results.json', JSON.stringify({ browser: BROWSER, device: DEVICE, results, errs }, null, 2));
   await browser.close();
   const failed = results.filter((r) => !r[1]).length;
-  console.log(`\n${results.length - failed} passed, ${failed} failed (${BROWSER})`);
+  console.log(`\n${results.length - failed} passed, ${failed} failed (${BROWSER}, ${DEVICE})`);
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

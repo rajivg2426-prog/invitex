@@ -1,0 +1,106 @@
+name: Staging regression
+
+# Full regression for the staging release branch: unit checks, database security checks,
+# and browser tests in Chromium and WebKit (Safari's engine) on desktop and phone sizes.
+# Everything runs in Demo/Local mode with a throwaway PostgreSQL and fake payment providers:
+# it never touches the production Supabase project, Razorpay or Cloudflare.
+on:
+  push:
+    branches: ['staging/**']
+  pull_request:
+    branches: ['staging/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT_VERSION: 1.56.1
+  BASE: http://localhost:8765/
+
+jobs:
+  unit:
+    name: Unit & static checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Unit tests (engine, 12 premium designs, link previews, copy, AI, config, RSVP invariants)
+        run: bash tests/run-regression.sh unit
+
+  database:
+    name: Database & payments (throwaway PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: RSVP security, paid sharing, marketplace and payment function tests
+        run: bash tests/run-regression.sh db
+
+  browser:
+    name: Browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install Playwright and ${{ matrix.browser }}
+        run: |
+          npm install --no-save --package-lock=false playwright@${PLAYWRIGHT_VERSION}
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Start local server
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/invitex-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:8765/index.html >/dev/null && exit 0; sleep 1; done
+          cat /tmp/invitex-server.log; exit 1
+      - name: Browser regression (${{ matrix.browser }}, desktop and phone)
+        run: bash tests/run-regression.sh browser ${{ matrix.browser }}
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: invitex-staging-${{ matrix.browser }}
+          path: |
+            tests/e2e-output/
+            /tmp/invitex-server.log
+          retention-days: 14
