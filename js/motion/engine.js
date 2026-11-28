@@ -252,9 +252,11 @@
   function play(el, opts = {}) {
     const s = DESIGNS[el && el.dataset.design];
     const reduced = opts.reduced || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const dur = reduced ? 350 : (s ? s.opener.duration : 1300);
     if (reduced) el.classList.add('pm-reduced');
     el.classList.add('opening');
+    // Reduced motion: no scene to wait for, so show the card straight away (a short fade covers the swap).
+    if (reduced) return new Promise((res) => setTimeout(res, 120));
+    const dur = s ? s.opener.duration : 1300;
     return new Promise((res) => setTimeout(res, dur + 150));
   }
 

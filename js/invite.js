@@ -89,7 +89,18 @@
     await render(false);
     if (toRsvp) {
       const box = document.getElementById('sec-rsvp');
-      if (box) { box.scrollIntoView({ block: 'start' }); box.querySelector('.ix-yes, #thanks')?.focus({ preventScroll: true }); }
+      if (box) {
+        box.scrollIntoView({ block: 'start', behavior: 'instant' }); box.querySelector('.ix-yes, #thanks')?.focus({ preventScroll: true });
+        // Fonts and pictures above the form can still change size after this (Safari often lays the page
+        // out again once web fonts arrive), which would leave the guest looking at the wrong place.
+        // Keep the reply form in view until the page settles, unless the guest starts scrolling themselves.
+        let moved = false; const stop = () => { moved = true; };
+        ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => addEventListener(e, stop, { once: true, passive: true }));
+        const again = () => { if (!moved && box.isConnected && Math.abs(box.getBoundingClientRect().top) > 4) box.scrollIntoView({ block: 'start', behavior: 'instant' }); };
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+        addEventListener('load', again, { once: true });
+        [150, 400, 900, 1600].forEach((t) => setTimeout(again, t));
+      }
     }
   }
 

@@ -80,8 +80,16 @@ const SAMPLE = {
   const q = await rm.newPage();
   await q.goto(BASE + 'invite.html?preview=1'); await q.waitForFunction(() => !!window.IXMotion && !!window.IXStore);
   await q.evaluate(() => { const inv = IX.model.newInvitation('wedding', 'palace-gold'); inv.text.en.title = 'Reduced'; window.postMessage({ type: 'ix-preview', inv, opened: false, lang: 'en' }, location.origin); });
-  await q.waitForSelector('#opener'); const t0 = Date.now(); await q.click('#openBtn'); await q.waitForSelector('#opener', { state: 'detached' });
-  ok('reduce motion: the opening finishes at once and no particles are drawn', Date.now() - t0 < 1200 && (await q.locator('.pm-amb-page').count()) === 0, (Date.now() - t0) + ' ms');
+  await q.waitForSelector('#opener');
+  // time it inside the page (tap → overlay gone), so a slow test machine doesn't count against the app
+  await q.evaluate(() => {
+    window.__rm = {};
+    document.getElementById('openBtn').addEventListener('click', () => { window.__rm.t0 = performance.now(); }, { capture: true });
+    new MutationObserver((_, mo) => { if (!document.getElementById('opener')) { window.__rm.t1 = performance.now(); mo.disconnect(); } }).observe(document.body, { childList: true, subtree: true });
+  });
+  await q.click('#openBtn'); await q.waitForSelector('#opener', { state: 'detached' });
+  const rmMs = await q.evaluate(() => Math.round(window.__rm.t1 - window.__rm.t0));
+  ok('reduce motion: the opening finishes at once and no particles are drawn', rmMs >= 0 && rmMs < 600 && (await q.locator('.pm-amb-page').count()) === 0, rmMs + ' ms from tap to card');
   await rm.close();
 
   ok('no page errors', errs.length === 0, errs.slice(0, 3).join(' | '));

@@ -22,7 +22,7 @@
 .op-premium.opening .pm-cta { transition: opacity .35s; opacity: 0; transform: translateX(-50%); }
 .pm-opener.opening .pm-stage { animation: pm-out var(--pm-dur) ease both; }
 @keyframes pm-out { 0%, 78% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
-.pm-reduced.opening .pm-stage, .pm-reduced.opening .pm-stage * { animation: pm-out .35s ease both !important; }
+.pm-reduced.opening .pm-stage, .pm-reduced.opening .pm-stage * { animation: pm-out .12s ease both !important; }
 
 /* gallery mini preview */
 .pm-mini { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 10px; background: var(--bg); isolation: isolate; }
