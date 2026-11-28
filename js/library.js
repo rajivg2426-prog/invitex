@@ -26,5 +26,7 @@
   const find = (ref) => ALL.find((x) => x.ref === ref) || null;
   // Items that suit this occasion first, keeping the catalogue order otherwise.
   const forOccasion = (list, category) => [...list].sort((a, b) => (b.occasions.includes(category) - a.occasions.includes(category)));
-  window.IXLibrary = { MUSIC, VIDEO, find, isLibrary: (ref) => !!find(ref), forOccasion };
+  // The track a new invitation starts with: the first one listed for its occasion.
+  const defaultMusic = (category) => (MUSIC.find((x) => x.occasions.includes(category)) || MUSIC.find((x) => x.id === 'soft-piano')).ref;
+  window.IXLibrary = { MUSIC, VIDEO, find, isLibrary: (ref) => !!find(ref), forOccasion, defaultMusic };
 })();

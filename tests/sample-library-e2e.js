@@ -30,6 +30,7 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
   await host.click('#fpPhotos > summary'); await host.waitForSelector('text=Audio & video');
   await host.locator('text=Audio & video').scrollIntoViewIfNeeded();
   await host.screenshot({ path: OUT + '/1-editor-before.png' });
+  ok('LIB 1b: a new wedding invitation starts with Shehnai welcome', /Shehnai welcome/.test(await host.locator('.lib-chosen').first().innerText().catch(() => '')));
 
   // music picker
   await host.click('[data-lib=music]');
@@ -42,9 +43,9 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
   const playing = await host.locator('[data-play].on').count();
   ok('LIB 3: ▶ plays a preview', playing === 1);
   await host.screenshot({ path: OUT + '/2-music-picker.png' });
-  await host.locator('.lib-item').filter({ hasText: 'Shehnai welcome' }).locator('[data-use]').click();
-  await host.waitForSelector('.lib-chosen');
-  ok('LIB 4: chosen track shows on the card', /Shehnai welcome/.test(await host.locator('.lib-chosen').first().innerText()));
+  await host.locator('.lib-item').filter({ hasText: 'Sitar evening' }).locator('[data-use]').click();
+  await host.waitForFunction(() => /Sitar evening/.test(document.querySelector('.lib-chosen').textContent));
+  ok('LIB 4: chosen track shows on the card', /Sitar evening/.test(await host.locator('.lib-chosen').first().innerText()));
 
   // video picker
   await host.click('[data-lib=video]');
