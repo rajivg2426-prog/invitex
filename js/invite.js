@@ -722,7 +722,20 @@
       }
       const sync = () => { if (!btn) return; const on = !S.music.paused; btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', t('music') + ': ' + (on ? 'pause' : 'play')); };
       S.music.onplay = sync; S.music.onpause = sync; sync();
-      if (btn) btn.onclick = () => (S.music.paused ? S.music.play().catch(() => {}) : S.music.pause());
+      if (btn) btn.onclick = () => { if (S.music.paused) { S.musicStopped = false; S.music.play().catch(() => {}); } else { S.musicStopped = true; S.music.pause(); } };
+      // Music starts by itself: right away where the browser allows it, otherwise on the guest's
+      // first tap anywhere (phones only allow sound after a tap). Not if they switched it off.
+      if (inv.design.musicAutoplay && !isPreview && !isPrint && !S.musicArmed) {
+        S.musicArmed = true;
+        const start = () => { if (S.music && S.music.paused && !S.musicStopped) S.music.play().catch(() => {}); };
+        const first = (e) => {
+          if (e.target.closest && e.target.closest('#musicBtn, [data-voice], audio, video')) return;   // those buttons decide for themselves
+          ['pointerdown', 'keydown'].forEach((ev) => document.removeEventListener(ev, first, true));
+          start();
+        };
+        ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, first, true));
+        if (!document.getElementById('opener')) start();
+      }
     }
     // voice buttons pause music
     document.querySelectorAll('[data-voice]').forEach((b) => (b.onclick = () => {

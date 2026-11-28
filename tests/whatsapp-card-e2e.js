@@ -33,7 +33,7 @@ const setup = async (ctx) => {
   ok('short style is the default', await host.isChecked('[name=msgStyle][value=card]'));
   ok('English: one classy line, event and date, RSVP link', /^You're warmly invited to celebrate with us\.\n.+ · .+\nRSVP here: https?:\/\/\S+$/.test(m) && m.split('\n').length === 3, m.replace(/\n/g, ' | '));
   ok('general message has no "Dear friend" and no long venue lines', !/Dear|Venue:|Time:/.test(m));
-  await host.waitForFunction(() => /^data:image\/jpeg/.test(document.getElementById('waImg').src));
+  await host.waitForFunction(() => (() => { const i = document.getElementById('waImg'); return /^blob:/.test(i.src) && i.complete && i.naturalWidth === 1200; })());
   ok('WhatsApp preview shows the card image', true);
   ok('preview shows the message with the link highlighted', /warmly invited/.test(await host.locator('#waText').innerText()) && (await host.locator('#waText .wa-link').count()) === 1);
   await host.locator('.share-grid > .card').first().screenshot({ path: OUT + '/1-share-en.png' });
@@ -95,7 +95,7 @@ const setup = async (ctx) => {
   await q.goto(BASE + 'index.html'); await q.waitForFunction(() => window.H && H.store);
   const pid = await q.evaluate(async () => { await IXSamples.create(H.store); return (await H.store.listInvitations()).find((i) => i.category === 'wedding').id; });
   await q.goto(BASE + `index.html#/dash/${pid}/share`); await q.waitForSelector('#msgPrev');
-  await q.waitForFunction(() => /^data:image/.test(document.getElementById('waImg').src));
+  await q.waitForFunction(() => /^blob:/.test(document.getElementById('waImg').src));
   await q.click('#waCard'); await q.waitForFunction(() => window.__shared);
   const sh = await q.evaluate(() => window.__shared);
   ok('phone: share sheet gets the card image and the message together', sh.files.length === 1 && sh.files[0][1] === 'image/png' && sh.files[0][2] > 20000 && /RSVP here:/.test(sh.text), JSON.stringify(sh.files));
