@@ -27,7 +27,7 @@
 
   var STAGING = {
   SUPABASE_URL: 'https://xkviizlddngtffomjyxn.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_ZxCklu1XU8-Yufs4uv_tFQ_sYQ2-r8v',
+  SUPABASE_ANON_KEY: 'sb_publishable_ZxCklulXU8-Yufs4uv_tFQ_sYQ2-r8v',
   PUBLIC_BASE_URL: '',
 };
 
