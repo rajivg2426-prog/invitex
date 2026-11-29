@@ -576,7 +576,7 @@
       ${r.status !== 'no' ? `<p>${esc(t('total'))}: <b>${r.adults + r.children}</b>${r.children ? ` <span class="ix-small">(${esc(t('adults'))} ${r.adults} · ${esc(t('children'))} ${r.children})</span>` : ''}</p>` : ''}
       ${r.status === 'yes' ? thanksLinks() : ''}
       <p class="ix-ref">${esc(t('ref'))}<br><b data-ref>${esc(r.ref)}</b></p>
-      ${r.status === 'yes' ? `<div class="ix-qr">${IX.qrSVG('IVX:' + slug + ':' + r.ref, { size: 168, dark: '#111', light: '#fff' })}<p class="ix-small">${esc(t('showQR'))}</p></div>` : ''}
+      ${r.status === 'yes' ? `<div class="ix-qr">${IX.qrSVG('IVX:' + slug + ':' + r.ref, { size: 200, dark: '#000', light: '#fff', margin: 4 })}<p class="ix-small">${esc(t('showQR'))}</p></div>` : ''}
       <div class="ix-actions center">${host}<button type="button" class="ix-btn ix-btn-ghost" id="changeBtn">${esc(t('editResponse'))}</button></div>
       ${r.editToken ? `<details class="ix-editlink"><summary class="ix-small">${esc(t('editLinkShort'))}</summary><p class="ix-small">${esc(t('editLink'))}</p><div class="ix-copyrow"><input class="ix-input" readonly value="${esc(editUrl)}" aria-label="Private edit link"><button type="button" class="ix-btn ix-btn-ghost" data-copy="${esc(editUrl)}">${esc(t('copy'))}</button></div></details>` : ''}
     </div>`;

@@ -88,6 +88,8 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@${PLAYWRIGHT_VERSION}
           npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Install ffmpeg and Pillow (QR scanner test builds its fake camera video and photos)
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg python3-pil
       - name: Start local server
         run: |
           python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/invitex-server.log 2>&1 &
