@@ -26,12 +26,10 @@
   };
 
   var STAGING = {
-    // Paste the STAGING Supabase project's values here (never the production ones).
-    SUPABASE_URL: '',
-    SUPABASE_ANON_KEY: '',
-    // Empty: guest links use the preview address they were made on.
-    PUBLIC_BASE_URL: '',
-  };
+  SUPABASE_URL: 'https://xkviizlddngtffomjyxn.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_ZxCklu1XU8-Yufs4uv_tFQ_sYQ2-r8v',
+  PUBLIC_BASE_URL: '',
+};
 
   var host = (typeof location !== 'undefined' && location.hostname) || '';
   var isProd = PRODUCTION_HOSTS.indexOf(host) !== -1;
