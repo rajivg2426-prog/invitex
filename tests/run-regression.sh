@@ -66,6 +66,8 @@ case $GROUP in
     fi
     # guest-side suites run in both engines; premium designs on phone and desktop
     for t in guest-v2-e2e.js rsvp-onetap.js rsvp-integrity-e2e.js v24-e2e.js premium-gallery-e2e.js; do run "$t ($BROWSER)" node "tests/$t"; done
+    # check-in QR scanner: real InviteX passes through ZXing/jsQR, photo upload, Undo; live fake camera in Chromium
+    run "qr-checkin-e2e.js ($BROWSER)" node tests/qr-checkin-e2e.js "tests/e2e-output/qr-checkin-$BROWSER"
     # Issue #57: three-minute creation (10 personas, timing table) and the 12-design audit at 360/390/768/1366 px
     run "quick-create-timing.js ($BROWSER)" node tests/quick-create-timing.js "tests/e2e-output/quick-create-$BROWSER"
     run "premium-audit-e2e.js ($BROWSER, 360/390/768/1366 px, en/hi/pa)" node tests/premium-audit-e2e.js "tests/e2e-output/premium-audit-$BROWSER"

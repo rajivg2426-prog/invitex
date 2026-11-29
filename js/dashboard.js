@@ -70,6 +70,7 @@
   function renderTab() {
     const body = document.getElementById('tabBody');
     if (!body) return;
+    if (D.tab !== 'checkin') stopScanner();
     ({ overview, responses, guests, share, checkin })[D.tab](body);
   }
 
@@ -728,49 +729,154 @@
   }
 
   /* ---------- Check-in ---------- */
+  // The scanner lives outside the parts that refresh, so the 30-second auto refresh, the
+  // window-focus refresh (which fires after the camera permission prompt on phones) and each
+  // check-in only update the numbers and the list. They never tear down the running camera.
+  let SC = null; // running camera scanner
+  const stopScanner = () => { if (SC) { try { SC.stop(); } catch (e) { /* */ } SC = null; } };
+  const hhmm = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
   function checkin(body) {
+    const view = 'checkin:' + D.inv.id;
+    if (body.dataset.view !== view || !body.querySelector('#ciList')) {
+      stopScanner();
+      body.dataset.view = view;
+      body.innerHTML = `
+      <div class="kpis" id="ciKpis"></div>
+      <div class="grid2"><div class="card stack" id="ciCard"><h2>Verify a guest</h2>
+        <p class="small muted">Scan the QR code on the guest's confirmation screen, scan it from a photo or screenshot, or type their reference (e.g. IVX-7K2M9Q).</p>
+        <div class="row scan-actions">
+          <button type="button" class="btn primary" id="scan">📷 Start scanning</button>
+          <label class="btn" id="scanFileBtn" for="scanFile" tabindex="0" role="button">🖼 Scan from photo</label>
+          <input type="file" id="scanFile" accept="image/*" hidden>
+        </div>
+        <div class="scan-box" id="scanBox" hidden>
+          <video id="scanV" class="scan-video" playsinline muted autoplay aria-label="Camera"></video>
+          <div class="scan-frame" aria-hidden="true"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span><span class="scan-line"></span></div>
+          <div class="scan-flash" id="scanFlash" hidden></div>
+          <div class="scan-tools"><button type="button" class="btn sm" id="scanTorch" hidden>🔦 Light</button><button type="button" class="btn sm" id="scanStop">Stop camera</button></div>
+        </div>
+        <p class="scan-status small" id="scanStatus" role="status" aria-live="polite" hidden></p>
+        <div id="cres" aria-live="polite"></div>
+        <form id="cf" class="copyrow"><input class="input" id="cref" placeholder="IVX-XXXXXX" autocapitalize="characters" autocomplete="off" aria-label="Confirmation reference"><button class="btn primary" type="submit">Check in</button></form></div>
+      <div class="card"><h2>Confirmed guests</h2><div id="ciList"></div></div></div>`;
+      wireCheckin(body);
+    }
+    renderCheckinData(body);
+  }
+
+  function renderCheckinData(body) {
     const yes = D.rsvps.filter((r) => r.status === 'yes');
     const s = D.stats;
-    body.innerHTML = `
-      <div class="kpis"><div class="kpi hl"><div class="v">${s.checkedInHeads} / ${s.attendees}</div><div class="l">People checked in</div></div><div class="kpi"><div class="v">${s.checkedIn} / ${s.yes}</div><div class="l">Parties checked in</div></div></div>
-      <div class="grid2"><form class="card stack" id="cf"><h2>Verify a guest</h2>
-        <p class="small muted">Scan the QR code on the guest's confirmation screen, or type their reference (e.g. IVX-7K2M9Q).</p>
-        <div class="copyrow"><input class="input" id="cref" placeholder="IVX-XXXXXX" autocapitalize="characters" aria-label="Confirmation reference"><button class="btn primary" type="submit">Check in</button></div>
-        ${'BarcodeDetector' in window ? '<button type="button" class="btn" id="scan">Scan QR with camera</button><video id="scanV" class="scan-video" hidden playsinline muted></video>' : '<p class="tiny muted">Camera scanning is available in Chrome/Edge on Android and desktop. Elsewhere, type the reference.</p>'}
-        <div id="cres" aria-live="polite"></div></form>
-      <div class="card"><h2>Confirmed guests</h2>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Guest</th><th class="num">People</th><th>Ref</th><th></th></tr></thead><tbody>
-        ${yes.map((r) => `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.adults + r.children}</td><td><code>${esc(r.ref)}</code></td><td>${r.checkedInAt ? `<span class="pill ok">✔ ${esc(new Date(r.checkedInAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span> <button class="btn sm ghost" data-undo="${esc(r.ref)}">Undo</button>` : `<button class="btn sm" data-ci="${esc(r.ref)}">Check in</button>`}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No confirmed guests yet.</td></tr>'}
-        </tbody></table></div></div></div>`;
+    body.querySelector('#ciKpis').innerHTML = `<div class="kpi hl"><div class="v">${s.checkedInHeads} / ${s.attendees}</div><div class="l">People checked in</div></div><div class="kpi"><div class="v">${s.checkedIn} / ${s.yes}</div><div class="l">Parties checked in</div></div>`;
+    body.querySelector('#ciList').innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Guest</th><th class="num">People</th><th>Ref</th><th></th></tr></thead><tbody>
+        ${yes.map((r) => `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.adults + r.children}</td><td><code>${esc(r.ref)}</code></td><td>${r.checkedInAt ? `<span class="pill ok">✔ ${esc(hhmm(r.checkedInAt))}</span> <button class="btn sm ghost" data-undo="${esc(r.ref)}">Undo</button>` : `<button class="btn sm" data-ci="${esc(r.ref)}">Check in</button>`}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No confirmed guests yet.</td></tr>'}
+        </tbody></table></div>`;
+  }
+
+  function wireCheckin(body) {
     const res = body.querySelector('#cres');
-    const doCheck = async (code, undo = false) => {
-      const r = await H.store.checkIn(D.inv.id, code, undo);
-      if (!r.ok) res.innerHTML = `<div class="notice bad">✕ ${esc(r.error)}</div>`;
-      else if (r.rsvp.status !== 'yes') res.innerHTML = `<div class="notice warn">⚠ ${esc(r.rsvp.name)} replied “${STATUS[r.rsvp.status]}”. Checked in anyway.</div>`;
-      else res.innerHTML = `<div class="notice ${r.already ? 'warn' : 'ok'}">${r.already ? '⚠ Already checked in' : '✔ Welcome'}: <b>${esc(r.rsvp.name)}</b> – ${r.rsvp.adults + r.rsvp.children} people</div>`;
-      await reload();
-      const keep = res.innerHTML;
-      checkin(body);
-      body.querySelector('#cres').innerHTML = keep;
+    const statusEl = body.querySelector('#scanStatus');
+    const setStatus = (kind, text) => { statusEl.hidden = !text; statusEl.className = 'scan-status small ' + (kind || ''); statusEl.textContent = text || ''; };
+    let seq = 0;
+    // Returns the outcome so the scanner can say what happened. Only the newest action may write the
+    // result box, so a slow earlier request can never put an old "Welcome" back on screen.
+    const doCheck = async (code, { undo = false, slug = '' } = {}) => {
+      const my = ++seq;
+      let r;
+      try { r = await H.store.checkIn(D.inv.id, code, undo); } catch (e) { r = { ok: false, error: 'Could not reach the server: ' + (e.message || e) + '. Check the connection and try again.' }; }
+      let html, kind;
+      if (!r.ok) {
+        kind = 'bad';
+        html = slug && D.inv.slug && slug !== D.inv.slug ? '✕ This QR code is a pass for a different invitation, not this event.' : `✕ ${esc(r.error)}`;
+      } else if (undo) {
+        kind = 'info';
+        html = `↩ Check-in undone for <b>${esc(r.rsvp.name)}</b>. They are no longer marked as arrived.`;
+      } else if (r.already) {
+        kind = 'warn';
+        html = `⚠ Already checked in${r.rsvp.checkedInAt ? ' at ' + esc(hhmm(r.rsvp.checkedInAt)) : ''}: <b>${esc(r.rsvp.name)}</b> – ${r.rsvp.adults + r.rsvp.children} people`;
+      } else if (r.rsvp.status !== 'yes') {
+        kind = 'warn';
+        html = `⚠ ${esc(r.rsvp.name)} replied “${STATUS[r.rsvp.status]}”. Checked in anyway.`;
+      } else {
+        kind = 'ok';
+        html = `✔ Welcome: <b>${esc(r.rsvp.name)}</b> – ${r.rsvp.adults + r.rsvp.children} people`;
+      }
+      if (my === seq) res.innerHTML = `<div class="notice ${kind}" data-result="${undo ? 'undo' : kind}">${html}</div>`;
+      if (r.ok) { await reload(); if (body.isConnected && body.querySelector('#ciList')) renderCheckinData(body); }
+      return { kind, r };
     };
     body.querySelector('#cf').onsubmit = (e) => { e.preventDefault(); const v = body.querySelector('#cref').value.trim(); if (v) doCheck(v); };
-    body.querySelectorAll('[data-ci]').forEach((b) => (b.onclick = () => doCheck(b.dataset.ci)));
-    body.querySelectorAll('[data-undo]').forEach((b) => (b.onclick = () => doCheck(b.dataset.undo, true)));
-    const sc = body.querySelector('#scan');
-    if (sc) sc.onclick = async () => {
-      const v = body.querySelector('#scanV');
-      let stream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch (e) { return IX.toast('Camera not available: ' + e.message, 'bad'); }
-      v.srcObject = stream; v.hidden = false; await v.play();
-      const det = new window.BarcodeDetector({ formats: ['qr_code'] });
-      const stop = () => { stream.getTracks().forEach((t) => t.stop()); v.hidden = true; };
-      H.cleanup.push(stop);
-      const loop = async () => {
-        if (v.hidden) return;
-        try { const codes = await det.detect(v); if (codes.length && /^IVX:/.test(codes[0].rawValue)) { stop(); return doCheck(codes[0].rawValue); } } catch (e) { /* keep trying */ }
-        requestAnimationFrame(loop);
-      };
-      loop();
+    body.querySelector('#ciList').onclick = (e) => {
+      const b = e.target.closest('[data-ci],[data-undo]');
+      if (!b) return;
+      if (b.dataset.undo) doCheck(b.dataset.undo, { undo: true }); else doCheck(b.dataset.ci);
+    };
+
+    // A decoded QR: check it is an InviteX pass, then check the guest in.
+    const handleCode = async (text) => {
+      const p = IX.qrScan.parseCheckin(text);
+      if (!p.ok) {
+        const msg = p.reason === 'invite-link'
+          ? 'That is the invitation link QR, not a guest pass. Ask the guest to open their RSVP confirmation and show the QR code there.'
+          : 'This QR code is not an InviteX check-in pass.';
+        res.innerHTML = `<div class="notice bad" data-result="bad">✕ ${esc(msg)}</div>`;
+        return { kind: 'bad' };
+      }
+      if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) { /* */ }
+      return doCheck(p.ref, { slug: p.slug });
+    };
+
+    const box = body.querySelector('#scanBox'), v = body.querySelector('#scanV');
+    const btn = body.querySelector('#scan'), torch = body.querySelector('#scanTorch');
+    const stopUi = () => { stopScanner(); box.hidden = true; btn.hidden = false; torch.hidden = true; };
+    body.querySelector('#scanStop').onclick = () => { stopUi(); setStatus('', 'Camera stopped.'); };
+    btn.onclick = async () => {
+      if (SC) return;
+      btn.disabled = true; box.hidden = false;
+      try {
+        const ctl = await IX.qrScan.startCamera(v, {
+          onStatus: (k, t) => setStatus(k === 'hint' ? 'warn' : '', t),
+          onCode: async (text) => {
+            if (!SC) return;
+            SC.pause();
+            setStatus('', 'QR code found. Checking…');
+            const out = await handleCode(text);
+            if (!SC) return;
+            const fl = body.querySelector('#scanFlash');
+            if (fl) { fl.className = 'scan-flash ' + out.kind; fl.innerHTML = res.innerHTML ? res.querySelector('.notice').innerHTML : ''; fl.hidden = !fl.innerHTML; clearTimeout(fl._t); fl._t = setTimeout(() => { fl.hidden = true; }, 2200); }
+            setStatus(out.kind === 'bad' ? 'warn' : 'ok', (out.kind === 'bad' ? 'Not checked in. ' : out.kind === 'warn' ? 'See the message below. ' : 'Done. ') + 'Ready for the next guest…');
+            setTimeout(() => { if (SC) { SC.resume(); setStatus('', 'Scanning… point the camera at the next guest’s QR code.'); } }, 1500);
+          },
+        });
+        if (!body.isConnected || box.hidden) { ctl.stop(); return; }
+        SC = ctl;
+        try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* */ }
+        H.cleanup.push(stopScanner);
+        btn.hidden = true;
+        torch.hidden = !ctl.info.torch;
+        let on = false;
+        torch.onclick = async () => { on = !on; if (!(await ctl.setTorch(on))) { on = false; torch.hidden = true; } torch.classList.toggle('primary', on); };
+        box.dataset.engines = (ctl.info.engines || []).join(',');
+        box.dataset.autofocus = ctl.info.autofocus ? '1' : '0';
+      } catch (e) {
+        stopUi();
+        setStatus('bad', e.friendly ? e.message : 'Could not start the scanner: ' + (e.message || e) + '. Use “Scan from photo” or type the reference.');
+      } finally { btn.disabled = false; }
+    };
+
+    const file = body.querySelector('#scanFile');
+    body.querySelector('#scanFileBtn').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } };
+    file.onchange = async () => {
+      const f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      setStatus('', 'Reading the QR code from the picture…');
+      let text = null;
+      try { text = await IX.qrScan.decodeFile(f); } catch (e) { setStatus('bad', (e && e.message) || 'Could not read that picture.'); return; }
+      if (!text) { setStatus('bad', 'No QR code found in that picture. Try a sharper photo with the whole QR code visible, or type the reference.'); return; }
+      const out = await handleCode(text);
+      setStatus(out.kind === 'bad' ? 'warn' : 'ok', out.kind === 'bad' ? 'A QR code was read, but it is not a pass for this event.' : 'QR code read from the picture.');
     };
   }
 })();

@@ -385,7 +385,26 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .qr-box { background: #fff; padding: 12px; border-radius: 12px; display: inline-block; border: 1px solid var(--line); }
 .copyrow { display: flex; gap: .4rem; }
 .copyrow .input { font-size: 13px; }
-.scan-video { width: 100%; max-width: 360px; border-radius: 12px; background: #000; }
+.scan-actions { gap: .5rem; flex-wrap: wrap; }
+.scan-actions .btn { flex: 1 1 auto; justify-content: center; }
+.scan-box { position: relative; width: 100%; max-width: 420px; aspect-ratio: 3 / 4; margin: 0 auto; border-radius: 14px; overflow: hidden; background: #000; }
+.scan-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+/* the frame matches the centre square the decoder looks at first (80% of the short side) */
+.scan-frame { position: absolute; left: 50%; top: 50%; width: 72%; aspect-ratio: 1; transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax rgba(0,0,0,.38); border-radius: 10px; pointer-events: none; }
+.scan-frame .c { position: absolute; width: 26%; height: 26%; border: 4px solid #fff; }
+.scan-frame .tl { top: -2px; left: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
+.scan-frame .tr { top: -2px; right: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
+.scan-frame .bl { bottom: -2px; left: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
+.scan-frame .br { bottom: -2px; right: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
+.scan-line { position: absolute; left: 6%; right: 6%; height: 2px; top: 8%; background: #4ade80; box-shadow: 0 0 8px #4ade80; animation: scanLine 2.2s ease-in-out infinite alternate; }
+@keyframes scanLine { to { top: 92%; } }
+@media (prefers-reduced-motion: reduce) { .scan-line { animation: none; top: 50%; } }
+.scan-tools { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; gap: .5rem; justify-content: center; }
+.scan-tools .btn { background: rgba(255,255,255,.92); }
+.scan-flash { position: absolute; left: 10px; right: 10px; top: 10px; padding: .6rem .8rem; border-radius: 10px; font-size: 15px; background: #e2f6ec; color: #0f5c39; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.scan-flash.warn { background: #fff6da; color: #5a4100; } .scan-flash.bad { background: #fde8e8; color: #8c1d24; }
+.scan-status { margin: 0; padding: .55rem .8rem; border-radius: 10px; background: #f4f0f7; }
+.scan-status.ok { background: #e2f6ec; color: #0f5c39; } .scan-status.warn { background: #fff6da; color: #5a4100; } .scan-status.bad { background: #fde8e8; color: #8c1d24; }
 
 /* modal */
 .modal-bg { position: fixed; inset: 0; background: rgba(20,8,16,.55); z-index: 80; display: grid; place-items: center; padding: 1rem; animation: fade .15s; }

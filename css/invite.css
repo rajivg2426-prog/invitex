@@ -273,8 +273,8 @@ textarea.ix-input { resize: vertical; }
 .ix-thanks-links { justify-content: center; margin: .2rem 0 .8rem; }
 .ix-ref b { font: 700 1.5em/1.4 ui-monospace, monospace; letter-spacing: .08em; color: var(--accent); }
 .ix-qr { display: inline-block; background: #fff; padding: 10px; border-radius: 12px; margin: .4rem auto; }
-.ix-qr svg { display: block; }
-.ix-qr .ix-small { color: #444; max-width: 168px; }
+.ix-qr svg { display: block; max-width: 100%; height: auto; }
+.ix-qr .ix-small { color: #444; max-width: 200px; }
 .ix-editlink { margin-top: .8rem; text-align: left; }
 .ix-copyrow { display: flex; gap: .4rem; }
 .ix-copyrow .ix-input { font-size: 13px; min-height: 44px; }
