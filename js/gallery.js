@@ -184,5 +184,30 @@
   const matchesBase = matches;
   const matchesAll = (id, f) => matchesBase(id, f) && motionOk(id, f);
 
-  window.IXGallery = { META, TABS, TAB_FOR_CAT, inTab, suggest, FONT_PAIRS, pairsFor, STYLES, STYLE_OF, DESC, COLOURS_F, palColours, palFor, matches: matchesAll, ANIM, isPremium };
+  /* ---------- gallery search ---------- */
+  // Every word typed must match something about the design: its name, style words, description,
+  // tags, occasions (e.g. "wedding", "birthday"), colour families of its palettes ("gold", "pink"),
+  // and for premium designs the animation ("envelope", "doors", "animated").
+  // Words match the start of a word, so "wed", "weddings" and "envelopes" all work.
+  const searchIndex = {};
+  const stem = (w) => (w.length > 4 && /s$/.test(w) && !/ss$/.test(w) ? w.slice(0, -1) : w);
+  function searchWords(id) {
+    if (searchIndex[id]) return searchIndex[id];
+    const th = (window.IXT && IXT.THEMES[id]) || { name: id, palettes: [] }, meta = META[id] || {};
+    const occLabels = (meta.occ || []).map((o) => (TABS.find(([t]) => t === o) || [o, o])[1] + ' ' + o);
+    const colours = [].concat(...(th.palettes || []).map((p) => palColours(p).concat(p.name || ''))).filter((c) => c !== 'other');
+    const anim = isPremium(id) ? ['premium animated animation motion', (ANIM.find((a) => a[0] === IXMotion.familyOf(id)) || [])[1] || '', IXMotion.familyOf(id)] : [];
+    const styles = (STYLE_OF[id] || []).map((st) => (STYLES.find(([k]) => k === st) || [st, st])[1]);
+    const text = [th.name, meta.style, DESC[id], meta.tags, occLabels.join(' '), colours.join(' '), anim.join(' '), styles.join(' ')].join(' ');
+    searchIndex[id] = [...new Set(String(text).toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stem))];
+    return searchIndex[id];
+  }
+  function searchMatches(id, query) {
+    const q = String(query || '').toLocaleLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w && !STOP.has(w)).map(stem);
+    if (!q.length) return true;
+    const ws = searchWords(id);
+    return q.every((w) => ws.some((x) => x.startsWith(w)));
+  }
+
+  window.IXGallery = { META, TABS, TAB_FOR_CAT, inTab, suggest, FONT_PAIRS, pairsFor, STYLES, STYLE_OF, DESC, COLOURS_F, palColours, palFor, matches: matchesAll, ANIM, isPremium, searchMatches, searchWords };
 })();

@@ -1309,3 +1309,4 @@ main:has(.ax) { max-width: 1400px; }
 .quick-card .qk-status[data-ok="1"]{color:#0a6b3a;font-weight:600}
 .quick-card .qk-next{width:100%;justify-content:center}
 @media (max-width:359px){.quick-card .qk-row{grid-template-columns:1fr}}
+#colNote.warn { color: #6a4a0c; background: #fff4dc; padding: .45rem .6rem; border-radius: 8px; margin: 0; }

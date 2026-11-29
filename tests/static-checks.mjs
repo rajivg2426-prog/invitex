@@ -18,7 +18,8 @@ for (const h of ['staging-invitex-release-2026-11-28.invitex.pages.dev', 'featur
   ok(`staging isolation: "${h || '(no host)'}" is staging and not the production database`, s.ENV === 'staging' && s.SUPABASE_URL !== c.SUPABASE_URL && s.SUPABASE_ANON_KEY !== c.SUPABASE_ANON_KEY, s.SUPABASE_URL || 'Demo/Local mode');
 }
 {
-  const poisoned = CONFIG_JS.replace(/(var STAGING = \{\s*(?:\/\/.*\s*)*SUPABASE_URL: )''/, `$1'${c.SUPABASE_URL}'`).replace(/(var STAGING = \{[\s\S]*?SUPABASE_ANON_KEY: )''/, `$1'${c.SUPABASE_ANON_KEY}'`);
+  // works whether STAGING is empty (Demo/Local) or already points at the staging project
+  const poisoned = CONFIG_JS.replace(/(var STAGING = \{\s*(?:\/\/.*\s*)*SUPABASE_URL: )'[^']*'/, `$1'${c.SUPABASE_URL}'`).replace(/(var STAGING = \{[\s\S]*?SUPABASE_ANON_KEY: )'[^']*'/, `$1'${c.SUPABASE_ANON_KEY}'`);
   const ctx = { window: {}, location: { hostname: 'x.invitex.pages.dev' }, console: { error() {} } }; vm.runInNewContext(poisoned, ctx);
   ok('staging isolation: if someone pastes the production project into STAGING, previews fall back to Demo/Local mode', poisoned !== CONFIG_JS && ctx.window.INVITEX_CONFIG.SUPABASE_URL === '');
 }
