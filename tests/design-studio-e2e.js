@@ -11,6 +11,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   const b = await chromium.launch(); const errs = [];
   /* ---------- laptop ---------- */
   const ctx = await b.newContext({ viewport: { width: 1366, height: 800 } }); await ctx.route(/js\/config\.js/, stub);
+  await ctx.addInitScript(() => { try { localStorage.setItem('ivx-alldetails', '1'); } catch (e) {} });   // this test drives the full form ("All details" open), not the Quick details card
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + 'index.html#/new/wedding'); await p.waitForSelector('#designCard'); await p.waitForTimeout(1800);
   const fr = p.frameLocator('#pvIframe');

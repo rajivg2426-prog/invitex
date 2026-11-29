@@ -8,6 +8,7 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
   const browser = await chromium.launch({ proxy });
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1366, height: 900 }, acceptDownloads: true });
+  await ctx.addInitScript(() => { try { localStorage.setItem('ivx-alldetails', '1'); } catch (e) {} });   // this test drives the full form ("All details" open), not the Quick details card
   // block third-party popups like wa.me/calendar from actually loading
   await ctx.route(/wa\.me|calendar\.google|google\.com\/maps|maps\.google/, r => r.fulfill({ status: 200, body: 'stub' }));
   // always test in Demo/Local mode (js/config.js now points at the live Supabase project)

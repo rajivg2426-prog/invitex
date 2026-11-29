@@ -19,7 +19,7 @@ The branch `staging/invitex-release-2026-11-28` contains everything on `main` to
 
 1. **CI green** on the staging pull request: *Staging regression* (unit, database, Chromium, WebKit) and the existing *InviteX Playwright* workflow.
 2. **Look at the Cloudflare preview** for the staging branch on a real Android phone and an iPhone: open one premium design and one classic design as a guest, tap Open, reply Yes, check the WhatsApp preview of a shared link.
-   - ⚠️ The preview build uses the same `js/config.js` as production, so **anything created on the preview URL is saved in the production database**. Test with a throwaway account and delete the test invitation afterwards, or (better, for future releases) create a separate Supabase project for staging and point the staging branch at it.
+   - ✅ Fixed in PR for Issue #57: `js/config.js` now picks the database by address. Preview addresses use the staging project (or Demo/Local mode until one is set up) and can no longer write to production. See `docs/STAGING_SETUP.md` for the one-time staging project setup.
 3. **Payments stay in Razorpay test mode.** This release does not touch payment keys or prices.
 4. **Owner sign-off** on the screenshots and test results in the pull request.
 
@@ -55,4 +55,4 @@ Both SQL files were tested on a throwaway PostgreSQL 16: the migration and the r
 
 - WebKit (Safari) tests run in GitHub Actions; they could not run in the build sandbox because the WebKit download was blocked there.
 - Marketplace designers can't upload animated designs yet. The engine and the JSON format are ready (`docs/PREMIUM_ENGINE.md`); hooking them into the designer page, review and purchase flow is the next step and needs one new database column.
-- A separate staging Supabase project is recommended so staging tests never write to production.
+- Staging is now isolated by address (Issue #57). Creating the staging Supabase project itself is a one-time owner step: `docs/STAGING_SETUP.md`.

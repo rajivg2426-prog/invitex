@@ -141,7 +141,7 @@
     v.querySelector('#su').onclick = async () => {
       const em = v.querySelector('#le').value.trim(), pw = v.querySelector('#lp').value;
       if (!IX.validEmail(em) || pw.length < 8) return show('Enter an email and a password of at least 8 characters.');
-      try { await H.store.signUp(em, pw); IX.toast('Account created. Check your email to confirm it.', 'ok'); } catch (ex) { show(ex.message); }
+      try { await H.store.signUp(em, pw); IX.toast('Account created. Check your email to confirm it.', 'ok'); } catch (ex) { show(/rate limit/i.test(ex.message || '') ? 'Too many sign-up emails were sent in the last hour, so the email could not go out. Please try again in an hour, or sign in if you already have an account.' : ex.message); }
     };
   };
 
@@ -173,12 +173,14 @@
     try { H.store = await window.IXStore; } catch (e) { view.innerHTML = `<div class="card"><h2>Could not start</h2><p class="err">${esc(e.message)}</p></div>`; return; }
     const badge = document.getElementById('modeBadge');
     const banner = document.getElementById('modeBanner');
+    const staging = (window.INVITEX_CONFIG || {}).ENV === 'staging';
     if (H.store.mode === 'local') {
-      badge.textContent = 'Demo · Local'; badge.className = 'mode-badge local';
+      badge.textContent = staging ? 'Staging · Demo' : 'Demo · Local'; badge.className = 'mode-badge local';
       banner.innerHTML = '<b>Demo/Local mode:</b> data is saved only in this browser. Guest links work only on this device, and RSVPs from other phones are not collected. <a href="#/settings">Learn more</a>';
       banner.hidden = false;
     } else {
-      badge.textContent = 'Production'; badge.className = 'mode-badge prod';
+      badge.textContent = staging ? 'Staging · test data' : 'Production'; badge.className = 'mode-badge ' + (staging ? 'local' : 'prod');
+      if (staging) { banner.innerHTML = '<b>Staging:</b> this is the test copy of InviteX with its own test database and Razorpay test money. Nothing here reaches real hosts or guests.'; banner.hidden = false; }
       H.user = await H.store.getUser();
       H.store.sb.auth.onAuthStateChange((_e, session) => { H.user = session ? session.user : null; if (!session) H.loadAccount(true); });
     }
