@@ -563,6 +563,7 @@
     let ids = onlyCallig ? [] : themeIds.filter((id) => {
       if (!G.matches(id, f) || (g.favOnly && !favs.includes(id))) return false;
       if (!query) return true;
+      if (G.searchMatches) return G.searchMatches(id, query);
       const t = IXT.THEMES[id], meta = G.META[id] || {};
       return [t.name, meta.style, G.DESC[id], meta.tags].join(' ').toLocaleLowerCase().includes(query);
     });
@@ -602,13 +603,13 @@
           <div class="chip-row" role="group" aria-label="Colours"><span class="lbl">Colour</span>${G.COLOURS_F.map(([v, l, c]) => chip('data-gcol', v, l, g.colours.includes(v), `<i class="chip-sw" style="background:${c}" aria-hidden="true"></i>`)).join('')}${chip('data-gfav', '1', 'Favourites only', g.favOnly, '<span aria-hidden="true">♥ </span>')}</div>
           ${G.ANIM.length ? `<div class="chip-row" role="group" aria-label="Opening animation"><span class="lbl">Opening</span>${G.ANIM.map(([v, l]) => chip('data-ganim', v, l, (g.anim || []).includes(v))).join('')}</div>` : ''}
         </div>
-        <div class="gal-sum" aria-live="polite"><b>${count} design${count === 1 ? '' : 's'}</b>${nFilters || g.motion || W.galTab !== 'all' ? ' <button type="button" class="linkbtn" id="galClear">Show all designs</button>' : ''}<span class="tiny muted">Every design works in English, हिन्दी and ਪੰਜਾਬੀ.</span></div>
+        <div class="gal-sum" aria-live="polite"><b>${count} design${count === 1 ? '' : 's'}</b>${query || nFilters || g.motion || W.galTab !== 'all' ? ' <button type="button" class="linkbtn" id="galClear">Show all designs</button>' : ''}<span class="tiny muted">Every design works in English, हिन्दी and ਪੰਜਾਬੀ.</span></div>
       </div>
       ${recent.length ? `<div class="gal-recent"><span class="lbl">Recently viewed</span><div class="gal-recent-row">${recent.slice(0, 6).map((id) => { const t = IXT.THEMES[id], p = t.palettes[0]; return `<button type="button" class="recent-chip" data-quick="${id}"><i style="background:linear-gradient(135deg,${p.bg} 50%,${p.accent} 50%)" aria-hidden="true"></i>${esc(t.name.replace(' (blank)', ''))}</button>`; }).join('')}</div></div>` : ''}
       ${g.cmp.length ? `<div class="cmp-tray" role="status"><span>Comparing <b>${g.cmp.length}</b> of 3: ${g.cmp.map((id) => esc(IXT.THEMES[id].name.replace(' (blank)', ''))).join(', ')}</span><span class="row" style="gap:.4rem"><button type="button" class="btn sm primary" id="cmpGo" ${g.cmp.length < 2 ? 'disabled title="Tick one more design"' : ''}>Compare side by side</button><button type="button" class="linkbtn" id="cmpClear">Clear</button></span></div>` : ''}
       ${showCallig ? `<div class="stack">${onlyCallig ? '' : '<h3 class="gal-h">Calligraphy & handwritten</h3>'}${calligPanel(inv)}</div>${onlyCallig ? '' : '<h3 class="gal-h">Ready designs</h3>'}` : ''}
       ${onlyCallig ? '' : ids.length ? `<div class="design-grid" role="radiogroup" aria-label="Ready designs">${ids.map(tile).join('')}</div>`
-        : `<div class="gal-empty"><p><b>No designs match these filters.</b></p><p class="small muted">Try fewer colours or styles, or look at every design.</p><button type="button" class="btn sm" id="galClear2">Show all designs</button></div>`}`;
+        : `<div class="gal-empty"><p><b>${query ? `No designs match “${esc(g.search.trim())}”${nFilters || g.motion || W.galTab !== 'all' ? ' with these filters' : ''}.` : 'No designs match these filters.'}</b></p><p class="small muted">${query ? 'Try another word, such as wedding, gold, envelope or birthday.' : 'Try fewer colours or styles, or look at every design.'}</p><button type="button" class="btn sm" id="galClear2">Show all designs</button></div>`}`;
   }
   const IXC_COUNT = () => (window.IXC ? IXC.styles.STYLES.length : 0);
   function wireGallery(body) {
@@ -1610,6 +1611,7 @@
           <label class="field"><span class="lbl">Accent / gold</span><input type="color" data-color="accentColor" value="${p.accent}"></label>
           <button class="btn sm" id="resetCol" style="align-self:end">Reset to theme colours</button>
         </div>
+        <p class="tiny" id="colNote" role="status" aria-live="polite"></p>
       </div>
       <div class="card stack"><h2>Style</h2>
         <div class="field"><span class="lbl">Border style</span>${seg('border', [['none', 'None'], ['thin', 'Thin'], ['double', 'Double'], ['ornate', 'Ornate']])}</div>
@@ -1637,7 +1639,19 @@
     const fs = body.querySelector('#fs');
     fs.addEventListener('input', () => (body.querySelector('#fsv').textContent = Math.round(fs.value * 100) + '%'));
     body.querySelectorAll('[data-seg]').forEach((r) => (r.onchange = () => { d[r.dataset.seg] = r.value; changed(); }));
-    body.querySelectorAll('[data-color]').forEach((c) => (c.oninput = () => { d[c.dataset.color] = c.value; changed(); }));
+    // Readability: the text colour follows a new background automatically (see model.palette) unless
+    // the host picked one; a host's own text or accent colour that is hard to read gets a gentle note.
+    const colNote = () => {
+      const q = M.palette(inv), el = body.querySelector('#colNote'); if (!el) return;
+      const tIn = body.querySelector('[data-color=textColor]'); if (tIn && !d.textColor && /^#[0-9a-f]{6}$/i.test(q.text)) tIn.value = q.text;
+      const warn = [];
+      if (M.contrast && M.contrast(q.text, q.bg) < 4.5) warn.push('the text colour is hard to read on this background');
+      if (M.contrast && M.contrast(q.accent, q.bg) < 3) warn.push('the accent colour (used for the names) is hard to read on this background');
+      el.className = 'tiny ' + (warn.length ? 'warn' : 'muted');
+      el.textContent = warn.length ? '⚠ ' + warn.join(', and ').replace(/^./, (x) => x.toUpperCase()) + '. Try a darker or lighter colour, or Reset to theme colours.' : (d.bgColor && !d.textColor ? 'Text colour is chosen automatically so it stays easy to read on your background.' : '');
+    };
+    colNote();
+    body.querySelectorAll('[data-color]').forEach((c) => (c.oninput = () => { d[c.dataset.color] = c.value; changed(); colNote(); }));
     body.querySelector('#resetCol').onclick = () => { Object.assign(d, { textColor: '', bgColor: '', accentColor: '' }); changed(); step5(body); };
     const renderSecs = () => {
       const ul = body.querySelector('#secList');

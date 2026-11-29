@@ -26,10 +26,10 @@
   };
 
   var STAGING = {
-  SUPABASE_URL: 'https://xkviizlddngtffomjyxn.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_ZxCklulXU8-Yufs4uv_tFQ_sYQ2-r8v',
-  PUBLIC_BASE_URL: '',
-};
+    SUPABASE_URL: 'https://xkviizlddngtffomjyxn.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_ZxCklulXU8-Yufs4uv_tFQ_sYQ2-r8v',
+    PUBLIC_BASE_URL: '',
+  };
 
   var host = (typeof location !== 'undefined' && location.hostname) || '';
   var isProd = PRODUCTION_HOSTS.indexOf(host) !== -1;

@@ -98,6 +98,16 @@
     const t = inv.text || {};
     return (t[lang] && t[lang][key]) || (t[inv.defaultLang] && t[inv.defaultLang][key]) || (t.en && t.en[key]) || '';
   };
+  /* Colour contrast (WCAG): 4.5 is the minimum for normal text, 3 for large text such as names. */
+  const rgbOf = (c) => {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c || '').trim()); if (!m) return null;
+    const h = m[1].length === 3 ? m[1].split('').map((x) => x + x).join('') : m[1];
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  };
+  const lum = (rgb) => { const v = rgb.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  model.contrast = (a, b) => { const x = rgbOf(a), y = rgbOf(b); if (!x || !y) return 21; const p = lum(x), q = lum(y); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
+  const toHex = (rgb) => '#' + rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const x = rgbOf(a), y = rgbOf(b); return x && y ? toHex(x.map((v, i) => v + (y[i] - v) * t)) : a; };
   model.palette = (inv) => {
     const th = IXT.THEMES[inv.theme] || IXT.THEMES['minimal-ivory'];
     const p = { ...(th.palettes[inv.paletteIndex] || th.palettes[0]) };
@@ -105,6 +115,21 @@
     if (d.textColor) p.text = d.textColor;
     if (d.bgColor) { p.bg = d.bgColor; p.bg2 = d.bgColor; }
     if (d.accentColor) p.accent = d.accentColor;
+    // A host who changes only the background (say ivory on a dark design) must still get readable
+    // words: keep the design's text colour if it reads well, else use a near-black or near-white
+    // tinted with the design's own colour. Never overrides a text colour the host chose.
+    if (d.bgColor && rgbOf(p.bg)) {
+      const dark = lum(rgbOf(p.bg)) > 0.18;
+      if (!d.textColor && model.contrast(p.text, p.bg) < 4.5) p.text = mix(dark ? '#16110d' : '#fbf6ee', p.text, 0.12);
+      if (model.contrast(p.text, p.bg) < 4.5 && !d.textColor) p.text = dark ? '#16110d' : '#fbf6ee';
+      // the softer colour (dates, captions, labels): halfway towards the text colour until readable
+      if (model.contrast(p.muted, p.bg) < 4.5) {
+        let t = 0.35; p.muted = mix(p.text, p.bg, t);
+        while (model.contrast(p.muted, p.bg) < 4.5 && t > 0) { t -= 0.05; p.muted = mix(p.text, p.bg, Math.max(0, t)); }
+      }
+      // a translucent panel tint that belongs to the new background, not the old one
+      if (model.contrast(th.palettes[inv.paletteIndex]?.bg || p.bg, p.bg) > 3) p.surface = dark ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.07)';
+    }
     return p;
   };
   // Public snapshot – strips host-only fields.

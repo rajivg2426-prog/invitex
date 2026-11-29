@@ -71,6 +71,7 @@ case $GROUP in
     # Issue #57: three-minute creation (10 personas, timing table) and the 12-design audit at 360/390/768/1366 px
     run "quick-create-timing.js ($BROWSER)" node tests/quick-create-timing.js "tests/e2e-output/quick-create-$BROWSER"
     run "premium-audit-e2e.js ($BROWSER, 360/390/768/1366 px, en/hi/pa)" node tests/premium-audit-e2e.js "tests/e2e-output/premium-audit-$BROWSER"
+    run "premium-customise-e2e.js ($BROWSER: gallery search; photo, colour, font, wording on all 12 designs)" node tests/premium-customise-e2e.js "tests/e2e-output/premium-customise-$BROWSER"
     run "premium-designs-e2e.js ($BROWSER, phone)" env DEVICE=phone node tests/premium-designs-e2e.js "tests/e2e-output/premium-$BROWSER-phone"
     run "premium-designs-e2e.js ($BROWSER, desktop)" env DEVICE=desktop SHOTS=0 node tests/premium-designs-e2e.js "tests/e2e-output/premium-$BROWSER-desktop"
     ;;
