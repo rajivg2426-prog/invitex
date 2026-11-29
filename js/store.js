@@ -223,6 +223,8 @@
   function writePrefs(p) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p || {})); } catch (e) { /* storage blocked */ } }
   model.prefs = readPrefs; // quick, synchronous read of the last saved preferences
 
+  // a stored media record as a Blob (kept as a Blob, or as bytes where the browser refused Blobs)
+  const mediaBlob = (rec) => rec.blob || new Blob([rec.bytes || new ArrayBuffer(0)], { type: rec.type || "application/octet-stream" });
   class LocalStore {
     constructor() { this.mode = 'local'; this.dbp = openDB(); this.urlCache = new Map(); }
     // Host preferences (Settings page). Kept in this browser, like the rest of Demo/Local data.
@@ -293,7 +295,11 @@
     /* media */
     async putMedia(blob, meta = {}) {
       const id = IX.uid('m_');
-      await this.put('media', { id, blob, type: blob.type, size: blob.size, name: meta.name || '', createdAt: Date.now() });
+      const rec = { id, blob, type: blob.type, size: blob.size, name: meta.name || '', createdAt: Date.now() };
+      // Safari (private windows, and some WebKit builds) refuses to keep a Blob in IndexedDB
+      // ("Error preparing Blob/File data"). Then keep the bytes instead, which every browser stores.
+      try { await this.put('media', rec); }
+      catch (e) { await this.put('media', { ...rec, blob: undefined, bytes: await blob.arrayBuffer() }); }
       return 'idb:' + id;
     }
     async resolveMedia(ref) {
@@ -302,7 +308,7 @@
       if (this.urlCache.has(ref)) return this.urlCache.get(ref);
       const rec = await this.get('media', ref.slice(4));
       if (!rec) return '';
-      const url = URL.createObjectURL(rec.blob);
+      const url = URL.createObjectURL(mediaBlob(rec));
       this.urlCache.set(ref, url);
       return url;
     }
@@ -410,12 +416,12 @@
     async exportAll() {
       const media = await this.all('media');
       const mediaOut = [];
-      for (const m of media) mediaOut.push({ ...m, blob: undefined, dataUrl: await blobToDataURL(m.blob) });
+      for (const m of media) mediaOut.push({ ...m, blob: undefined, dataUrl: await blobToDataURL(mediaBlob(m)) });
       return { app: 'InviteX', version: 1, exportedAt: new Date().toISOString(), invitations: await this.all('invitations'), guests: await this.all('guests'), rsvps: await this.all('rsvps'), media: mediaOut };
     }
     async importAll(data) {
       if (!data || data.app !== 'InviteX') throw new Error('This is not an InviteX backup file.');
-      for (const m of data.media || []) { const blob = await (await fetch(m.dataUrl)).blob(); await this.put('media', { ...m, dataUrl: undefined, blob }); }
+      for (const m of data.media || []) { const blob = await (await fetch(m.dataUrl)).blob(); try { await this.put('media', { ...m, dataUrl: undefined, blob }); } catch (e) { await this.put('media', { ...m, dataUrl: undefined, bytes: await blob.arrayBuffer() }); } }
       for (const x of data.invitations || []) await this.put('invitations', x);
       for (const x of data.guests || []) await this.put('guests', x);
       for (const x of data.rsvps || []) await this.put('rsvps', x);

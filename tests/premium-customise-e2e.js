@@ -78,7 +78,10 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
     await p.setInputFiles('input[data-slot=cover]', { name: 'couple.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpg, 'base64') });
     await p.waitForSelector('#stage'); await p.waitForTimeout(400);
     await p.click('.modal-f >> text=Apply');
-    await p.waitForSelector('[data-recrop=cover]');
+    await p.waitForSelector('[data-recrop=cover]', { timeout: 15000 }).catch(async (e) => {
+      await p.screenshot({ path: `${OUT}/x-photo-upload-failed.png` });
+      throw new Error('cover photo was not added. On screen: ' + (await p.locator('#ix-toasts').innerText().catch(() => '')) + ' | page errors: ' + errs.join(' | '));
+    });
     // look: fonts and colours
     await p.click('#fpLook > summary'); await p.waitForSelector('[data-font=script]');
     await p.locator('[data-font=script][data-f="Pacifico"]').click();
