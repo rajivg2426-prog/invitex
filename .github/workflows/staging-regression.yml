@@ -140,7 +140,7 @@ jobs:
           for h in $HOSTS; do
             same=0; diff=""
             for f in $files; do
-              if curl -sf "https://$h/$f" -o /tmp/remote && cmp -s /tmp/remote "$f"; then same=$((same+1)); else diff="$diff $f"; fi
+              if curl -sfL "https://$h/$f" -o /tmp/remote && cmp -s /tmp/remote "$f"; then same=$((same+1)); else diff="$diff $f"; fi
             done
             echo "=== $h: $same/$total files identical to this commit"
             [ -n "$diff" ] && echo "  different or missing:$diff"
