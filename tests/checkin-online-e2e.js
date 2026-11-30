@@ -108,7 +108,7 @@ ImageEnhance.Contrast(im).enhance(0.85).save(sys.argv[2], quality=72)`, path.joi
 
   /* ---------- 2 + 15: live camera with a realistic network delay ---------- */
   const verdict = (p) => p.evaluate(() => { const e = document.querySelector('#cres [data-result]'); return e ? e.getAttribute('data-result') : null; }).catch(() => null);
-  const openCheckin = async (p, id = info.a) => { await p.goto(fake.url + '/index.html#/dash/' + id + '/checkin'); await p.reload(); try { await p.waitForSelector('#scan', { timeout: 20000 }); } catch (e) { await p.screenshot({ path: path.join(OUT, 'fail-open.png') }); console.log('URL', p.url(), (await p.locator('#view, main, body').first().innerText()).slice(0, 400)); throw e; } };
+  const openCheckin = async (p, id = info.a) => { await p.goto('about:blank'); await p.goto(fake.url + '/index.html#/dash/' + id + '/checkin'); try { await p.waitForSelector('#scan', { timeout: 20000 }); } catch (e) { await p.screenshot({ path: path.join(OUT, 'fail-open.png') }); console.log('URL', p.url(), (await p.locator('#view, main, body').first().innerText()).slice(0, 400)); throw e; } };
   if (CAM) {
     const VID = path.join(OUT, 'camera.y4m');
     execFileSync('python3', ['-c', String.raw`
