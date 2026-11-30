@@ -228,13 +228,13 @@ frame(Image.open(sys.argv[2]).convert('RGB')).save(out + '/cam1.png'); frame(Ima
 
   await typed(R.kabir); // the list shows the engine-level check-in
   // 13: connection lost → "Network error — please retry"; Retry works once back
-  fake.offline(true);
+  await ctx.setOffline(true);   // the phone loses its connection (browser-level, like airplane mode)
   await clear(); await host.click(`[data-undo="${R.kabir}"]`); v = await waitVerdict();
   c = await card();
   ok('13. connection lost: "Network error — please retry", reference kept, nothing changed', v === 'network' && /Network error/.test(c) && c.includes(R.kabir) && !!(await dbRow(R.kabir)).checked_in_at, c);
   await host.locator('#ciCard').screenshot({ path: path.join(OUT, '4-network-error.png') });
-  fake.offline(false);
-  await host.click('#cres [data-res-retry]'); await host.waitForFunction(() => document.querySelector('#cres [data-result=undone]'), null, { timeout: 20000 });
+  await ctx.setOffline(false);
+  await host.click('#cres [data-res-retry]'); await host.waitForFunction(() => document.querySelector('#cres [data-result=undone]'), null, { timeout: 30000 });
   ok('13. Retry after the connection is back completes the action', !(await dbRow(R.kabir)).checked_in_at);
   await typed(R.kabir);
 
