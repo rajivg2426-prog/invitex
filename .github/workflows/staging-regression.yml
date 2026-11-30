@@ -115,3 +115,21 @@ jobs:
             tests/e2e-output/
             /tmp/invitex-server.log
           retention-days: 14
+
+  deployed-build:
+    # Manual run only: shows which scanner build each staging address is serving right now.
+    name: Deployed staging build check
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check staging addresses
+        run: |
+          for h in staging-invitex-release-2026.invitex.pages.dev 3dc519d4.invitex.pages.dev 283936d2.invitex.pages.dev; do
+            echo "=== $h"
+            curl -sSI "https://$h/js/dashboard.js" | grep -iE '^(HTTP|cache-control|etag|last-modified|age|cf-cache-status)' || true
+            new=$(curl -sS "https://$h/js/dashboard.js" | grep -c 'Scan from photo' || true)
+            old=$(curl -sS "https://$h/js/dashboard.js" | grep -c 'Scan QR with camera' || true)
+            eng=$(curl -s -o /dev/null -w '%{http_code}' "https://$h/js/checkin.js")
+            echo "new scanner markers: $new · old button markers: $old · js/checkin.js HTTP $eng"
+          done
