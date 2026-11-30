@@ -71,6 +71,7 @@ case $GROUP in
     # check-in in online mode: real supabase-js + real database rules in a throwaway PostgreSQL, with network delay
     if command -v psql >/dev/null && psql -d postgres -c 'select 1' >/dev/null 2>&1; then
       run "checkin-online-e2e.js ($BROWSER)" node tests/checkin-online-e2e.js "tests/e2e-output/checkin-online-$BROWSER"
+      run "password-e2e.js ($BROWSER)" node tests/password-e2e.js
     fi
     # Issue #57: three-minute creation (10 personas, timing table) and the 12-design audit at 360/390/768/1366 px
     run "quick-create-timing.js ($BROWSER)" node tests/quick-create-timing.js "tests/e2e-output/quick-create-$BROWSER"

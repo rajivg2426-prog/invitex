@@ -106,7 +106,7 @@ async function rest(req, body, url, c) {
 }
 
 function start({ port = 8766, root = path.join(__dirname, '..', '..') } = {}) {
-  const state = { offline: false, delayMs: 0, log: [] };
+  const state = { offline: false, delayMs: 0, log: [], auth: [] };
   const server = http.createServer((req, rsp) => {
     const url = new URL(req.url, 'http://x');
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
@@ -123,8 +123,10 @@ function start({ port = 8766, root = path.join(__dirname, '..', '..') } = {}) {
           state.log.push(`${req.method} ${url.pathname}${url.search} as ${c && c.role === 'authenticated' ? c.sub.slice(0, 8) : 'anon'}`);
           if (c && c.exp && c.exp * 1000 < Date.now()) return send(401, { code: 'PGRST301', message: 'JWT expired' });
           if (url.pathname.startsWith('/rest/v1/')) { const r = await rest(req, body, url, c); return send(r.status, r.json); }
+          if (url.pathname === '/auth/v1/recover') { state.auth.push({ recover: JSON.parse(body || '{}'), redirect_to: url.searchParams.get('redirect_to') }); return send(200, {}); }
           if (url.pathname === '/auth/v1/user') {
             if (!c || c.role !== 'authenticated') return send(401, { code: 401, msg: 'invalid JWT' });
+            if (req.method === 'PUT') { const b = JSON.parse(body || '{}'); state.auth.push({ update: c.sub, password: b.password ? 'set(' + b.password.length + ')' : '' }); }
             return send(200, { id: c.sub, aud: 'authenticated', role: 'authenticated', email: c.email || 'host@example.com', user_metadata: {}, app_metadata: {} });
           }
           if (url.pathname === '/auth/v1/token') return send(400, { error: 'invalid_grant', error_description: 'Invalid Refresh Token: Refresh Token Not Found' });
@@ -154,6 +156,7 @@ function start({ port = 8766, root = path.join(__dirname, '..', '..') } = {}) {
     offline(on) { state.offline = !!on; },
     delay(ms) { state.delayMs = ms; },
     log: state.log,
+    auth: state.auth, // password reset requests and password changes (lengths only)
     stop: () => new Promise((r) => server.close(r)),
   })));
 }
