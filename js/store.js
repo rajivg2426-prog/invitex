@@ -461,6 +461,9 @@
     async signUp(email, password) { return this._check(await this.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split('#')[0] } })); }
     async magicLink(email) { return this._check(await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split('#')[0] } })); }
     async signOut() { await this.sb.auth.signOut(); }
+    // Forgotten password: Supabase emails a link back to this page; opening it signs the host in for recovery (PASSWORD_RECOVERY).
+    async resetPassword(email) { return this._check(await this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] })); }
+    async setAccountPassword(password) { return this._check(await this.sb.auth.updateUser({ password })); }
 
     /* roles + admin (supabase/admin.sql). Every admin_* function checks, inside the
      * database, that the caller is an active admin; the browser cannot skip that. */
@@ -698,6 +701,8 @@
   const loadScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Failed to load ' + src)); document.head.appendChild(s); });
   IX.model = model;
   IX.isProduction = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+  // A password-reset email link lands with "type=recovery" in the address; note it before Supabase tidies the address away.
+  IX.recoveryLink = /(^|[#&?])type=recovery(&|$)/.test(location.hash.replace(/^#/, '&') + '&' + location.search.replace(/^\?/, ''));
   window.IXStore = (async () => {
     if (!IX.isProduction) return new LocalStore();
     if (/service_role/.test(atobSafe(CFG.SUPABASE_ANON_KEY.split('.')[1] || ''))) {
