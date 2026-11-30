@@ -15,7 +15,7 @@
  *   IX.qrScan.decodeImageData(imageData)   -> Promise<string|null>
  *   IX.qrScan.decodeFile(file)             -> Promise<string|null>   (photo / screenshot upload)
  *   IX.qrScan.startCamera(video, { onCode, onStatus }) -> Promise<controller>
- *   IX.qrScan.parseCheckin(text)           -> { ok, slug, ref } | { ok:false, reason }
+ *   IX.qrScan.parseCheckin(text)           -> same as IX.checkin.parse (js/checkin.js)
  */
 (function () {
   'use strict';
@@ -135,16 +135,8 @@
   }
 
   /* ---------- InviteX check-in codes ---------- */
-  // The guest's confirmation screen shows IVX:<slug>:<REF>. A plain reference (IVX-XXXXXX) is accepted too.
-  function parseCheckin(text) {
-    const s = String(text || '').trim();
-    let m = s.match(/^IVX:([^:\s]*):(IVX-[A-Z0-9]{4,12})$/i);
-    if (m) return { ok: true, slug: m[1].toLowerCase(), ref: m[2].toUpperCase() };
-    m = s.match(/^(IVX-[A-Z0-9]{4,12})$/i);
-    if (m) return { ok: true, slug: '', ref: m[1].toUpperCase() };
-    if (/^https?:\/\//i.test(s) && /invite/i.test(s)) return { ok: false, reason: 'invite-link' };
-    return { ok: false, reason: 'not-invitex' };
-  }
+  // One parser for every way in: js/checkin.js (IX.checkin.parse).
+  const parseCheckin = (text) => IX.checkin.parse(text);
 
   /* ---------- camera ---------- */
   function cameraError(e) {
@@ -190,7 +182,7 @@
    * Starts the camera in `video` and scans continuously. onCode(text) is called for every
    * distinct code (the same code is ignored for `repeatMs`). Returns { stop, pause, resume, setTorch, info }.
    */
-  async function startCamera(video, { onCode, onStatus = () => {}, repeatMs = 4000, frameBox = 0.8 } = {}) {
+  async function startCamera(video, { onCode, onStatus = () => {}, repeatMs = 0, frameBox = 0.8 } = {}) {
     onStatus('starting', 'Starting camera…');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.isSecureContext) throw Object.assign(new Error(cameraError()), { friendly: true });
     let stream;
@@ -211,6 +203,9 @@
       video.srcObject = stream;
       await video.play().catch(() => {});
       const info = await tuneTrack(track);
+      const st = (track.getSettings && track.getSettings()) || {};
+      // numbers for the staging diagnostics panel (no personal data)
+      info.stats = { frames: 0, detections: 0, decodeMs: 0, lastDecodeMs: 0, width: st.width || 0, height: st.height || 0, facingMode: st.facingMode || '', focusMode: st.focusMode || '', label: track.label ? track.label.replace(/[^\w\s(),.-]/g, '').slice(0, 60) : '', startedAt: Date.now(), firstFrameAt: 0, lastDetectAt: 0, lastEngine: '' };
       onStatus('loading', 'Loading the QR reader…');
       const engines = await enginesP;
       info.engines = engines;
@@ -234,10 +229,15 @@
           const cw = Math.round(sw * k), ch = Math.round(sh * k);
           if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
           g.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
+          const d0 = performance.now();
           const text = await decodeAll(canvas, g.getImageData(0, 0, cw, ch));
-          if (stopped) return;
+          const S = info.stats;
+          S.frames++; S.lastDecodeMs = Math.round(performance.now() - d0); S.decodeMs = Math.round((S.decodeMs * (S.frames - 1) + S.lastDecodeMs) / S.frames);
+          S.width = vw; S.height = vh; if (!S.firstFrameAt) S.firstFrameAt = Date.now();
+          if (stopped || paused) return;
           const now = Date.now();
           if (text) {
+            S.detections++; S.lastDetectAt = now; S.lastEngine = E.used;
             if (text !== lastText || now - lastAt > repeatMs) { lastText = text; lastAt = now; onCode(text, E.used); }
             else lastAt = now;
           } else if (now - firstFrameAt > 8000 && now - lastHint > 8000 && now - lastAt > 8000) {
