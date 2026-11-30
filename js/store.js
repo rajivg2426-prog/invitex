@@ -576,8 +576,14 @@
       if (!rows.length) return { ok: false, error: 'No RSVP with reference ' + ref + ' for this invitation.' };
       const r = this._r(rows[0]);
       if (!undo && r.checkedInAt) return { ok: true, already: true, rsvp: r };
-      const upd = this._check(await this.sb.from('rsvps').update({ checked_in_at: undo ? null : new Date().toISOString() }).eq('id', r.id).select('*').single());
+      const upd = this._check(await this.sb.from('rsvps').update({ checked_in_at: undo ? null : new Date().toISOString() }).eq('id', r.id).eq('invitation_id', invId).select('*').single());
       return { ok: true, rsvp: this._r(upd) };
+    }
+    // Is the host still signed in? (getSession refreshes an expired token when it can.) No token leaves this function.
+    async sessionOk() {
+      const { data } = await this.sb.auth.getSession();
+      const s = data && data.session;
+      return !!(s && s.access_token && (!s.expires_at || s.expires_at * 1000 > Date.now()));
     }
     async getPublic(slug, { password, guestToken } = {}) {
       return this._check(await this.sb.rpc('get_public_invitation', { p_slug: slug, p_password: password || null, p_guest_token: guestToken || null }));

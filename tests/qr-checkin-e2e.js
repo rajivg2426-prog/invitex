@@ -186,7 +186,7 @@ blank.save(out + '/f0.png'); frame(Image.open(a).convert('RGB')).save(out + '/f1
     await host.waitForFunction((n) => document.querySelector('#cres').textContent.includes(n) && /Welcome/.test(document.querySelector('#cres').textContent), info.guests[2].name, { timeout: 25000 });
     ok('next guest scanned without restarting the camera', true, await host.locator('#cres').innerText());
     // the video loops, so guest 1 shows their pass again: "Already checked in", not counted twice
-    await host.waitForFunction(() => /Already checked in/.test(document.querySelector('#cres').textContent), null, { timeout: 25000 });
+    await host.waitForFunction(() => /already checked in/i.test(document.querySelector('#cres').textContent), null, { timeout: 25000 });
     ok('a pass scanned a second time shows "Already checked in"', true, await host.locator('#cres').innerText());
     let st = await host.evaluate(async (id) => (await H.store.listRsvps(id)).filter((r) => r.checkedInAt).map((r) => r.name).sort(), info.id);
     ok('exactly the two scanned guests are checked in', st.length === 2 && st.includes(info.guests[1].name) && st.includes(info.guests[2].name), st.join(', '));
@@ -207,13 +207,13 @@ blank.save(out + '/f0.png'); frame(Image.open(a).convert('RGB')).save(out + '/f1
   t = await upload(path.join(OUT, 'invite-link-qr.png'));
   ok('photo upload: invitation-link QR is explained, nobody checked in', /invitation link QR/.test(t), t);
   t = await upload(path.join(OUT, 'outsider-qr.png'));
-  ok('photo upload: another event\'s pass is rejected', /different invitation/.test(t), t);
+  ok('photo upload: another event\'s pass is rejected', /belongs to another event/.test(t), t);
   t = await upload(path.join(OUT, 'f0.png'));
   ok('photo upload: picture with no QR says so', /No QR code found/.test(t), t);
 
   // 4. Undo shows an undo message, never the old "Welcome"
   await host.locator(`[data-undo="${P[0].ref}"]`).click();
-  await host.waitForSelector('#cres [data-result=undo]');
+  await host.waitForSelector('#cres [data-result=undone]');
   t = await host.locator('#cres').innerText();
   ok('Undo shows "Check-in undone", not "Welcome"', /undone/.test(t) && !/Welcome/.test(t) && t.includes(info.guests[0].name), t);
   await host.screenshot({ path: path.join(OUT, '4-undo.png') });
@@ -232,11 +232,11 @@ blank.save(out + '/f0.png'); frame(Image.open(a).convert('RGB')).save(out + '/f1
   // 5. manual paths still work
   await host.fill('#cref', P[2].ref.toLowerCase()); await host.click('#cf button[type=submit]'); await host.waitForFunction(() => /Welcome/.test(document.querySelector('#cres').textContent));
   ok('manual reference (lower case) checks in', true);
-  await host.fill('#cref', P[2].ref); await host.click('#cf button[type=submit]'); await host.waitForFunction(() => /Already checked in/.test(document.querySelector('#cres').textContent));
+  await host.fill('#cref', P[2].ref); await host.click('#cf button[type=submit]'); await host.waitForFunction(() => /already checked in/i.test(document.querySelector('#cres').textContent));
   ok('manual duplicate is refused with "Already checked in"', true);
-  await host.fill('#cref', 'IVX-ZZZZZZ'); await host.click('#cf button[type=submit]'); await host.waitForFunction(() => /No RSVP with reference/.test(document.querySelector('#cres').textContent));
+  await host.fill('#cref', 'IVX-ZZZZZZ'); await host.click('#cf button[type=submit]'); await host.waitForFunction(() => /No confirmed guest with this reference/.test(document.querySelector('#cres').textContent));
   ok('invalid reference is rejected', true);
-  await host.fill('#cref', 'IVX:' + info.slug + ':' + P[1].ref); await host.click('#cf button[type=submit]'); await host.waitForFunction(() => /Already checked in|Welcome/.test(document.querySelector('#cres').textContent));
+  await host.fill('#cref', 'IVX:' + info.slug + ':' + P[1].ref); await host.click('#cf button[type=submit]'); await host.waitForFunction(() => /already checked in|Welcome/i.test(document.querySelector('#cres').textContent));
   ok('full IVX:slug:REF text still accepted', true);
   st = await host.evaluate(async (id) => (await H.store.listRsvps(id)).map((r) => r.name + ':' + (r.checkedInAt ? 'in' : 'out')).sort(), info.id);
   ok('final state: all three guests checked in once, RSVPs intact', st.length === 3 && st.every((x) => x.endsWith(':in')), st.join(', '));

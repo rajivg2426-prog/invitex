@@ -86,7 +86,7 @@ jobs:
           node-version: '22'
       - name: Install Playwright and ${{ matrix.browser }}
         run: |
-          npm install --no-save --package-lock=false playwright@${PLAYWRIGHT_VERSION}
+          npm install --no-save --package-lock=false playwright@${PLAYWRIGHT_VERSION} @supabase/supabase-js@2.45.4
           npx playwright install --with-deps ${{ matrix.browser }}
       - name: Install ffmpeg and Pillow (QR scanner test builds its fake camera video and photos)
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg python3-pil
