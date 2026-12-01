@@ -47,12 +47,12 @@ A backup counts only when it has been read back and its contents match the live 
    (`$PROD_DB_URL` is the connection string from Project Settings → Database; keep it out of chat, tickets and the repository.)
 3. **Save the current function** (the exact text the rollback must match):
    `select pg_get_functiondef('public.submit_rsvp(text,jsonb,text,text,text)'::regprocedure);` → save as `submit_rsvp_before.sql`.
-4. **Media backup.** Download every storage bucket (`invite-media`, and `designer-previews`, `designer-art`, `designer-source` if present), e.g. with the Supabase CLI linked to the production project: `supabase storage cp -r ss:///invite-media ./backup/invite-media --experimental`. Count the files: `find backup/<bucket> -type f | wc -l` per bucket. The counts must equal row 8 of Fingerprint A.
+4. **Media backup.** Download every storage bucket (`invite-media`, and `designer-previews`, `designer-art`, `designer-source` if present), e.g. with the Supabase CLI linked to the production project: `supabase storage cp -r ss:///invite-media ./backup/invite-media --experimental`. Count the files: `find backup/<bucket> -type f | wc -l` per bucket. The counts must equal row 8 of Fingerprint A. Also record a checksum (SHA-256) of every downloaded file, so the copy can be checked again later without the live project.
 5. **Readability check.** `head prod-data.sql` shows `COPY` blocks; `grep -c '^COPY' prod-data.sql` is non-zero; every file is non-empty; the dump files and media folder are copied to a second place (not the laptop alone).
 6. **Restore rehearsal (strongly recommended).** Create a separate throwaway Supabase project (not staging, not production). Restore into it:
    `psql --single-transaction -v ON_ERROR_STOP=1 -d "$REHEARSAL_DB_URL" -f prod-roles.sql -f prod-schema.sql -c 'SET session_replication_role = replica' -f prod-data.sql`
    Upload the media folders to the same bucket names. Run `preflight_fingerprint.sql` there → **Fingerprint B**.
-   **Pass:** rows 2–9 of A and B are identical (row 1 differs by time only; row 9, the function fingerprint, must match because the restore copies the function text). Then delete the rehearsal project.
+   **Pass:** rows 2–9 of A and B are identical (row 1 differs by time only; row 9, the function fingerprint, must match because the restore copies the function text). Row 11 (file names, sizes and eTags per bucket) should match too; if it differs only because re-uploaded files got new eTags, compare the SHA-256 list of the files downloaded back from the rehearsal project with the list from step 4 instead. Keep the rehearsal project until the release is verified, then delete it (never delete or overwrite the production backup).
 7. **Record.** Keep Fingerprint A, B, the file counts and where the backup is stored, in the release record.
 
 Stop if any count differs or a file can't be read.

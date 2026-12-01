@@ -18,6 +18,8 @@ select check_name, value from (
   union all select 7, 'newest reply (ref · created)', (select ref || ' · ' || to_char(created_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') from public.rsvps order by created_at desc limit 1)
   union all select 8, 'stored files per bucket (count · MB)', (select coalesce(string_agg(b || ': ' || c || ' · ' || mb, '; ' order by b), 'none') from (
       select bucket_id as b, count(*) as c, round(coalesce(sum((metadata->>'size')::bigint), 0) / 1048576.0, 1) as mb from storage.objects group by bucket_id) x)
+  union all select 11, 'file checksum list per bucket (md5 of names + eTags)', (select coalesce(string_agg(b || ': ' || h, '; ' order by b), 'none') from (
+      select bucket_id as b, md5(string_agg(name || ':' || coalesce(metadata->>'eTag', '') || ':' || coalesce(metadata->>'size', ''), ',' order by name)) as h from storage.objects group by bucket_id) y)
   union all select 9, 'submit_rsvp fingerprint (md5)', (select md5(pg_get_functiondef('public.submit_rsvp(text,jsonb,text,text,text)'::regprocedure)))
   union all select 10, 'rsvp_integrity migration already applied?', (select case when pg_get_functiondef('public.submit_rsvp(text,jsonb,text,text,text)'::regprocedure) like '%published is not null for update%' then 'YES (do not apply again)' else 'no' end)
 ) t order by n;
