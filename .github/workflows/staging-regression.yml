@@ -10,6 +10,11 @@ on:
   pull_request:
     branches: ['staging/**']
   workflow_dispatch:
+    inputs:
+      hosts:
+        description: 'Addresses for the deployed build check (space separated)'
+        required: false
+        default: 'staging-invitex-release-2026.invitex.pages.dev'
 
 permissions:
   contents: read
@@ -117,19 +122,41 @@ jobs:
           retention-days: 14
 
   deployed-build:
-    # Manual run only: shows which scanner build each staging address is serving right now.
+    # Manual run only (read-only): checks that each address serves exactly the files of this commit,
+    # which features it has, and the public sign-in settings of the Supabase projects in js/config.js.
     name: Deployed staging build check
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Check staging addresses
+      - uses: actions/checkout@v5
+      - name: Compare deployed files with this commit
+        env:
+          HOSTS: ${{ inputs.hosts }}
         run: |
-          for h in staging-invitex-release-2026.invitex.pages.dev 3dc519d4.invitex.pages.dev 283936d2.invitex.pages.dev; do
-            echo "=== $h"
-            curl -sSI "https://$h/js/dashboard.js" | grep -iE '^(HTTP|cache-control|etag|last-modified|age|cf-cache-status)' || true
-            new=$(curl -sS "https://$h/js/dashboard.js" | grep -c 'Scan from photo' || true)
-            old=$(curl -sS "https://$h/js/dashboard.js" | grep -c 'Scan QR with camera' || true)
-            eng=$(curl -s -o /dev/null -w '%{http_code}' "https://$h/js/checkin.js")
-            echo "new scanner markers: $new · old button markers: $old · js/checkin.js HTTP $eng"
+          files=$(git ls-files index.html invite.html css js img/*.svg | grep -vE '\.(png|jpe?g|webp|mp3|mp4|woff2?)$')
+          total=$(echo "$files" | wc -l)
+          echo "Commit: $(git rev-parse --short HEAD) · $total web files compared per address"
+          for h in $HOSTS; do
+            same=0; diff=""
+            for f in $files; do
+              if curl -sfL "https://$h/$f" -o /tmp/remote && cmp -s /tmp/remote "$f"; then same=$((same+1)); else diff="$diff $f"; fi
+            done
+            echo "=== $h: $same/$total files identical to this commit"
+            [ -n "$diff" ] && echo "  different or missing:$diff"
+            curl -sSI "https://$h/js/dashboard.js" | grep -iE '^cache-control' || true
+            curl -s "https://$h/js/dashboard.js" > /tmp/d.js; curl -s "https://$h/js/app.js" > /tmp/a.js
+            echo "  new scanner: $(grep -c 'Scan from photo' /tmp/d.js) · old scanner button: $(grep -c 'Scan QR with camera' /tmp/d.js) · Forgot password: $(grep -c 'Forgot password' /tmp/a.js)"
           done
+      - name: Public sign-in settings of the Supabase projects (read-only)
+        run: |
+          node -e '
+            global.window = {}; global.location = { hostname: "x" };
+            const src = require("fs").readFileSync("js/config.js", "utf8");
+            const get = (n) => { const m = src.match(new RegExp("var " + n + " = \\{([\\s\\S]*?)\\};")); const b = m[1];
+              return { url: (b.match(/SUPABASE_URL: \x27([^\x27]*)/) || [])[1], key: (b.match(/SUPABASE_ANON_KEY: \x27([^\x27]*)/) || [])[1] }; };
+            (async () => { for (const n of ["PRODUCTION", "STAGING"]) { const c = get(n);
+              const r = await fetch(c.url + "/auth/v1/settings", { headers: { apikey: c.key } }); const j = await r.json();
+              const prov = Object.entries(j.external || {}).filter(([, v]) => v).map(([k]) => k).join(", ");
+              console.log(n, new URL(c.url).host.split(".")[0], "HTTP", r.status, "· sign-in methods:", prov, "· sign-up disabled:", j.disable_signup, "· email confirm skipped:", j.mailer_autoconfirm);
+            } })();'

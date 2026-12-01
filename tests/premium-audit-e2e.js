@@ -66,7 +66,8 @@ const WORDS = {
         await p.click('#openBtn'); await p.waitForTimeout(250);
         const skip = p.locator('.ix-op-skip');
         const hasSkip = (await skip.count()) === 1;
-        const t0 = Date.now(); if (hasSkip) await skip.click({ force: true });
+        // the opening can finish (and hide Skip) between the count and the click on a slow runner: that is not a failure
+        const t0 = Date.now(); if (hasSkip) await skip.click({ force: true, timeout: 3000 }).catch(async (e) => { if (await p.locator('#opener').count() && await skip.isVisible()) throw e; });
         await p.waitForSelector('#opener', { state: 'detached', timeout: 6000 }); const skipMs = Date.now() - t0;
         await p.evaluate(() => { scrollTo(0, 0); document.querySelectorAll('.pm-reveal, [class*="reveal"]').forEach((e) => e.classList.add('in', 'visible', 'shown')); });
         await p.waitForTimeout(450);

@@ -1,58 +1,112 @@
-# InviteX release 2026-11-28: production deployment and rollback plan
+# InviteX release: staging → production (PR #64)
 
-**Status: prepared, not deployed.** Nothing in this release has been merged into `main`, deployed to production, or run against the production Supabase database. Each step marked 🔒 needs the owner's explicit approval.
+**Status: prepared, not executed.** Nothing in this release has been merged into `main`, deployed to production, or run against the production Supabase database. Every step marked 🔒 needs the owner's explicit approval. Steps are done in order; a step that fails stops the release.
+
+Release commit: `8d6043a` on `staging/invitex-release-2026-11-28` (PR #64 → `main`).
+Current production: commit `ba4bb2d` (28 Nov 2026), Cloudflare deployment `94dffd3f`.
+
+| Project | Supabase reference | Used by |
+|---|---|---|
+| **Production** | `elevbhlcxqnqgfsqplrk` | `invitex.pages.dev` only |
+| Staging | `xkviizlddngtffomjyxn` | every other address (previews, staging alias) |
 
 ## 1. What is in the release
 
-The branch `staging/invitex-release-2026-11-28` contains everything on `main` today (PRs #45–#54: pages.dev links, admin error display, card image fix, one-message WhatsApp sharing with per-version `&c=` previews, sample music and video library, default occasion music) plus:
-
-| Change | Where | Database change? |
+| PR | Change | Database change? |
 |---|---|---|
-| Premium Motion Engine and 12 premium animated designs (replaces the 12 copied themes from PR #55, same ids) | `js/motion/*`, `css/motion.css`, `js/invite.js`, `js/themes.js` | No |
-| Gallery: Premium animated filter, Opening animation filter, live looping previews | `js/gallery.js`, `js/wizard.js`, `css/app.css` | No |
-| Editor in three steps: Choose, Personalise, Preview & Share (old 5-step links still work) | `js/wizard.js` | No |
-| RSVP integrity hardening from PR #40 | `supabase/schema.sql`, `supabase/migrations/20261128_rsvp_integrity.sql` | **Yes: replaces one function** |
-| AI design race fixes from PR #40 | `js/wizard.js` | No |
-| Staging regression workflow (Chromium + WebKit, desktop + phone, database) | `.github/workflows/staging-regression.yml`, `tests/*` | No |
+| #55, #56 | Premium Motion Engine, 12 animated designs, 3-step editor, RSVP hardening, staging CI | **Yes: `submit_rsvp` (see §3)** |
+| #58 | 3-minute creation, premium design fixes, one-tap RSVP checks; `js/config.js` picks the database by address | No |
+| #59 | QR scanner: ZXing decoder with BarcodeDetector/jsQR fallbacks, scan from photo, Undo | No |
+| #60 | Smarter gallery search, readable colours on any background | No |
+| #61, #62 | One check-in engine for camera, photo and typed reference; clear messages; confirmation card; staging-only diagnostics | No |
+| #63 | Forgot password, new-password screen from the reset email, Change password in Settings | No (Supabase Auth settings, §5) |
 
-## 2. Before going live (go / no-go checklist)
+Not part of this release: `20261128_marketplace_split_settings.sql` (no code calls it) and a redeploy of the `sharing-campaign` function (its change only affects staging). Both are optional and separate.
 
-1. **CI green** on the staging pull request: *Staging regression* (unit, database, Chromium, WebKit) and the existing *InviteX Playwright* workflow.
-2. **Look at the Cloudflare preview** for the staging branch on a real Android phone and an iPhone: open one premium design and one classic design as a guest, tap Open, reply Yes, check the WhatsApp preview of a shared link.
-   - ✅ Fixed in PR for Issue #57: `js/config.js` now picks the database by address. Preview addresses use the staging project (or Demo/Local mode until one is set up) and can no longer write to production. See `docs/STAGING_SETUP.md` for the one-time staging project setup.
-3. **Payments stay in Razorpay test mode.** This release does not touch payment keys or prices.
-4. **Owner sign-off** on the screenshots and test results in the pull request.
+## 2. Entry criteria (all must be true before step 1)
 
-## 3. Deployment steps
+- [ ] PR #64: all CI checks green (unit, database, Chromium, WebKit, Cloudflare preview).
+- [ ] Deployed staging build matches the release: the manual *Deployed staging build check* shows 60/60 files identical for the staging address.
+- [ ] **Real-phone QR check-in on staging, all three required:**
+  - [x] OnePlus, Chrome — passed 1 Dec 2026 (rajeev)
+  - [ ] Samsung phone, Samsung Internet
+  - [ ] iPhone, Safari
+  Each test: open the guest's confirmation screen on another device, tap **Start scanning** on the phone, hold the QR in the frame → the green "Welcome! Guest checked in successfully." card with name, reference, adults, children and time; tap **Undo** → "Check-in undone"; scan again → checked in; scan a third time → "Already checked in". The **Scan from photo** button must be visible (proves the new build).
+- [ ] **Password reset on staging:** Forgot password? → email arrives → link opens the staging address → Choose a new password → sign in with it. Settings → Account → Password changes it again.
+- [ ] Owner has read this plan and the PR #64 review.
 
-| # | Step | Who | Approval |
-|---|---|---|---|
-| 1 | Take a database backup: Supabase dashboard → Database → Backups (or `pg_dump` of the `public` schema). Also save the current function: `select pg_get_functiondef('public.submit_rsvp(text,jsonb,text,text,text)'::regprocedure);` | Owner / developer | 🔒 |
-| 2 | Apply `supabase/migrations/20261128_rsvp_integrity.sql` in the Supabase SQL editor. It only replaces `submit_rsvp`; no table, column or row changes; runs in one transaction. | Developer | 🔒 |
-| 3 | Smoke test the database: publish a test invitation, reply Yes from a phone, edit the reply, reply again from a second phone with the same number (must say "already replied"). | Developer | |
-| 4 | Merge the staging pull request into `main`. Cloudflare Pages builds and deploys `main` automatically (about 1–2 minutes). | Owner | 🔒 |
-| 5 | Production smoke test (15 minutes): home page loads; create an invitation and pick a premium design; the three steps work; publish; open the guest link on a phone; the opening animation plays; RSVP works; WhatsApp share shows the card preview; music starts on first tap; admin page loads; Razorpay test checkout opens. | Owner + developer | |
+## 3. Backups with restoration evidence 🔒
 
-The database step goes first on purpose: the new function accepts everything the current app sends, so the old app and the new app both work with it.
+A backup counts only when it has been read back and its contents match the live inventory.
 
-## 4. Rollback
+1. **Inventory (production).** In the Supabase dashboard, open the SQL editor and check the address bar reads `…/project/elevbhlcxqnqgfsqplrk/…`. Run `supabase/release/preflight_fingerprint.sql` (read-only: it runs inside a read-only transaction and rolls back). Save the output as **Fingerprint A**. Note the time.
+2. **Database backup.** Either confirm today's backup under Database → Backups (Pro plan and above), **and** take a portable copy you hold yourself:
+   `supabase db dump --db-url "$PROD_DB_URL" -f prod-roles.sql --role-only`
+   `supabase db dump --db-url "$PROD_DB_URL" -f prod-schema.sql`
+   `supabase db dump --db-url "$PROD_DB_URL" -f prod-data.sql --use-copy --data-only`
+   (`$PROD_DB_URL` is the connection string from Project Settings → Database; keep it out of chat, tickets and the repository.)
+3. **Save the current function** (the exact text the rollback must match):
+   `select pg_get_functiondef('public.submit_rsvp(text,jsonb,text,text,text)'::regprocedure);` → save as `submit_rsvp_before.sql`.
+4. **Media backup.** Download every storage bucket (`invite-media`, and `designer-previews`, `designer-art`, `designer-source` if present), e.g. with the Supabase CLI linked to the production project: `supabase storage cp -r ss:///invite-media ./backup/invite-media --experimental`. Count the files: `find backup/<bucket> -type f | wc -l` per bucket. The counts must equal row 8 of Fingerprint A. Also record a checksum (SHA-256) of every downloaded file, so the copy can be checked again later without the live project.
+5. **Readability check.** `head prod-data.sql` shows `COPY` blocks; `grep -c '^COPY' prod-data.sql` is non-zero; every file is non-empty; the dump files and media folder are copied to a second place (not the laptop alone).
+6. **Restore rehearsal (strongly recommended).** Create a separate throwaway Supabase project (not staging, not production). Restore into it:
+   `psql --single-transaction -v ON_ERROR_STOP=1 -d "$REHEARSAL_DB_URL" -f prod-roles.sql -f prod-schema.sql -c 'SET session_replication_role = replica' -f prod-data.sql`
+   Upload the media folders to the same bucket names. Run `preflight_fingerprint.sql` there → **Fingerprint B**.
+   **Pass:** rows 2–9 of A and B are identical (row 1 differs by time only; row 9, the function fingerprint, must match because the restore copies the function text). Row 11 (file names, sizes and eTags per bucket) should match too; if it differs only because re-uploaded files got new eTags, compare the SHA-256 list of the files downloaded back from the rehearsal project with the list from step 4 instead. Keep the rehearsal project until the release is verified, then delete it (never delete or overwrite the production backup).
+7. **Record.** Keep Fingerprint A, B, the file counts and where the backup is stored, in the release record.
 
-| Problem | Rollback | Time |
+Stop if any count differs or a file can't be read.
+
+## 4. Database change: confirm the exact database first 🔒
+
+Never run the migration because a SQL editor happens to be open. Before running it:
+
+1. The SQL editor's address bar shows **`elevbhlcxqnqgfsqplrk`** (production). The project name in the top bar is the production project.
+2. Run `supabase/release/preflight_fingerprint.sql` again → **Fingerprint C**.
+   - Rows 2–8 are equal to Fingerprint A, or only slightly higher (new replies since the backup). A large difference, or a newest invitation you don't recognise as production, means you are on the wrong database: **stop**.
+   - Row 9 equals Fingerprint A's (the function hasn't changed since the backup).
+   - Row 10 says **no**. If it says YES, the migration is already applied: do not run it again.
+3. Run `supabase/migrations/20261128_rsvp_integrity.sql` (one transaction; replaces only `submit_rsvp`; no table or data change).
+4. Run the preflight once more → **Fingerprint D**: rows 2–8 unchanged, row 9 different, row 10 **YES**.
+5. **Database smoke test** on the current production site (old app, new function): reply Yes to a test invitation, edit the reply, reply again with the same phone number → "already replied".
+
+The database step goes before the website step on purpose: the new function accepts everything the current production app sends.
+
+## 5. Supabase Auth settings (production) 🔒
+
+- Authentication → URL Configuration: **Site URL** `https://invitex.pages.dev`; **Redirect URLs** include `https://invitex.pages.dev/**`.
+- Authentication → Emails → SMTP: a working sender. Send a password reset to yourself and confirm it arrives.
+- Edge Functions → Secrets: `INVITEX_ENV` is not `staging`; `ALLOWED_ORIGIN` includes `https://invitex.pages.dev`; Razorpay keys and `PAYMENTS_LIVE_ALLOWED` are in the mode you intend.
+- Cloudflare Pages → invitex → Settings: production branch is `main`.
+
+## 6. Deploy 🔒
+
+Merge PR #64 into `main`. Cloudflare Pages deploys `invitex.pages.dev` in 1–2 minutes. Wait for the *Cloudflare Pages* check on `main` to show the new deployment.
+
+## 7. Production acceptance (about 20 minutes, on real phones)
+
+- [ ] The top badge says **Production** (not Staging). The manual *Deployed staging build check* with `hosts=invitex.pages.dev` shows 60/60 files identical to the release.
+- [ ] Create an invitation with a premium design, publish, open the guest link on a phone, reply Yes; the WhatsApp preview shows the card.
+- [ ] **QR check-in** on a phone: scan the guest's pass → Welcome card; Undo; scan again; "Already checked in" on a repeat.
+- [ ] **Password:** Forgot password? → email → link opens `invitex.pages.dev` → Choose a new password → sign in with it.
+- [ ] Admin page loads; Razorpay checkout opens in the intended mode.
+- [ ] Note the results (device, browser, time) in the release record.
+
+Any failure → §8.
+
+## 8. Rollback
+
+| Problem | Action | Time |
 |---|---|---|
-| Anything wrong with the website (design, editor, guest page) | Cloudflare Pages → invitex → Deployments → the previous production deployment → **Rollback to this deployment**. Then revert the merge commit on `main` so the next deploy does not bring it back. | 1 minute |
-| RSVP replies fail or behave differently | Run `supabase/migrations/rollback/20261128_rsvp_integrity_rollback.sql` in the Supabase SQL editor. It puts back the exact previous `submit_rsvp`. No data is lost: replies saved in between stay. | 1 minute |
-| Database in a bad state (not expected: no data changes) | Restore the backup from step 1. | 10–30 minutes |
+| Website, scanner, editor or guest page wrong | Cloudflare Pages → invitex → Deployments → deployment of `ba4bb2d` (`94dffd3f`) → **Rollback to this deployment**; then revert the PR #64 merge on `main` so the next deploy doesn't bring it back. | 1 min |
+| Replies fail or behave differently | Run `supabase/migrations/rollback/20261128_rsvp_integrity_rollback.sql` on production (same project check as §4). Preflight row 9 must then equal Fingerprint A's. Replies saved in between are kept. | 1 min |
+| Reset emails open the wrong address | Fix Site URL and Redirect URLs (§5). | 2 min |
+| Database damaged (not expected: nothing changes tables or data) | Restore from §3 (the rehearsal in §3.6 is the practised procedure). | 30–60 min |
 
-Both SQL files were tested on a throwaway PostgreSQL 16: the migration and the rollback apply cleanly, in either order, on top of the current schema.
+The migration and its rollback were tested on a throwaway PostgreSQL 16: both apply cleanly, in either order, and the preflight detects each state (row 10).
 
-## 5. After going live
+## 9. After going live
 
-- Watch the Admin → Activity and Usage screens for the first day (new invitations, replies).
-- Ask two or three real hosts to try a premium design on their own phones.
-- Existing invitations are unaffected: classic designs are unchanged, and the 12 premium ids were only ever on staging.
-
-## 6. Known limits and follow-ups
-
-- WebKit (Safari) tests run in GitHub Actions; they could not run in the build sandbox because the WebKit download was blocked there.
-- Marketplace designers can't upload animated designs yet. The engine and the JSON format are ready (`docs/PREMIUM_ENGINE.md`); hooking them into the designer page, review and purchase flow is the next step and needs one new database column.
-- Staging is now isolated by address (Issue #57). Creating the staging Supabase project itself is a one-time owner step: `docs/STAGING_SETUP.md`.
+- Watch Admin → Activity and Usage for the first day.
+- Keep the backup and the fingerprints for at least 30 days.
+- Samsung Internet and iPhone Safari results go into the device record alongside OnePlus.
