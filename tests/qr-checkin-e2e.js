@@ -13,7 +13,7 @@
  * BROWSER=webkit (Safari's engine) runs everything except the live-camera part, which needs Chromium's fake camera.
  * Forces Demo/Local mode (js/config.js stubbed): no database is touched. Needs python3 + Pillow and ffmpeg. */
 const pw = require('playwright'); const { devices } = pw;
-const BROWSER = process.env.BROWSER || 'chromium', engine = pw[BROWSER], CAM = BROWSER === 'chromium'; // fake camera video is Chromium-only
+const BROWSER = process.env.BROWSER || 'chromium', engine = pw[BROWSER], CAM = BROWSER === 'chromium' && !process.env.NO_CAMERA; // fake camera video is Chromium-only
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const BASE = process.env.BASE || 'http://localhost:8765/';
 const OUT = path.resolve(process.argv[2] || __dirname + '/e2e-output/qr-checkin'); fs.mkdirSync(OUT, { recursive: true });
@@ -196,7 +196,8 @@ blank.save(out + '/f0.png'); frame(Image.open(a).convert('RGB')).save(out + '/f1
   } else {
     await host.goto(BASE + 'index.html#/dash/' + info.id + '/checkin'); await host.waitForSelector('#scan');
     // without a camera, check guests 1 and 2 in by typing, so the later steps see the same state
-    for (const i of [1, 2]) { await host.fill('#cref', P[i].ref); await host.click('#cf button[type=submit]'); await host.waitForFunction(() => /Welcome/.test(document.querySelector('#cres').textContent)); }
+    // wait for THIS guest's result: guest 1's card is still on screen while guest 2's request is on its way
+    for (const i of [1, 2]) { await host.fill('#cref', P[i].ref); await host.click('#cf button[type=submit]'); await host.waitForFunction((ref) => { const t = document.querySelector('#cres').textContent; return /Welcome/.test(t) && t.includes(ref); }, P[i].ref); }
   }
 
   // 3. upload a photo
