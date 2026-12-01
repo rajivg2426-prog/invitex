@@ -12,9 +12,13 @@ on:
   workflow_dispatch:
     inputs:
       hosts:
-        description: 'Addresses for the deployed build check (space separated)'
+        description: 'Deployed build check: addresses that MUST serve exactly this commit (space separated); any difference fails the check'
         required: false
         default: 'staging-invitex-release-2026.invitex.pages.dev'
+      report_only_hosts:
+        description: 'Deployed build check: addresses only reported, never failing (e.g. production before the release)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -133,22 +137,29 @@ jobs:
       - name: Compare deployed files with this commit
         env:
           HOSTS: ${{ inputs.hosts }}
+          REPORT_ONLY: ${{ inputs.report_only_hosts }}
         run: |
           files=$(git ls-files index.html invite.html css js img/*.svg | grep -vE '\.(png|jpe?g|webp|mp3|mp4|woff2?)$')
           total=$(echo "$files" | wc -l)
           echo "Commit: $(git rev-parse --short HEAD) · $total web files compared per address"
-          for h in $HOSTS; do
+          bad=""
+          for h in $HOSTS $REPORT_ONLY; do
             same=0; diff=""
             for f in $files; do
               if curl -sfL "https://$h/$f" -o /tmp/remote && cmp -s /tmp/remote "$f"; then same=$((same+1)); else diff="$diff $f"; fi
             done
-            echo "=== $h: $same/$total files identical to this commit"
+            must=no; case " $HOSTS " in *" $h "*) must=yes;; esac
+            if [ "$same" = "$total" ]; then verdict=MATCH; elif [ "$must" = yes ]; then verdict="MISMATCH (fails the check)"; bad="$bad $h"; else verdict="differs (report only)"; fi
+            echo "=== $h: $same/$total files identical to this commit · $verdict"
             [ -n "$diff" ] && echo "  different or missing:$diff"
             curl -sSI "https://$h/js/dashboard.js" | grep -iE '^cache-control' || true
             curl -s "https://$h/js/dashboard.js" > /tmp/d.js; curl -s "https://$h/js/app.js" > /tmp/a.js
             echo "  new scanner: $(grep -c 'Scan from photo' /tmp/d.js) · old scanner button: $(grep -c 'Scan QR with camera' /tmp/d.js) · Forgot password: $(grep -c 'Forgot password' /tmp/a.js)"
           done
+          if [ -n "$bad" ]; then echo "::error::Deployed build does not match commit $(git rev-parse --short HEAD) on:$bad"; exit 1; fi
+          echo "All required addresses serve exactly this commit."
       - name: Public sign-in settings of the Supabase projects (read-only)
+        if: always()
         run: |
           node -e '
             global.window = {}; global.location = { hostname: "x" };
