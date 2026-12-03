@@ -1,0 +1,173 @@
+name: Staging regression
+
+# Full regression for the staging release branch: unit checks, database security checks,
+# and browser tests in Chromium and WebKit (Safari's engine) on desktop and phone sizes.
+# Everything runs in Demo/Local mode with a throwaway PostgreSQL and fake payment providers:
+# it never touches the production Supabase project, Razorpay or Cloudflare.
+on:
+  push:
+    branches: ['staging/**']
+  pull_request:
+    branches: ['staging/**']
+  workflow_dispatch:
+    inputs:
+      hosts:
+        description: 'Deployed build check: addresses that MUST serve exactly this commit (space separated); any difference fails the check'
+        required: false
+        default: 'staging-invitex-release-2026.invitex.pages.dev'
+      report_only_hosts:
+        description: 'Deployed build check: addresses only reported, never failing (e.g. production before the release)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT_VERSION: 1.56.1
+  BASE: http://localhost:8765/
+
+jobs:
+  unit:
+    name: Unit & static checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Unit tests (engine, 12 premium designs, link previews, copy, AI, config, RSVP invariants)
+        run: bash tests/run-regression.sh unit
+
+  database:
+    name: Database & payments (throwaway PostgreSQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: RSVP security, paid sharing, marketplace and payment function tests
+        run: bash tests/run-regression.sh db
+
+  browser:
+    name: Browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install Playwright and ${{ matrix.browser }}
+        run: |
+          npm install --no-save --package-lock=false playwright@${PLAYWRIGHT_VERSION} @supabase/supabase-js@2.45.4
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Install ffmpeg and Pillow (QR scanner test builds its fake camera video and photos)
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg python3-pil
+      - name: Start local server
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/invitex-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:8765/index.html >/dev/null && exit 0; sleep 1; done
+          cat /tmp/invitex-server.log; exit 1
+      - name: Browser regression (${{ matrix.browser }}, desktop and phone)
+        run: bash tests/run-regression.sh browser ${{ matrix.browser }}
+      - name: Contact sheets of the 12 premium designs (one image per screen width)
+        if: always()
+        run: |
+          python3 -m pip install --quiet pillow || true
+          python3 tools/contact-sheet.py tests/e2e-output/premium-audit-${{ matrix.browser }} tests/e2e-output/premium-audit-${{ matrix.browser }}/sheets || true
+          if [ -f tests/e2e-output/quick-create-${{ matrix.browser }}/timing.json ]; then
+            echo "### Three-minute creation (${{ matrix.browser }})" >> "$GITHUB_STEP_SUMMARY"
+            node -e "const r=require('./tests/e2e-output/quick-create-${{ matrix.browser }}/timing.json');console.log('Median **'+r.medianSeconds+' s**, p90 **'+r.p90Seconds+' s** (target: median 180 s or less). Sign-up modelled separately: median '+r.signupMedianSeconds+' s. Failures: '+r.failures.length+'\n\n| Persona | Device | Result | Total s | App s | Person s |\n|---|---|---|---|---|---|\n'+r.runs.map(x=>'| '+x.who+' | '+x.device+' | '+(x.ok?'ok':'FAILED')+' | '+x.totalSeconds+' | '+x.appSeconds+' | '+x.personSeconds+' |').join('\n'))" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: invitex-staging-${{ matrix.browser }}
+          path: |
+            tests/e2e-output/
+            /tmp/invitex-server.log
+          retention-days: 14
+
+  deployed-build:
+    # Manual run only (read-only): checks that each address serves exactly the files of this commit,
+    # which features it has, and the public sign-in settings of the Supabase projects in js/config.js.
+    name: Deployed staging build check
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Compare deployed files with this commit
+        env:
+          HOSTS: ${{ inputs.hosts }}
+          REPORT_ONLY: ${{ inputs.report_only_hosts }}
+        run: |
+          files=$(git ls-files index.html invite.html css js img/*.svg | grep -vE '\.(png|jpe?g|webp|mp3|mp4|woff2?)$')
+          total=$(echo "$files" | wc -l)
+          echo "Commit: $(git rev-parse --short HEAD) · $total web files compared per address"
+          bad=""
+          for h in $HOSTS $REPORT_ONLY; do
+            same=0; diff=""
+            for f in $files; do
+              if curl -sfL "https://$h/$f" -o /tmp/remote && cmp -s /tmp/remote "$f"; then same=$((same+1)); else diff="$diff $f"; fi
+            done
+            must=no; case " $HOSTS " in *" $h "*) must=yes;; esac
+            if [ "$same" = "$total" ]; then verdict=MATCH; elif [ "$must" = yes ]; then verdict="MISMATCH (fails the check)"; bad="$bad $h"; else verdict="differs (report only)"; fi
+            echo "=== $h: $same/$total files identical to this commit · $verdict"
+            [ -n "$diff" ] && echo "  different or missing:$diff"
+            curl -sSI "https://$h/js/dashboard.js" | grep -iE '^cache-control' || true
+            curl -s "https://$h/js/dashboard.js" > /tmp/d.js; curl -s "https://$h/js/app.js" > /tmp/a.js
+            echo "  new scanner: $(grep -c 'Scan from photo' /tmp/d.js) · old scanner button: $(grep -c 'Scan QR with camera' /tmp/d.js) · Forgot password: $(grep -c 'Forgot password' /tmp/a.js)"
+          done
+          if [ -n "$bad" ]; then echo "::error::Deployed build does not match commit $(git rev-parse --short HEAD) on:$bad"; exit 1; fi
+          echo "All required addresses serve exactly this commit."
+      - name: Public sign-in settings of the Supabase projects (read-only)
+        if: always()
+        run: |
+          node -e '
+            global.window = {}; global.location = { hostname: "x" };
+            const src = require("fs").readFileSync("js/config.js", "utf8");
+            const get = (n) => { const m = src.match(new RegExp("var " + n + " = \\{([\\s\\S]*?)\\};")); const b = m[1];
+              return { url: (b.match(/SUPABASE_URL: \x27([^\x27]*)/) || [])[1], key: (b.match(/SUPABASE_ANON_KEY: \x27([^\x27]*)/) || [])[1] }; };
+            (async () => { for (const n of ["PRODUCTION", "STAGING"]) { const c = get(n);
+              const r = await fetch(c.url + "/auth/v1/settings", { headers: { apikey: c.key } }); const j = await r.json();
+              const prov = Object.entries(j.external || {}).filter(([, v]) => v).map(([k]) => k).join(", ");
+              console.log(n, new URL(c.url).host.split(".")[0], "HTTP", r.status, "· sign-in methods:", prov, "· sign-up disabled:", j.disable_signup, "· email confirm skipped:", j.mailer_autoconfirm);
+            } })();'

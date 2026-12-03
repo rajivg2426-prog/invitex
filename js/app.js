@@ -125,6 +125,7 @@
         <div class="field"><label for="lp">Password</label><input class="input" id="lp" type="password" minlength="8" autocomplete="current-password"><span class="hint">Leave empty to receive a one-time sign-in link by email.</span></div>
         <p class="err" id="lerr" hidden></p>
         <div class="row"><button class="btn primary" type="submit">Sign in</button><button class="btn" type="button" id="su">Create account</button></div>
+        <button class="btn ghost sm" type="button" id="fp" style="align-self:flex-start">Forgot password?</button>
       </form></div>`);
     const err = v.querySelector('#lerr');
     const show = (m) => { err.textContent = m; err.hidden = false; };
@@ -141,8 +142,42 @@
     v.querySelector('#su').onclick = async () => {
       const em = v.querySelector('#le').value.trim(), pw = v.querySelector('#lp').value;
       if (!IX.validEmail(em) || pw.length < 8) return show('Enter an email and a password of at least 8 characters.');
-      try { await H.store.signUp(em, pw); IX.toast('Account created. Check your email to confirm it.', 'ok'); } catch (ex) { show(ex.message); }
+      try { await H.store.signUp(em, pw); IX.toast('Account created. Check your email to confirm it.', 'ok'); } catch (ex) { show(/rate limit/i.test(ex.message || '') ? 'Too many sign-up emails were sent in the last hour, so the email could not go out. Please try again in an hour, or sign in if you already have an account.' : ex.message); }
     };
+    v.querySelector('#fp').onclick = async () => {
+      const em = v.querySelector('#le').value.trim();
+      if (!em || !IX.validEmail(em)) return show('Enter your email above, then tap Forgot password.');
+      try { await H.store.resetPassword(em); err.hidden = true; IX.toast('Check your email for a link to choose a new password.', 'ok', 4000); }
+      catch (ex) { show(/rate limit/i.test(ex.message || '') ? 'Too many emails were sent in the last hour. Please try again later.' : ex.message); }
+    };
+  };
+
+  /* ---------- choose a new password (after a reset link, or from Settings) ---------- */
+  H.passwordForm = (el, { onDone } = {}) => {
+    el.innerHTML = `<form class="stack" data-pwform>
+        <div class="field"><label for="np1">New password</label><input class="input" id="np1" type="password" minlength="8" required autocomplete="new-password"><span class="hint">At least 8 characters.</span></div>
+        <div class="field"><label for="np2">Type it again</label><input class="input" id="np2" type="password" minlength="8" required autocomplete="new-password"></div>
+        <p class="err" data-pwerr hidden></p>
+        <div><button class="btn primary" type="submit">Save new password</button></div>
+      </form>`;
+    const f = el.querySelector('form'), err = el.querySelector('[data-pwerr]');
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      const a = el.querySelector('#np1').value, b = el.querySelector('#np2').value;
+      err.hidden = true;
+      if (a.length < 8) { err.textContent = 'Use at least 8 characters.'; err.hidden = false; return; }
+      if (a !== b) { err.textContent = 'The two passwords are different.'; err.hidden = false; return; }
+      const btn = f.querySelector('button'); btn.disabled = true;
+      try { await H.store.setAccountPassword(a); f.reset(); IX.toast('Password saved', 'ok'); if (onDone) onDone(); }
+      catch (ex) { err.textContent = /session|jwt|expired/i.test(ex.message || '') ? 'This link has expired. Ask for a new one from the sign-in page.' : ex.message; err.hidden = false; }
+      finally { btn.disabled = false; }
+    };
+  };
+  H.routes['new-password'] = async (v) => {
+    if (H.store.mode !== 'supabase') return H.go('#/');
+    H.render(`<div class="card stack" style="max-width:420px;margin:2rem auto"><h1>Choose a new password</h1>
+      <p class="muted small">Signed in as <b>${esc(H.user && H.user.email)}</b>. Pick a new password for signing in next time.</p><div id="npf"></div></div>`);
+    H.passwordForm(v.querySelector('#npf'), { onDone: () => { H.recovery = false; H.go('#/'); } });
   };
 
   /* ---------- help ---------- */
@@ -173,14 +208,21 @@
     try { H.store = await window.IXStore; } catch (e) { view.innerHTML = `<div class="card"><h2>Could not start</h2><p class="err">${esc(e.message)}</p></div>`; return; }
     const badge = document.getElementById('modeBadge');
     const banner = document.getElementById('modeBanner');
+    const staging = (window.INVITEX_CONFIG || {}).ENV === 'staging';
     if (H.store.mode === 'local') {
-      badge.textContent = 'Demo · Local'; badge.className = 'mode-badge local';
+      badge.textContent = staging ? 'Staging · Demo' : 'Demo · Local'; badge.className = 'mode-badge local';
       banner.innerHTML = '<b>Demo/Local mode:</b> data is saved only in this browser. Guest links work only on this device, and RSVPs from other phones are not collected. <a href="#/settings">Learn more</a>';
       banner.hidden = false;
     } else {
-      badge.textContent = 'Production'; badge.className = 'mode-badge prod';
+      badge.textContent = staging ? 'Staging · test data' : 'Production'; badge.className = 'mode-badge ' + (staging ? 'local' : 'prod');
+      if (staging) { banner.innerHTML = '<b>Staging:</b> this is the test copy of InviteX with its own test database and Razorpay test money. Nothing here reaches real hosts or guests.'; banner.hidden = false; }
       H.user = await H.store.getUser();
-      H.store.sb.auth.onAuthStateChange((_e, session) => { H.user = session ? session.user : null; if (!session) H.loadAccount(true); });
+      H.store.sb.auth.onAuthStateChange((ev, session) => {
+        H.user = session ? session.user : null;
+        if (!session) H.loadAccount(true);
+        if (ev === 'PASSWORD_RECOVERY') { H.recovery = true; setTimeout(() => H.go('#/new-password'), 0); }
+      });
+      if (IX.recoveryLink && H.user) { H.recovery = true; if (!/^#\/?new-password/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + '#/new-password'); }
     }
     // Load every font the editor offers, so the font and design pickers show the real
     // typefaces (before, they fell back to the system font and looked fake).

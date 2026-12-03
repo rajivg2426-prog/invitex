@@ -2,18 +2,19 @@
 (function () {
   'use strict';
   const IX = window.IX, M = IX.model, esc = IX.esc, H = window.H;
-  const STEPS = ['Design', 'Personalise', 'Style', 'Preview', 'Share'];
+  // Three steps: Choose a design, Personalise it (words, photos and, optionally, the look),
+  // then Preview & Share (check every page, pick the link, publish and send).
+  const STEPS = ['Choose', 'Personalise', 'Preview & Share'];
   const NSTEPS = STEPS.length;
   // One line per step telling the host what to do here and what comes next.
   const STEP_HELP = [
-    'Choose your design: a ready design, your own picture, AI or calligraphy. The preview shows it straight away. You can change it any time.',
-    'Add the names, date, place, photos and family details. Tip: you can also click any line on the card preview and type right there.',
-    'Optional: change fonts, colours, decorations and which parts appear. Skip this if you like the design as it is.',
-    'Check every page as your guests will see it: the cover, the invitation, events and RSVP, on a phone or a computer.',
-    'Pick your link name, publish, and send it on WhatsApp. You get a link and a QR code, and replies arrive in your RSVP dashboard.',
+    'Choose your design: a premium animated design, a ready design, your own picture, AI or calligraphy. The preview shows it straight away. You can change it any time.',
+    'Fill in the four quick details (names, date, time, place) and you are ready to share. Everything else, like family names, more events, photos and music, is optional under “All details”.',
+    'Check every page as your guests will see it, pick your link name, publish, and send it on WhatsApp. Replies arrive in your RSVP dashboard.',
   ];
-  // Steps that can be skipped straight to Share.
-  const SKIPPABLE = [3, 4];
+  // Old links used five steps (Design, Personalise, Style, Preview, Share): map them onto the three.
+  const LEGACY_STEP = { 3: 2, 4: 3, 5: 3 };
+  const SKIPPABLE = [];
   // Friendly list of event locations for the time zone (the full world list was confusing).
   const TZ_CHOICES = [
     ['Asia/Kolkata', 'India'], ['Asia/Kathmandu', 'Nepal'], ['Asia/Dubai', 'UAE / Dubai'], ['Asia/Riyadh', 'Saudi Arabia / Kuwait / Qatar'],
@@ -39,7 +40,7 @@
     const inv = await H.store.getInvitation(id);
     if (!inv) { H.render('<div class="card"><h2>Invitation not found</h2><a class="btn" href="#/">Back</a></div>'); return; }
     normalise(inv);
-    W = { inv, step: step === 'share' ? NSTEPS : IX.clamp(IX.int(step, 1), 1, NSTEPS), lang: inv.defaultLang, pv: 'mobile', pvLang: null, saving: false, ready: false, pvOpener: false, pvZoom: 1, pvPage: 'cover' };
+    W = { inv, step: step === 'share' ? NSTEPS : IX.clamp(LEGACY_STEP[IX.int(step, 1)] || IX.int(step, 1), 1, NSTEPS), lang: inv.defaultLang, pv: 'mobile', pvLang: null, saving: false, ready: false, pvOpener: false, pvZoom: 1, pvPage: 'cover' };
     H.render(`
       <div class="wiz-head">
         <div><h1 id="wTitle">${esc(H.title(inv))}</h1><span class="tiny muted">Every change is saved automatically.</span></div>
@@ -81,7 +82,7 @@
       if (e.data?.type === 'ix-preview-lang') W.pvLang = e.data.lang;
       if (e.data?.type === 'ix-preview-opened') W.pvOpener = false;
       if (e.data?.type === 'ix-preview-page') pvMarkPage(PV_PAGES.find((p) => p[2].includes(e.data.id))?.[0] || W.pvPage);
-      if (e.data?.type === 'ix-preview-goto-done' && !e.data.found) IX.toast('That page is turned off on this card. You can turn it on in step 3, Style.');
+      if (e.data?.type === 'ix-preview-goto-done' && !e.data.found) IX.toast('That page is turned off on this card. You can turn it on in step 2, under Look & sections.');
       // typing directly on the card in the preview
       if (e.data?.type === 'ix-edit') {
         const { key, lang, value } = e.data;
@@ -89,6 +90,8 @@
         W.inv.text[lang][key] = value;
         const f = document.getElementById('tf-' + key);
         if (f && W.lang === lang && document.activeElement !== f) f.value = value;
+        const qt = document.getElementById('qk-title');
+        if (key === 'title' && qt && W.lang === lang && document.activeElement !== qt) qt.value = value;
         changed(true, false);
         if (key === 'title' && value.trim()) { const n = document.getElementById('pvSample'); if (n) n.hidden = true; }
       }
@@ -326,6 +329,8 @@
       return;
     }
     if ((key === 'instructions' || key === 'extraInfo')) { const m = document.querySelector('details.more-text'); if (m) m.open = true; }
+    if (key === 'title' && document.getElementById('qk-title')) { const q = document.getElementById('qk-title'); q.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (!inline) q.focus({ preventScroll: true }); return; }
+    const all = document.getElementById('fpAll'); if (all && !all.open) all.open = true;
     const f = document.getElementById('tf-' + key);
     if (!f) return;
     const box = f.closest('.field');
@@ -353,11 +358,11 @@
     updateStatus();
     if (n < NSTEPS) nb.textContent = `Next: ${STEPS[n]} →`;
     const body = document.getElementById('stepBody');
-    [null, step1, stepFill, stepStyle, stepPreview, step6][n](body);
+    [null, step1, stepPersonalise, stepPreviewShare][n](body);
     body.insertAdjacentHTML('afterbegin', `<div class="step-guide"><span class="sg-n">Step ${n} of ${NSTEPS}: ${esc(STEPS[n - 1])}</span><span>${esc(STEP_HELP[n - 1])}</span>${SKIPPABLE.includes(n) ? '<button type="button" class="linkbtn sg-skip" id="skipShare">Skip to Share →</button>' : ''}</div>`);
     const sk = body.querySelector('#skipShare'); if (sk) sk.onclick = () => goStep(NSTEPS);
     // the page buttons follow the step: Preview opens on the cover
-    if (n === 4) pvGoto('cover');
+    if (n === 3) pvGoto('cover');
     // anything typed is saved before moving on, so going back and forth never loses work
     if (W.dirty) debouncedSave();
     document.querySelector('.step-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -438,7 +443,7 @@
     if (W.bgUrl === undefined) { W.bgUrl = ''; if (inv.media.background) H.store.resolveMedia(inv.media.background).then((u) => { W.bgUrl = u || ''; if (W.step === 1 && u) step1(body); }); }
     if (!W.way) W.way = MK() && MK().on(inv) ? 'market' : calligOn(inv) ? 'callig' : inv.design.aiArt ? 'ai' : inv.media.background ? 'own' : 'ready';
     if (!W.galTab) W.galTab = IXGallery.TAB_FOR_CAT[inv.category] || 'all';
-    if (!W.gal) { const pr = (window.IXPicks && IXPicks.prefs()) || {}; W.gal = { styles: Array.isArray(pr.styles) ? pr.styles : [], colours: Array.isArray(pr.colours) ? pr.colours : [], sort: pr.sort || 'rec', favOnly: false, cmp: [], open: false, search: '' }; }
+    if (!W.gal) { const pr = (window.IXPicks && IXPicks.prefs()) || {}; W.gal = { styles: Array.isArray(pr.styles) ? pr.styles : [], colours: Array.isArray(pr.colours) ? pr.colours : [], sort: pr.sort || 'rec', favOnly: false, cmp: [], open: false, search: '', motion: false, anim: [] }; }
     const guide = body.querySelector('.step-guide')?.outerHTML || '';
     const cat = IXT.CATEGORIES.find((c) => c.id === inv.category);
     const themeIds = Object.keys(IXT.THEMES).sort((a, b) => (a === cat.theme ? -1 : b === cat.theme ? 1 : 0));
@@ -475,7 +480,7 @@
       <h2>3. Colours &amp; shape</h2>
       <div class="swatches" role="radiogroup" aria-label="Colour theme">${th.palettes.map((p, i) => `<button type="button" class="swatch ${i === inv.paletteIndex ? 'on' : ''}" role="radio" aria-checked="${i === inv.paletteIndex}" data-pal="${i}"><i style="background:linear-gradient(135deg,${p.bg} 50%,${p.accent} 50%)"></i>${esc(p.name)}</button>`).join('')}</div>
       <div class="seg" role="radiogroup" aria-label="Card shape">${[['portrait', 'Tall (best for phones)'], ['landscape', 'Wide'], ['square', 'Square']].map(([l, n]) => `<label><input type="radio" name="layout" value="${l}" ${inv.layout === l ? 'checked' : ''}>${n}</label>`).join('')}</div>
-      <div class="row between" style="gap:.5rem"><p class="tiny muted" style="margin:0">You can fine-tune fonts and colours in step 3, Style.</p>
+      <div class="row between" style="gap:.5rem"><p class="tiny muted" style="margin:0">You can fine-tune fonts and colours in step 2, under Look &amp; sections.</p>
         <button type="button" class="btn sm ghost" id="resetDesign" title="Put back this design's own fonts and colours">↺ Reset design</button></div>
     </div>`;
     body.querySelectorAll('[data-way]').forEach((b) => (b.onclick = () => { W.way = b.dataset.way; step1(body); }));
@@ -550,14 +555,15 @@
   }
   function galleryPanel(inv, themeIds, cat, name, hasPic) {
     const G = IXGallery, g = W.gal, P = window.IXPicks;
-    const f = { occ: W.galTab === 'calligraphy' ? 'all' : W.galTab, styles: g.styles.filter((x) => x !== 'calligraphy'), colours: g.colours };
-    const showCallig = W.galTab === 'calligraphy' || g.styles.includes('calligraphy');
+    const f = { occ: W.galTab === 'calligraphy' ? 'all' : W.galTab, styles: g.styles.filter((x) => x !== 'calligraphy'), colours: g.colours, motion: !!g.motion, anim: g.anim || [] };
+    const showCallig = !g.motion && !(g.anim || []).length && (W.galTab === 'calligraphy' || g.styles.includes('calligraphy'));
     const onlyCallig = W.galTab === 'calligraphy' || (g.styles.length === 1 && g.styles[0] === 'calligraphy');
     const favs = P ? P.favs() : [], recent = P ? P.recent().filter((id) => IXT.THEMES[id]) : [];
     const query = String(g.search || '').trim().toLocaleLowerCase();
     let ids = onlyCallig ? [] : themeIds.filter((id) => {
       if (!G.matches(id, f) || (g.favOnly && !favs.includes(id))) return false;
       if (!query) return true;
+      if (G.searchMatches) return G.searchMatches(id, query);
       const t = IXT.THEMES[id], meta = G.META[id] || {};
       return [t.name, meta.style, G.DESC[id], meta.tags].join(' ').toLocaleLowerCase().includes(query);
     });
@@ -565,16 +571,16 @@
     if (g.sort === 'recent') ids.sort((a, b) => rank(recent, a) - rank(recent, b));
     if (g.sort === 'fav') ids.sort((a, b) => (favs.includes(b) ? 1 : 0) - (favs.includes(a) ? 1 : 0));
     if (g.sort === 'az') ids.sort((a, b) => IXT.THEMES[a].name.localeCompare(IXT.THEMES[b].name));
-    const nFilters = g.styles.length + g.colours.length + (g.favOnly ? 1 : 0);
+    const nFilters = g.styles.length + g.colours.length + (g.favOnly ? 1 : 0) + (g.anim || []).length;
     const chip = (attr, val, label, on, extra = '') => `<button type="button" class="chip ${on ? 'on' : ''}" ${attr}="${val}" aria-pressed="${on}">${extra}${esc(label)}</button>`;
     const count = ids.length + (showCallig ? IXC_COUNT() : 0);
     const tile = (id) => {
       const on = designOn(inv, id), t = IXT.THEMES[id], meta = G.META[id] || {}, fav = favs.includes(id);
       const pal = g.colours.length ? Math.max(0, G.palFor(id, g.colours)) : null;
       const picked = g.cmp.includes(id), full = g.cmp.length >= 3 && !picked;
-      return `<article class="design-tile ${on ? 'on' : ''}" aria-label="${esc(t.name)} design">
+      return `<article class="design-tile ${on ? 'on' : ''} ${G.isPremium(id) ? 'premium' : ''}" aria-label="${esc(t.name)} design${G.isPremium(id) ? ', premium animated' : ''}">${G.isPremium(id) ? '<span class="dp-premium">✦ Premium animated</span>' : ''}
         <button type="button" class="design-pick ${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-theme-pick="${id}" ${pal != null ? `data-pal-pick="${pal}"` : ''} aria-describedby="dd-${id}">
-          <span class="dp-visual">${miniCard(id, inv, name, pal != null ? pal : on ? inv.paletteIndex : 0)}<span class="dp-visual-hint">Preview card</span></span>
+          <span class="dp-visual">${G.isPremium(id) ? IXMotion.miniStage(id, { palette: t.palettes[pal != null ? pal : on ? inv.paletteIndex : 0] || t.palettes[0], title: name }) : miniCard(id, inv, name, pal != null ? pal : on ? inv.paletteIndex : 0)}<span class="dp-visual-hint">Preview card</span></span>
           <span class="dp-name">${esc(t.name.replace(' (blank)', ''))}<span class="dp-style">${esc(meta.style || '')}</span><span class="dp-desc" id="dd-${id}">${esc(G.DESC[id] || '')}</span>${id === cat.theme ? '<small>Best for ' + esc(cat.name) + '</small>' : ''}</span>
           ${on ? '<span class="dp-badge sel">✓ Selected</span>' : ''}</button>
         <div class="dp-card-actions">
@@ -589,19 +595,21 @@
         <div class="gal-row">
           <label class="gal-sel"><span class="lbl">Occasion</span><select class="input" id="galOcc">${G.TABS.filter(([t]) => t === 'all' || t === 'calligraphy' || themeIds.some((id) => G.inTab(id, t))).map(([t, l]) => `<option value="${t}" ${t === W.galTab ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
           <label class="gal-sel"><span class="lbl">Sort by</span><select class="input" id="galSort">${SORTS.map(([v, l]) => `<option value="${v}" ${v === g.sort ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          ${G.ANIM.length ? chip('data-gmotion', '1', 'Premium animated', !!g.motion, '<span aria-hidden="true">✦ </span>') : ''}
           <button type="button" class="btn sm gal-more" id="galMore" aria-expanded="${!!g.open}" aria-controls="galFilters">⚙ Filters${nFilters ? ` (${nFilters})` : ''}</button>
         </div>
         <div class="gal-filters ${g.open ? 'open' : ''}" id="galFilters">
           <div class="chip-row" role="group" aria-label="Design style"><span class="lbl">Style</span>${G.STYLES.map(([v, l]) => chip('data-gstyle', v, l, g.styles.includes(v))).join('')}</div>
           <div class="chip-row" role="group" aria-label="Colours"><span class="lbl">Colour</span>${G.COLOURS_F.map(([v, l, c]) => chip('data-gcol', v, l, g.colours.includes(v), `<i class="chip-sw" style="background:${c}" aria-hidden="true"></i>`)).join('')}${chip('data-gfav', '1', 'Favourites only', g.favOnly, '<span aria-hidden="true">♥ </span>')}</div>
+          ${G.ANIM.length ? `<div class="chip-row" role="group" aria-label="Opening animation"><span class="lbl">Opening</span>${G.ANIM.map(([v, l]) => chip('data-ganim', v, l, (g.anim || []).includes(v))).join('')}</div>` : ''}
         </div>
-        <div class="gal-sum" aria-live="polite"><b>${count} design${count === 1 ? '' : 's'}</b>${nFilters || W.galTab !== 'all' ? ' <button type="button" class="linkbtn" id="galClear">Show all designs</button>' : ''}<span class="tiny muted">Every design works in English, हिन्दी and ਪੰਜਾਬੀ.</span></div>
+        <div class="gal-sum" aria-live="polite"><b>${count} design${count === 1 ? '' : 's'}</b>${query || nFilters || g.motion || W.galTab !== 'all' ? ' <button type="button" class="linkbtn" id="galClear">Show all designs</button>' : ''}<span class="tiny muted">Every design works in English, हिन्दी and ਪੰਜਾਬੀ.</span></div>
       </div>
       ${recent.length ? `<div class="gal-recent"><span class="lbl">Recently viewed</span><div class="gal-recent-row">${recent.slice(0, 6).map((id) => { const t = IXT.THEMES[id], p = t.palettes[0]; return `<button type="button" class="recent-chip" data-quick="${id}"><i style="background:linear-gradient(135deg,${p.bg} 50%,${p.accent} 50%)" aria-hidden="true"></i>${esc(t.name.replace(' (blank)', ''))}</button>`; }).join('')}</div></div>` : ''}
       ${g.cmp.length ? `<div class="cmp-tray" role="status"><span>Comparing <b>${g.cmp.length}</b> of 3: ${g.cmp.map((id) => esc(IXT.THEMES[id].name.replace(' (blank)', ''))).join(', ')}</span><span class="row" style="gap:.4rem"><button type="button" class="btn sm primary" id="cmpGo" ${g.cmp.length < 2 ? 'disabled title="Tick one more design"' : ''}>Compare side by side</button><button type="button" class="linkbtn" id="cmpClear">Clear</button></span></div>` : ''}
       ${showCallig ? `<div class="stack">${onlyCallig ? '' : '<h3 class="gal-h">Calligraphy & handwritten</h3>'}${calligPanel(inv)}</div>${onlyCallig ? '' : '<h3 class="gal-h">Ready designs</h3>'}` : ''}
       ${onlyCallig ? '' : ids.length ? `<div class="design-grid" role="radiogroup" aria-label="Ready designs">${ids.map(tile).join('')}</div>`
-        : `<div class="gal-empty"><p><b>No designs match these filters.</b></p><p class="small muted">Try fewer colours or styles, or look at every design.</p><button type="button" class="btn sm" id="galClear2">Show all designs</button></div>`}`;
+        : `<div class="gal-empty"><p><b>${query ? `No designs match “${esc(g.search.trim())}”${nFilters || g.motion || W.galTab !== 'all' ? ' with these filters' : ''}.` : 'No designs match these filters.'}</b></p><p class="small muted">${query ? 'Try another word, such as wedding, gold, envelope or birthday.' : 'Try fewer colours or styles, or look at every design.'}</p><button type="button" class="btn sm" id="galClear2">Show all designs</button></div>`}`;
   }
   const IXC_COUNT = () => (window.IXC ? IXC.styles.STYLES.length : 0);
   function wireGallery(body) {
@@ -623,7 +631,10 @@
     body.querySelectorAll('[data-gstyle]').forEach((b) => (b.onclick = () => { g.styles = toggle(g.styles, b.dataset.gstyle); again(); body.querySelector(`[data-gstyle="${b.dataset.gstyle}"]`)?.focus(); }));
     body.querySelectorAll('[data-gcol]').forEach((b) => (b.onclick = () => { g.colours = toggle(g.colours, b.dataset.gcol); again(); body.querySelector(`[data-gcol="${b.dataset.gcol}"]`)?.focus(); }));
     body.querySelectorAll('[data-gfav]').forEach((b) => (b.onclick = () => { g.favOnly = !g.favOnly; step1(body); body.querySelector('[data-gfav]')?.focus(); }));
-    body.querySelectorAll('#galClear, #galClear2').forEach((b) => (b.onclick = () => { g.styles = []; g.colours = []; g.favOnly = false; g.search = ''; W.galTab = 'all'; again(); }));
+    body.querySelectorAll('[data-gmotion]').forEach((b) => (b.onclick = () => { g.motion = !g.motion; step1(body); body.querySelector('[data-gmotion]')?.focus(); }));
+    body.querySelectorAll('[data-ganim]').forEach((b) => (b.onclick = () => { g.anim = toggle(g.anim || [], b.dataset.ganim); step1(body); body.querySelector(`[data-ganim="${b.dataset.ganim}"]`)?.focus(); }));
+    body.querySelectorAll('#galClear, #galClear2').forEach((b) => (b.onclick = () => { g.styles = []; g.colours = []; g.favOnly = false; g.search = ''; g.motion = false; g.anim = []; W.galTab = 'all'; again(); }));
+    if (window.IXMotion) IXMotion.animate(body);
     body.querySelectorAll('[data-fav]').forEach((b) => (b.onclick = () => {
       if (!P) return;
       const on = P.toggleFav(b.dataset.fav);
@@ -968,7 +979,7 @@
     showVisuals();
     const copyLink = document.createElement('button');
     copyLink.type = 'button'; copyLink.className = 'btn'; copyLink.id = 'aiCopyStudio'; copyLink.textContent = 'Continue to Copy Studio';
-    copyLink.disabled = !window.IXStudio;
+    copyLink.disabled = !window.IXStudio || !!A.picking;
     copyLink.onclick = () => { W.studio = true; goStep(2); };
     conceptBox.appendChild(copyLink);
     $('#aiRef').onchange = async (e) => {
@@ -1040,8 +1051,11 @@
       if (localVisual && calligOn(inv)) inv.calligraphy.active = false;
       mkClear(inv);
       inv.media.background = ref; inv.design.bgMode = 'full'; inv.design.aiArt = localVisual ? '' : url;
-      matchPaletteTo(src);
-      W.bgUrl = await H.store.resolveMedia(ref);
+      // (PR #40) wait for the colour match, and stop if the host moved on meanwhile
+      await matchPaletteTo(src, false);
+      const bgUrl = await H.store.resolveMedia(ref);
+      if (W.inv !== inv || W.ai !== A || W.step !== 1) { A.picking = ''; return; }
+      W.bgUrl = bgUrl;
       A.picking = '';
       changed(); step1(stepBody);
       IX.toast('Design applied. Your names and details sit on top of it – see the preview.', 'ok', 4000);
@@ -1050,7 +1064,8 @@
     }
   }
   // Light painting → light colour theme (dark text); dark painting → dark theme, so the text panels blend in.
-  async function matchPaletteTo(blob) {
+  async function matchPaletteTo(blob, redraw = true) {
+    const inv = W.inv;
     try {
       const u = URL.createObjectURL(blob); const img = await IX.loadImage(u); URL.revokeObjectURL(u);
       const c = document.createElement('canvas'); c.width = c.height = 24;
@@ -1059,10 +1074,11 @@
       for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
       const light = sum / (d.length / 4) / 255 > 0.55;
       const lum = (hex) => { const n = parseInt(String(hex).replace('#', '').slice(0, 6), 16); return isNaN(n) ? 0.5 : ((n >> 16) * 0.2126 + ((n >> 8) & 255) * 0.7152 + (n & 255) * 0.0722) / 255; };
+      if (W.inv !== inv) return; // the host opened another invitation meanwhile
       const pals = IXT.THEMES[W.inv.theme].palettes;
       if ((lum(pals[W.inv.paletteIndex].bg) > 0.55) === light) return;
       const i = pals.findIndex((p) => (lum(p.bg) > 0.55) === light);
-      if (i >= 0) { W.inv.paletteIndex = i; Object.assign(W.inv.design, { textColor: '', bgColor: '', accentColor: '' }); changed(); if (W.step === 1) step1(document.getElementById('stepBody')); }
+      if (i >= 0) { W.inv.paletteIndex = i; Object.assign(W.inv.design, { textColor: '', bgColor: '', accentColor: '' }); if (redraw) { changed(); if (W.step === 1) step1(document.getElementById('stepBody')); } }
     } catch (e) { /* keep the current colours */ }
   }
   function setTheme(id) {
@@ -1075,17 +1091,85 @@
   /* ---------- Step 2: fill your card (one page) ----------
    * Words, date & place are always open. Photos, the full message editor and the
    * look-and-feel options are folded panels, drawn the first time they are opened. */
+  /* Quick details: the four things a guest needs (names, date, time, place) in one short card,
+   * so a first-time host can go from design to share in about three minutes. The full form
+   * (wording, more events, address, contact, languages) stays one tap away under "All details". */
+  const quickEvIndex = (inv) => Math.max(0, inv.events.findIndex((e) => e.id === inv.mainEventId));
+  function quickCard() {
+    const inv = W.inv, L = W.lang, cat = IXT.CATEGORIES.find((c) => c.id === inv.category) || {};
+    const e = inv.events[quickEvIndex(inv)] || {};
+    const couple = cat.id === 'wedding' || cat.id === 'engagement';
+    const q = (id, label, type, val, ph = '', extra = '') => `<div class="field"><label for="qk-${id}">${label}</label><input class="input" id="qk-${id}" type="${type}" value="${esc(val || '')}" placeholder="${esc(ph)}" ${extra}></div>`;
+    return `<section class="card stack quick-card" aria-labelledby="qkH">
+        <div><h2 id="qkH" style="margin:0">Quick details</h2><p class="tiny muted" style="margin:.2rem 0 0">Just these four and your invitation is ready. The wording is already written for you.</p></div>
+        ${q('title', (couple ? 'Names of the couple' : 'Event title') + ' *', 'text', M.txt(inv, L, 'title'), couple ? 'Aarav & Diya' : (cat.id === 'birthday' ? 'e.g. Riya turns 5!' : 'e.g. Griha Pravesh'), `lang="${L}" autocomplete="off" enterkeyhint="next"`)}
+        <div class="qk-row">${q('date', 'Date *', 'date', e.date)}${q('start', 'Time', 'time', e.start)}</div>
+        <div class="qk-row">${q('venue', 'Venue', 'text', e.venue, 'e.g. Hotel Basant, Chandigarh', 'enterkeyhint="next"')}${q('city', 'City', 'text', e.city, 'e.g. Ludhiana', 'enterkeyhint="done"')}</div>
+        <p class="qk-status tiny" id="qkStatus" aria-live="polite"></p>
+        ${window.IXStudio ? '<p class="tiny muted" style="margin:0">Want different words? <button type="button" class="linkbtn" id="qkStudio">✦ Write my wording</button></p>' : ''}
+        <button type="button" class="btn primary qk-next" id="qkNext">Looks good: Preview &amp; Share →</button>
+      </section>`;
+  }
+  function quickStatus() {
+    const st = document.getElementById('qkStatus'); if (!st) return;
+    const inv = W.inv, e = inv.events[quickEvIndex(inv)] || {};
+    const missing = [!M.txt(inv, inv.defaultLang, 'title') && 'names', !e.date && 'date'].filter(Boolean);
+    st.textContent = missing.length ? 'Still needed: ' + missing.join(' and ') + '.' : '✓ Ready to share. Photos, music and more wording are optional.';
+    st.dataset.ok = missing.length ? '0' : '1';
+  }
+  function wireQuick(body) {
+    const inv = W.inv, i = quickEvIndex(inv);
+    const sync = (sel, v) => { const f = body.querySelector(sel); if (f && document.activeElement !== f) f.value = v; };
+    const t = body.querySelector('#qk-title');
+    t.oninput = () => {
+      const L = W.lang; inv.text[L] = inv.text[L] || {}; inv.text[L].title = t.value;
+      sync('#tf-title', t.value); changed(); quickStatus();
+      const n = document.getElementById('pvSample'); if (n && t.value.trim()) n.hidden = true;
+    };
+    ['date', 'start', 'venue', 'city'].forEach((k) => {
+      const f = body.querySelector('#qk-' + k);
+      f.oninput = f.onchange = () => {
+        if (!inv.events[i]) inv.events[i] = M.newEvent(); inv.events[i][k] = f.value.trim() === '' ? '' : f.value;
+        sync(`[data-ev="${i}.${k}"]`, f.value); changed(); quickStatus();
+      };
+    });
+    const qs = body.querySelector('#qkStudio');
+    if (qs) qs.onclick = () => { W.studio = true; W.allOpen = true; goStep(2); setTimeout(() => document.getElementById('fpAll')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); };
+    body.querySelector('#qkNext').onclick = () => {
+      const e = inv.events[i] || {};
+      if (!M.txt(inv, inv.defaultLang, 'title')) { t.focus(); return IX.toast('Add the names first.', 'bad'); }
+      if (!e.date) { body.querySelector('#qk-date').focus(); return IX.toast('Add the date first.', 'bad'); }
+      goStep(NSTEPS);
+    };
+    // typing in the full form keeps the quick card in step
+    body.querySelector('#fpAll').addEventListener('input', () => {
+      const e = inv.events[i] || {};
+      sync('#qk-title', M.txt(inv, W.lang, 'title') || ''); ['date', 'start', 'venue', 'city'].forEach((k) => sync('#qk-' + k, e[k] || ''));
+      quickStatus();
+    });
+    quickStatus();
+  }
   function stepFill(body) {
     const panel = (id, n, title, hint, open = false) => `<details class="fill-panel" id="${id}" ${open ? 'open' : ''}>
         <summary><span class="fp-n">${n}</span><span><b>${title}</b><small>${hint}</small></span></summary><div class="fp-body"></div></details>`;
     const g = window.IXWording ? IXWording.groupOf(W.inv.category) : '';
+    // existing invitations with more than the essentials open with the full form, as before
+    if (W.studio) W.allOpen = true;
+    // (and a host who opened "All details" once keeps it open on this device)
+    const pref = (() => { try { return localStorage.getItem('ivx-alldetails'); } catch (_) { return null; } })();
+    if (W.allOpen === undefined) W.allOpen = pref === '1' || !!W.studio || W.inv.events.length > 1 || W.inv.status === 'published';
     body.innerHTML = `
-      <div id="fpWords"></div>
+      ${quickCard()}
+      <details class="fill-panel fp-all" id="fpAll" ${W.allOpen ? 'open' : ''}>
+        <summary><span class="fp-n">☰</span><span><b>All details</b><small>Optional: wording, family names, more events (Mehendi, Reception…), address, Maps link, contact, languages</small></span></summary>
+        <div class="fp-body" id="fpWords"></div></details>
       ${panel('fpPhotos', '＋', 'Photos, logo &amp; music', g === 'corp' ? 'Optional: speaker or company photos, logo, background music' : 'Optional: couple or family photos, gallery, logo, music, voice message')}
       ${panel('fpMessage', '✎', 'Main invitation message', 'Already written in your chosen style – open to read or change it')}`;
     step3(body.querySelector('#fpWords'));
+    wireQuick(body);
+    body.querySelector('#fpAll').addEventListener('toggle', (e) => { W.allOpen = e.target.open; try { localStorage.setItem('ivx-alldetails', e.target.open ? '1' : '0'); } catch (_) { /* storage blocked */ } });
     const renderers = { fpPhotos: step2, fpMessage: step4 };
-    body.querySelectorAll('.fill-panel').forEach((d) => {
+    body.querySelectorAll('.fill-panel:not(.fp-all)').forEach((d) => {
       d.addEventListener('toggle', () => { if (d.open && !d.dataset.drawn) { d.dataset.drawn = '1'; renderers[d.id](d.querySelector('.fp-body')); } });
     });
   }
@@ -1527,6 +1611,7 @@
           <label class="field"><span class="lbl">Accent / gold</span><input type="color" data-color="accentColor" value="${p.accent}"></label>
           <button class="btn sm" id="resetCol" style="align-self:end">Reset to theme colours</button>
         </div>
+        <p class="tiny" id="colNote" role="status" aria-live="polite"></p>
       </div>
       <div class="card stack"><h2>Style</h2>
         <div class="field"><span class="lbl">Border style</span>${seg('border', [['none', 'None'], ['thin', 'Thin'], ['double', 'Double'], ['ornate', 'Ornate']])}</div>
@@ -1554,7 +1639,19 @@
     const fs = body.querySelector('#fs');
     fs.addEventListener('input', () => (body.querySelector('#fsv').textContent = Math.round(fs.value * 100) + '%'));
     body.querySelectorAll('[data-seg]').forEach((r) => (r.onchange = () => { d[r.dataset.seg] = r.value; changed(); }));
-    body.querySelectorAll('[data-color]').forEach((c) => (c.oninput = () => { d[c.dataset.color] = c.value; changed(); }));
+    // Readability: the text colour follows a new background automatically (see model.palette) unless
+    // the host picked one; a host's own text or accent colour that is hard to read gets a gentle note.
+    const colNote = () => {
+      const q = M.palette(inv), el = body.querySelector('#colNote'); if (!el) return;
+      const tIn = body.querySelector('[data-color=textColor]'); if (tIn && !d.textColor && /^#[0-9a-f]{6}$/i.test(q.text)) tIn.value = q.text;
+      const warn = [];
+      if (M.contrast && M.contrast(q.text, q.bg) < 4.5) warn.push('the text colour is hard to read on this background');
+      if (M.contrast && M.contrast(q.accent, q.bg) < 3) warn.push('the accent colour (used for the names) is hard to read on this background');
+      el.className = 'tiny ' + (warn.length ? 'warn' : 'muted');
+      el.textContent = warn.length ? '⚠ ' + warn.join(', and ').replace(/^./, (x) => x.toUpperCase()) + '. Try a darker or lighter colour, or Reset to theme colours.' : (d.bgColor && !d.textColor ? 'Text colour is chosen automatically so it stays easy to read on your background.' : '');
+    };
+    colNote();
+    body.querySelectorAll('[data-color]').forEach((c) => (c.oninput = () => { d[c.dataset.color] = c.value; changed(); colNote(); }));
     body.querySelector('#resetCol').onclick = () => { Object.assign(d, { textColor: '', bgColor: '', accentColor: '' }); changed(); step5(body); };
     const renderSecs = () => {
       const ul = body.querySelector('#secList');
@@ -1587,26 +1684,53 @@
           : `<p class="small muted" style="margin:0">Want names in artistic handwriting with flourishes and paper texture? Choose a calligraphy style in step 1.</p><button type="button" class="btn" id="toCallig">✒ See calligraphy styles</button>`}
       </div>
       <div id="styleLook"></div>`;
-    body.querySelectorAll('[data-spal]').forEach((b) => (b.onclick = () => { inv.paletteIndex = +b.dataset.spal; Object.assign(inv.design, { textColor: '', bgColor: '', accentColor: '' }); changed(); goStep(3, true); }));
+    body.querySelectorAll('[data-spal]').forEach((b) => (b.onclick = () => { inv.paletteIndex = +b.dataset.spal; Object.assign(inv.design, { textColor: '', bgColor: '', accentColor: '' }); changed(); goStep(2, true); }));
     const tc = body.querySelector('#toCallig'); if (tc) tc.onclick = () => { W.way = 'callig'; goStep(1); setTimeout(() => document.getElementById('designCard')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80); };
     step5(body.querySelector('#styleLook'));
   }
-  /* ---------- Step 4: preview ----------
+  /* ---------- Step 2: Personalise ----------
+   * The words, photos and message first; the optional look (colours, fonts, decorations,
+   * sections) folded underneath, so most hosts never need to open it. */
+  function stepPersonalise(body) {
+    body.innerHTML = `<div id="p2Fill"></div>
+      <details class="fill-panel look-panel" id="fpLook" ${W.lookOpen ? 'open' : ''}>
+        <summary><span class="fp-n">✦</span><span><b>Look &amp; sections</b><small>Optional: colour theme, fonts, decorations, animation and which pages appear</small></span></summary>
+        <div class="fp-body" id="p2Style"></div></details>`;
+    stepFill(body.querySelector('#p2Fill'));
+    stepStyle(body.querySelector('#p2Style'));
+    const d = body.querySelector('#fpLook');
+    d.addEventListener('toggle', () => { W.lookOpen = d.open; });
+  }
+  /* ---------- Step 3: Preview & Share ---------- */
+  // A first-time host should not have to invent a link name: suggest a free one from the names
+  // (or the occasion and date for Hindi/Punjabi-only titles). They can still change it.
+  async function autoSlug(inv) {
+    if (inv.slug) return inv.slug;
+    const e = inv.events.find((x) => x.date) || {};
+    const base = (IX.slugify(M.txt(inv, 'en', 'title') || M.txt(inv, inv.defaultLang, 'title')) || [inv.category, (e.date || '').slice(0, 10)].filter(Boolean).join('-') || 'invite').slice(0, 40).replace(/-+$/, '');
+    const tries = [base, base + '-' + ((e.date || '').slice(0, 4) || 'invite'), ...[2, 3, 4, 5].map((n) => base + '-' + n), base + '-' + Math.random().toString(36).slice(2, 6)];
+    for (const t of tries) {
+      if (!IX.validSlug(t)) continue;
+      try { if (await H.store.slugAvailable(t, inv.id)) { inv.slug = t; changed(true, false); return t; } } catch (_) { return ''; }
+    }
+    return '';
+  }
+  function stepPreviewShare(body) {
+    if (!W.inv.slug && M.txt(W.inv, W.inv.defaultLang, 'title')) { body.innerHTML = '<div class="card"><p class="muted" style="margin:0">Getting your link ready…</p></div>'; autoSlug(W.inv).then(() => { if (W.step === NSTEPS) stepPreviewShare(body); }); return; }
+    body.innerHTML = '<div id="p3Preview" class="stack"></div><div id="p3Share" class="stack"></div>';
+    stepPreview(body.querySelector('#p3Preview'));
+    step6(body.querySelector('#p3Share'));
+  }
+  /* ---------- preview ----------
    * The whole card as guests will see it, page by page, plus a short "ready to share?" check. */
   function stepPreview(body) {
-    const inv = W.inv, issues = readiness(inv).filter(([, t]) => !/link name/.test(t));
     const pages = PV_PAGES.map(([id, l]) => `<button type="button" class="pvs-page" data-pvs="${id}"><b>${l}</b><small>${{ cover: 'The first screen with names and date', invite: 'Welcome, family and your message', events: 'Each event, time and place, with directions', rsvp: 'How guests reply' }[id]}</small></button>`).join('');
     body.innerHTML = `<div class="card stack"><h2>See every page</h2>
         <p class="small muted" style="margin:0">Tap a page to see it in the preview${matchMedia('(max-width: 1020px)').matches ? '' : ' on the right'}. Switch between phone and computer at the top of the preview.</p>
         <div class="pvs-pages">${pages}</div>
         <div class="row" style="gap:.5rem;flex-wrap:wrap"><button type="button" class="btn" id="pvsGuest">▶ Open as a guest sees it</button><button type="button" class="btn ghost" id="pvsDesk">🖥 Computer view</button><button type="button" class="btn ghost" id="pvsMob">📱 Phone view</button></div>
       </div>
-      <div class="card stack"><h2>Ready to share?</h2>
-        ${issues.length ? `<ul class="ready-list">${issues.map(([k, t]) => `<li class="${k}">${k === 'bad' ? '⚠' : 'ℹ'} ${esc(t)}</li>`).join('')}</ul>
-          <div class="row" style="gap:.5rem"><button type="button" class="btn" data-back="2">← Back to Personalise</button></div>`
-          : '<p class="ready-ok">✓ Names, date, place and message are all in. You can share it next.</p>'}
-        <p class="tiny muted" style="margin:0">Guests can reply on the card. Their answers arrive in your RSVP dashboard after you publish.</p>
-      </div>`;
+`;
     const small = () => matchMedia('(max-width: 1020px)').matches;
     body.querySelectorAll('[data-pvs]').forEach((b) => (b.onclick = () => { pvGoto(b.dataset.pvs); if (small()) document.getElementById('fabPv').click(); }));
     body.querySelector('#pvsGuest').onclick = () => { W.pvOpener = true; pvMarkPage('cover'); pushPreview(); document.getElementById(small() ? 'fabPv' : 'pvFull').click(); };
@@ -1686,7 +1810,8 @@
       if (!(await H.store.slugAvailable(v, inv.id))) { msg.innerHTML = '<span class="err">This link name is already taken. Try another.</span>'; slugIn.setAttribute('aria-invalid', 'true'); return; }
       slugIn.removeAttribute('aria-invalid');
       msg.innerHTML = '✔ Available: <b>' + esc(IX.inviteUrl(v)) + '</b>';
-      if (inv.slug !== v) { inv.slug = v; changed(); }
+      // the link name is not shown on the card, so the preview is not redrawn (that would jump it back while the host browses pages)
+      if (inv.slug !== v) { inv.slug = v; changed(true, false); }
       body.querySelectorAll('.notice.bad').forEach((n) => { if (/link name/.test(n.textContent)) n.remove(); });
     }, 350);
     slugIn.addEventListener('input', () => { slugIn.value = slugIn.value.toLowerCase().replace(/\s+/g, '-'); checkSlug(); });
@@ -1754,6 +1879,7 @@
 
   async function publish() {
     const inv = W.inv;
+    if (!inv.slug) await autoSlug(inv);
     const hard = readiness(inv).filter(([k]) => k === 'bad');
     if (hard.length) { goStep(NSTEPS); return IX.toast(hard[0][1], 'bad', 5000); }
     try {

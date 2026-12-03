@@ -188,7 +188,11 @@ r = await call('tok-S', { action: 'order', campaign_id: c7.id });
 ok('live mode without PAYMENTS_LIVE_ALLOWED: refused', r.status === 503 && r.body.code === 'live_not_allowed');
 r = await call('tok-S', { action: 'order', campaign_id: c7.id }, { ...ENV, PAYMENTS_LIVE_ALLOWED: 'true' });
 ok('live mode with test keys: refused', r.status === 503 && r.body.code === 'mode_mismatch');
+r = await call('tok-S', { action: 'order', campaign_id: c7.id }, { ...ENV, RAZORPAY_KEY_ID: 'rzp_live_fake', PAYMENTS_LIVE_ALLOWED: 'true', INVITEX_ENV: 'staging' });
+ok('staging project: live keys refused even with PAYMENTS_LIVE_ALLOWED (Issue #57)', r.status === 503 && r.body.code === 'staging_test_only');
 psql(`update pricing_settings set mode = 'test' where id = (select max(id) from pricing_settings)`);
+r = await call('tok-S', { action: 'order', campaign_id: c7.id }, { ...ENV, RAZORPAY_KEY_ID: 'rzp_live_fake', INVITEX_ENV: 'staging' });
+ok('staging project: live keys refused in test mode too', r.status === 503 && r.body.code === 'staging_test_only');
 ok('no order reached Razorpay while refused', ![...RZ.orders.values()].some((o) => o.receipt === c7.id));
 
 // admin reports see it, marked as test

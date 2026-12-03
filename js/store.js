@@ -98,6 +98,16 @@
     const t = inv.text || {};
     return (t[lang] && t[lang][key]) || (t[inv.defaultLang] && t[inv.defaultLang][key]) || (t.en && t.en[key]) || '';
   };
+  /* Colour contrast (WCAG): 4.5 is the minimum for normal text, 3 for large text such as names. */
+  const rgbOf = (c) => {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c || '').trim()); if (!m) return null;
+    const h = m[1].length === 3 ? m[1].split('').map((x) => x + x).join('') : m[1];
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  };
+  const lum = (rgb) => { const v = rgb.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  model.contrast = (a, b) => { const x = rgbOf(a), y = rgbOf(b); if (!x || !y) return 21; const p = lum(x), q = lum(y); return (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05); };
+  const toHex = (rgb) => '#' + rgb.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, t) => { const x = rgbOf(a), y = rgbOf(b); return x && y ? toHex(x.map((v, i) => v + (y[i] - v) * t)) : a; };
   model.palette = (inv) => {
     const th = IXT.THEMES[inv.theme] || IXT.THEMES['minimal-ivory'];
     const p = { ...(th.palettes[inv.paletteIndex] || th.palettes[0]) };
@@ -105,6 +115,21 @@
     if (d.textColor) p.text = d.textColor;
     if (d.bgColor) { p.bg = d.bgColor; p.bg2 = d.bgColor; }
     if (d.accentColor) p.accent = d.accentColor;
+    // A host who changes only the background (say ivory on a dark design) must still get readable
+    // words: keep the design's text colour if it reads well, else use a near-black or near-white
+    // tinted with the design's own colour. Never overrides a text colour the host chose.
+    if (d.bgColor && rgbOf(p.bg)) {
+      const dark = lum(rgbOf(p.bg)) > 0.18;
+      if (!d.textColor && model.contrast(p.text, p.bg) < 4.5) p.text = mix(dark ? '#16110d' : '#fbf6ee', p.text, 0.12);
+      if (model.contrast(p.text, p.bg) < 4.5 && !d.textColor) p.text = dark ? '#16110d' : '#fbf6ee';
+      // the softer colour (dates, captions, labels): halfway towards the text colour until readable
+      if (model.contrast(p.muted, p.bg) < 4.5) {
+        let t = 0.35; p.muted = mix(p.text, p.bg, t);
+        while (model.contrast(p.muted, p.bg) < 4.5 && t > 0) { t -= 0.05; p.muted = mix(p.text, p.bg, Math.max(0, t)); }
+      }
+      // a translucent panel tint that belongs to the new background, not the old one
+      if (model.contrast(th.palettes[inv.paletteIndex]?.bg || p.bg, p.bg) > 3) p.surface = dark ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.07)';
+    }
     return p;
   };
   // Public snapshot – strips host-only fields.
@@ -198,6 +223,8 @@
   function writePrefs(p) { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p || {})); } catch (e) { /* storage blocked */ } }
   model.prefs = readPrefs; // quick, synchronous read of the last saved preferences
 
+  // a stored media record as a Blob (kept as a Blob, or as bytes where the browser refused Blobs)
+  const mediaBlob = (rec) => rec.blob || new Blob([rec.bytes || new ArrayBuffer(0)], { type: rec.type || "application/octet-stream" });
   class LocalStore {
     constructor() { this.mode = 'local'; this.dbp = openDB(); this.urlCache = new Map(); }
     // Host preferences (Settings page). Kept in this browser, like the rest of Demo/Local data.
@@ -268,7 +295,11 @@
     /* media */
     async putMedia(blob, meta = {}) {
       const id = IX.uid('m_');
-      await this.put('media', { id, blob, type: blob.type, size: blob.size, name: meta.name || '', createdAt: Date.now() });
+      const rec = { id, blob, type: blob.type, size: blob.size, name: meta.name || '', createdAt: Date.now() };
+      // Safari (private windows, and some WebKit builds) refuses to keep a Blob in IndexedDB
+      // ("Error preparing Blob/File data"). Then keep the bytes instead, which every browser stores.
+      try { await this.put('media', rec); }
+      catch (e) { await this.put('media', { ...rec, blob: undefined, bytes: await blob.arrayBuffer() }); }
       return 'idb:' + id;
     }
     async resolveMedia(ref) {
@@ -277,7 +308,7 @@
       if (this.urlCache.has(ref)) return this.urlCache.get(ref);
       const rec = await this.get('media', ref.slice(4));
       if (!rec) return '';
-      const url = URL.createObjectURL(rec.blob);
+      const url = URL.createObjectURL(mediaBlob(rec));
       this.urlCache.set(ref, url);
       return url;
     }
@@ -385,12 +416,12 @@
     async exportAll() {
       const media = await this.all('media');
       const mediaOut = [];
-      for (const m of media) mediaOut.push({ ...m, blob: undefined, dataUrl: await blobToDataURL(m.blob) });
+      for (const m of media) mediaOut.push({ ...m, blob: undefined, dataUrl: await blobToDataURL(mediaBlob(m)) });
       return { app: 'InviteX', version: 1, exportedAt: new Date().toISOString(), invitations: await this.all('invitations'), guests: await this.all('guests'), rsvps: await this.all('rsvps'), media: mediaOut };
     }
     async importAll(data) {
       if (!data || data.app !== 'InviteX') throw new Error('This is not an InviteX backup file.');
-      for (const m of data.media || []) { const blob = await (await fetch(m.dataUrl)).blob(); await this.put('media', { ...m, dataUrl: undefined, blob }); }
+      for (const m of data.media || []) { const blob = await (await fetch(m.dataUrl)).blob(); try { await this.put('media', { ...m, dataUrl: undefined, blob }); } catch (e) { await this.put('media', { ...m, dataUrl: undefined, bytes: await blob.arrayBuffer() }); } }
       for (const x of data.invitations || []) await this.put('invitations', x);
       for (const x of data.guests || []) await this.put('guests', x);
       for (const x of data.rsvps || []) await this.put('rsvps', x);
@@ -430,6 +461,9 @@
     async signUp(email, password) { return this._check(await this.sb.auth.signUp({ email, password, options: { emailRedirectTo: location.href.split('#')[0] } })); }
     async magicLink(email) { return this._check(await this.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split('#')[0] } })); }
     async signOut() { await this.sb.auth.signOut(); }
+    // Forgotten password: Supabase emails a link back to this page; opening it signs the host in for recovery (PASSWORD_RECOVERY).
+    async resetPassword(email) { return this._check(await this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.href.split('#')[0] })); }
+    async setAccountPassword(password) { return this._check(await this.sb.auth.updateUser({ password })); }
 
     /* roles + admin (supabase/admin.sql). Every admin_* function checks, inside the
      * database, that the caller is an active admin; the browser cannot skip that. */
@@ -545,8 +579,14 @@
       if (!rows.length) return { ok: false, error: 'No RSVP with reference ' + ref + ' for this invitation.' };
       const r = this._r(rows[0]);
       if (!undo && r.checkedInAt) return { ok: true, already: true, rsvp: r };
-      const upd = this._check(await this.sb.from('rsvps').update({ checked_in_at: undo ? null : new Date().toISOString() }).eq('id', r.id).select('*').single());
+      const upd = this._check(await this.sb.from('rsvps').update({ checked_in_at: undo ? null : new Date().toISOString() }).eq('id', r.id).eq('invitation_id', invId).select('*').single());
       return { ok: true, rsvp: this._r(upd) };
+    }
+    // Is the host still signed in? (getSession refreshes an expired token when it can.) No token leaves this function.
+    async sessionOk() {
+      const { data } = await this.sb.auth.getSession();
+      const s = data && data.session;
+      return !!(s && s.access_token && (!s.expires_at || s.expires_at * 1000 > Date.now()));
     }
     async getPublic(slug, { password, guestToken } = {}) {
       return this._check(await this.sb.rpc('get_public_invitation', { p_slug: slug, p_password: password || null, p_guest_token: guestToken || null }));
@@ -661,6 +701,8 @@
   const loadScript = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Failed to load ' + src)); document.head.appendChild(s); });
   IX.model = model;
   IX.isProduction = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+  // A password-reset email link lands with "type=recovery" in the address; note it before Supabase tidies the address away.
+  IX.recoveryLink = /(^|[#&?])type=recovery(&|$)/.test(location.hash.replace(/^#/, '&') + '&' + location.search.replace(/^\?/, ''));
   window.IXStore = (async () => {
     if (!IX.isProduction) return new LocalStore();
     if (/service_role/.test(atobSafe(CFG.SUPABASE_ANON_KEY.split('.')[1] || ''))) {

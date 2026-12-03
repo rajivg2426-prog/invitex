@@ -89,7 +89,18 @@
     await render(false);
     if (toRsvp) {
       const box = document.getElementById('sec-rsvp');
-      if (box) { box.scrollIntoView({ block: 'start' }); box.querySelector('.ix-yes, #thanks')?.focus({ preventScroll: true }); }
+      if (box) {
+        box.scrollIntoView({ block: 'start', behavior: 'instant' }); box.querySelector('.ix-yes, #thanks')?.focus({ preventScroll: true });
+        // Fonts and pictures above the form can still change size after this (Safari often lays the page
+        // out again once web fonts arrive), which would leave the guest looking at the wrong place.
+        // Keep the reply form in view until the page settles, unless the guest starts scrolling themselves.
+        let moved = false; const stop = () => { moved = true; };
+        ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => addEventListener(e, stop, { once: true, passive: true }));
+        const again = () => { if (!moved && box.isConnected && Math.abs(box.getBoundingClientRect().top) > 4) box.scrollIntoView({ block: 'start', behavior: 'instant' }); };
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+        addEventListener('load', again, { once: true });
+        [150, 400, 900, 1600].forEach((t) => setTimeout(again, t));
+      }
     }
   }
 
@@ -126,7 +137,7 @@
     set('--scale', d.fontScale || 1);
     set('--gap', { compact: '2.2rem', comfortable: '3.4rem', airy: '4.8rem' }[d.spacing] || '3.4rem');
     const b = document.body;
-    b.className = ['ix-guest', 'layout-' + (inv.layout || 'portrait'), 'border-' + (d.border || 'thin'), 'anim-' + (d.animation || 'gentle'), 'shape-' + (d.photoShape || 'rounded'), 'motif-' + IXT.THEMES[inv.theme]?.motif, isPreview ? 'is-preview' : '', isPrint ? 'is-print' : '', 'lang-' + S.lang].join(' ');
+    b.className = ['ix-guest', 'layout-' + (inv.layout || 'portrait'), 'border-' + (d.border || 'thin'), 'anim-' + (d.animation || 'gentle'), 'shape-' + (d.photoShape || 'rounded'), 'motif-' + IXT.THEMES[inv.theme]?.motif, isPreview ? 'is-preview' : '', isPrint ? 'is-print' : '', 'lang-' + S.lang].concat(window.IXMotion ? IXMotion.bodyClasses(inv.theme) : []).join(' ');
     document.querySelector('meta[name=theme-color]').setAttribute('content', p.bg);
     document.documentElement.lang = S.lang;
   }
@@ -197,6 +208,11 @@
       ${S.opened || !inv.design.sections.opening || isPrint ? '' : openerOverlay(inv)}
       <div class="ix-lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer"></div>`;
     wire(ctx);
+    // Premium designs: a light ambient layer (petals, sparkles, snow…) behind the card.
+    if (window.IXMotion) {
+      const key = [inv.theme, inv.paletteIndex, inv.design.animation, isPrint].join('|');
+      if (S.ambKey !== key) { S.ambKey = key; if (S.ambStop) S.ambStop(); S.ambStop = IXMotion.ambient(document.body, inv.theme, pal, { off: isPrint || inv.design.animation === 'none' }); }
+    }
     if (keepScroll) window.scrollTo(0, scrollY);
     if (isPrint) setTimeout(() => window.print(), 900);
   }
@@ -246,6 +262,10 @@
   function openerOverlay(inv) {
     const th = IXT.THEMES[inv.theme] || {};
     const greet = S.guest ? `<p class="ix-op-greet">${esc(t('dear'))} ${esc(S.guest.name)},</p>` : '';
+    // Premium animated designs: the Motion Engine draws the design's own opening scene.
+    if (window.IXMotion && IXMotion.isPremium(inv.theme)) {
+      return IXMotion.openerHTML(inv.theme, { palette: M.palette(inv), title: M.txt(inv, S.lang, 'title') || 'Invitation', kicker: M.txt(inv, S.lang, 'familyName'), greet, openLabel: t('openInvite'), hint: t('tapToOpen'), ambient: inv.design.animation !== 'none' });
+    }
     return `<div class="ix-opener op-${th.opener || 'fade'}" id="opener">
       <div class="ix-op-left" aria-hidden="true"></div><div class="ix-op-right" aria-hidden="true"></div>
       <div class="ix-op-center">
@@ -556,7 +576,7 @@
       ${r.status !== 'no' ? `<p>${esc(t('total'))}: <b>${r.adults + r.children}</b>${r.children ? ` <span class="ix-small">(${esc(t('adults'))} ${r.adults} · ${esc(t('children'))} ${r.children})</span>` : ''}</p>` : ''}
       ${r.status === 'yes' ? thanksLinks() : ''}
       <p class="ix-ref">${esc(t('ref'))}<br><b data-ref>${esc(r.ref)}</b></p>
-      ${r.status === 'yes' ? `<div class="ix-qr">${IX.qrSVG('IVX:' + slug + ':' + r.ref, { size: 168, dark: '#111', light: '#fff' })}<p class="ix-small">${esc(t('showQR'))}</p></div>` : ''}
+      ${r.status === 'yes' ? `<div class="ix-qr">${IX.qrSVG('IVX:' + slug + ':' + r.ref, { size: 200, dark: '#000', light: '#fff', margin: 4 })}<p class="ix-small">${esc(t('showQR'))}</p></div>` : ''}
       <div class="ix-actions center">${host}<button type="button" class="ix-btn ix-btn-ghost" id="changeBtn">${esc(t('editResponse'))}</button></div>
       ${r.editToken ? `<details class="ix-editlink"><summary class="ix-small">${esc(t('editLinkShort'))}</summary><p class="ix-small">${esc(t('editLink'))}</p><div class="ix-copyrow"><input class="ix-input" readonly value="${esc(editUrl)}" aria-label="Private edit link"><button type="button" class="ix-btn ix-btn-ghost" data-copy="${esc(editUrl)}">${esc(t('copy'))}</button></div></details>` : ''}
     </div>`;
@@ -628,7 +648,7 @@
       f.querySelectorAll('[data-status]').forEach((b) => (b.disabled = true));
       btn.textContent = t('sending');
       let res;
-      try { res = await S.store.submitRsvp(slug, p, { password: S.password, guestToken: S.guestToken, editToken: S.editToken }); } catch (ex2) { res = { status: 'error', message: ex2.message }; }
+      try { res = await S.store.submitRsvp(slug, p, { password: S.password, guestToken: S.guestToken, editToken: S.editToken }); } catch (ex2) { res = { status: 'error', message: /fetch|network|load failed|offline|timed? ?out/i.test(String(ex2 && ex2.message)) || !navigator.onLine ? t('offline') : ex2.message }; }
       busy = false;
       if (res.status !== 'ok') {
         f.querySelectorAll('[data-status]').forEach((b) => (b.disabled = false)); btn.textContent = label;
@@ -765,7 +785,17 @@
         document.querySelector('.ix-page').classList.add('opened');
         if (S.music && inv.design.musicAutoplay && !isPreview) S.music.play().catch(() => {});
         if (isPreview) parent.postMessage({ type: 'ix-preview-opened' }, location.origin);
-        setTimeout(() => op.remove(), 1300);
+        // Skip: once the opening plays, a tap anywhere on it (or the Skip button, or Esc) shows the card at once.
+        let done = false;
+        const finish = () => { if (done) return; done = true; document.removeEventListener('keydown', onKey); op.remove(); };
+        const onKey = (e) => { if (e.key === 'Escape') finish(); };
+        ob.onclick = null;
+        const sk = document.createElement('button');
+        sk.type = 'button'; sk.className = 'ix-op-skip'; sk.textContent = t('skip') + ' ›';
+        op.appendChild(sk);
+        setTimeout(() => { op.addEventListener('click', finish); document.addEventListener('keydown', onKey); }, 50);
+        if (op.classList.contains('op-premium') && window.IXMotion) IXMotion.play(op, { reduced: inv.design.animation === 'none' }).then(finish);
+        else setTimeout(finish, 1300);
       };
     } else document.body.classList.remove('locked');
     // ICS

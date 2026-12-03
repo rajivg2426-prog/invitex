@@ -145,6 +145,9 @@
     },
   };
 
+  // The 12 premium animated designs are registered by js/motion/engine.js + js/motion/designs.js
+  // through IXT.registerDesign / IXT.registerMotif, so marketplace designers can use the same path later.
+
   const FONT_CHOICES = {
     script: ['Great Vibes', 'Parisienne', 'Allura', 'Pacifico', 'Satisfy', 'Kaushan Script', 'Yatra One', 'Dancing Script', 'Kalam'],
     head: ['Cormorant Garamond', 'Playfair Display', 'Montserrat', 'Poppins', 'Merriweather', 'Baloo 2', 'Bebas Neue', 'Space Grotesk', 'Tiro Devanagari Hindi', 'Lora'],
@@ -382,5 +385,7 @@
     { id: 'thankyou', name: 'Thank-you closing' },
   ];
 
-  window.IXT = { CATEGORIES, THEMES, FONT_CHOICES, FONT_URL, STYLES, SECTIONS, fontStack, motif: (id, p) => (M[id] || M.minimal)(p), generateMessage, sampleArt };
+  window.IXT = { CATEGORIES, THEMES, FONT_CHOICES, FONT_URL, STYLES, SECTIONS, fontStack, motif: (id, p) => (M[id] || M.minimal)(p), generateMessage, sampleArt,
+    registerMotif: (id, fn) => { if (typeof fn === 'function' && /^[a-z0-9-]{2,60}$/.test(id) && !M[id]) M[id] = fn; },
+    registerDesign: (id, rec) => { if (/^[a-z0-9-]{2,60}$/.test(id)) THEMES[id] = rec; } };
 })();

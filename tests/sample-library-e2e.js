@@ -8,6 +8,7 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => { try { localStorage.setItem('ivx-alldetails', '1'); } catch (e) {} });   // this test drives the full form ("All details" open), not the Quick details card
   await ctx.route(/js\/config\.js/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.INVITEX_CONFIG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAULT_TIMEZONE:'Asia/Kolkata'};" }));
   const watch = (p, tag) => { p.on('pageerror', (e) => errs.push(tag + ' PAGEERR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/maps|fonts|ERR_|403/.test(m.text())) errs.push(tag + ' ' + m.text()); }); };
 
@@ -59,9 +60,7 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
   await host.screenshot({ path: OUT + '/4-editor-after.png' });
 
   // publish
-  await host.click('#nextBtn'); await host.waitForSelector('#secList'); // style
-  await host.click('#nextBtn'); await host.waitForSelector('.pvs-pages'); // preview
-  await host.click('#nextBtn'); await host.waitForSelector('#slug'); // share
+  await host.click('#nextBtn'); await host.waitForSelector('.pvs-pages'); await host.waitForSelector('#slug'); // step 3: Preview & Share
   await host.fill('#slug', 'sample-library-test');
   await host.waitForSelector('text=Available', { timeout: 5000 });
   await host.waitForTimeout(900);

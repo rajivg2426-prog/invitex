@@ -1,0 +1,23 @@
+{
+  "id": "d-ananya-jaipur-jharokha",
+  "name": "Jaipur Jharokha",
+  "version": "1.0.0",
+  "author": { "type": "designer", "id": "designer-uuid-from-marketplace", "name": "Ananya Studio, Jaipur" },
+  "style": "Royal heritage",
+  "styles": ["royal", "traditional"],
+  "occasions": ["wedding", "reception"],
+  "tags": "jaipur jharokha pink city royal arch",
+  "description": "A pink-city jharokha with palace doors that open in golden light.",
+  "fonts": { "script": "Great Vibes", "head": "Cormorant Garamond", "body": "Lora" },
+  "palettes": [
+    { "name": "Pink City", "bg": "#fbeee8", "bg2": "#f2d3c6", "text": "#4a1a22", "muted": "#7d5652", "accent": "#b0405a", "accent2": "#d98c6c", "gold": "#b8893a", "onAccent": "#ffffff" }
+  ],
+  "art": {
+    "hero": "<svg viewBox=\"0 0 300 200\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M40 200 V90 Q150 -10 260 90 V200Z\" fill=\"{{accent2}}\"/><path d=\"M70 200 V100 Q150 20 230 100 V200Z\" fill=\"{{bg}}\"/><circle cx=\"150\" cy=\"70\" r=\"10\" fill=\"{{gold}}\"/></svg>",
+    "corner": "<svg viewBox=\"0 0 220 220\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M10 10 H120 M10 10 V120\" stroke=\"{{gold}}\" stroke-width=\"2\"/><circle cx=\"30\" cy=\"30\" r=\"8\" fill=\"{{accent}}\"/></svg>"
+  },
+  "opener": { "scene": "palace-doors", "duration": 2600 },
+  "ambient": { "kind": "sparkles", "density": 12, "colors": ["gold", "accent"] },
+  "reveal": "rise",
+  "heroPlace": "bottom"
+}

@@ -37,7 +37,7 @@
     if (D.tab === 'responses' && ['yes', 'no', 'maybe'].includes(sub)) D.filter = sub;
     if (D.tab === 'guests' && ['new', 'pending', 'opened', 'responded'].includes(sub)) D.gf = sub;
     await reload();
-    const refresh = async () => { if (D && D.inv.id === inv.id) { await reload(); renderTab(); } };
+    const refresh = async () => { if (D && D.inv.id === inv.id) { try { await reload(); } catch (e) { return; } renderTab(); } }; // offline: keep what is on screen
     window.addEventListener('focus', refresh);
     const iv = IX.isProduction ? setInterval(refresh, 30000) : null;
     H.cleanup.push(() => { window.removeEventListener('focus', refresh); iv && clearInterval(iv); });
@@ -70,6 +70,7 @@
   function renderTab() {
     const body = document.getElementById('tabBody');
     if (!body) return;
+    if (D.tab !== 'checkin') stopScanner();
     ({ overview, responses, guests, share, checkin })[D.tab](body);
   }
 
@@ -728,49 +729,243 @@
   }
 
   /* ---------- Check-in ---------- */
+  // Camera, photo and typed reference all go through IX.checkin.run (js/checkin.js), the same
+  // validated path. The scanner lives outside the parts that refresh, so auto refresh, the
+  // window-focus refresh (fires after the camera prompt on phones) and each check-in only update the
+  // numbers and the list; they never tear down the running camera.
+  let SC = null; // running camera scanner
+  const stopScanner = () => { if (SC) { try { SC.stop(); } catch (e) { /* */ } SC = null; } };
+  const hhmm = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const STAGING = () => ((window.INVITEX_CONFIG || {}).ENV || 'staging') !== 'production';
+  // what the host sees for each outcome (the wording asked for in the check-in brief)
+  const CI_MSG = {
+    ready: 'Camera ready — position the QR code inside the frame.',
+    detected: 'QR code detected — verifying guest…',
+    checked_in: 'Welcome! Guest checked in successfully.',
+    already: 'Guest already checked in.',
+    undone: 'Check-in undone.',
+    not_attending: 'Guest checked in (they had not replied “Attending”).',
+    invalid: 'Invalid QR code — this is not an InviteX guest pass.',
+    invite_link: 'This is the invitation link QR, not a guest pass. Ask the guest to open their RSVP confirmation and show the QR there.',
+    malformed: 'Invalid confirmation reference — it should look like IVX-7K2M9Q.',
+    other_event: 'QR code belongs to another event.',
+    not_found: 'No confirmed guest with this reference for this event.',
+    network: 'Network error — please retry.',
+    auth: 'Your sign-in has expired — sign in again, then retry.',
+    error: 'Check-in failed — enter the confirmation reference manually.',
+  };
+  const CI_KIND = { checked_in: 'ok', already: 'warn', undone: 'info', not_attending: 'warn', network: 'bad', auth: 'bad', error: 'bad' };
+
   function checkin(body) {
+    const view = 'checkin:' + D.inv.id;
+    if (body.dataset.view !== view || !body.querySelector('#ciList')) {
+      stopScanner();
+      body.dataset.view = view;
+      body.innerHTML = `
+      <div class="kpis" id="ciKpis"></div>
+      <div class="grid2"><div class="card stack" id="ciCard"><h2>Verify a guest</h2>
+        <p class="small muted">Scan the QR code on the guest's confirmation screen, scan it from a photo or screenshot, or type their reference (e.g. IVX-7K2M9Q).</p>
+        <div class="row scan-actions">
+          <button type="button" class="btn primary" id="scan">📷 Start scanning</button>
+          <label class="btn" id="scanFileBtn" for="scanFile" tabindex="0" role="button">🖼 Scan from photo</label>
+          <input type="file" id="scanFile" accept="image/*" hidden>
+        </div>
+        <div class="scan-box" id="scanBox" hidden>
+          <video id="scanV" class="scan-video" playsinline muted autoplay aria-label="Camera"></video>
+          <div class="scan-frame" aria-hidden="true"><span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span><span class="scan-line"></span></div>
+          <div class="scan-flash" id="scanFlash" hidden></div>
+          <div class="scan-tools"><button type="button" class="btn sm" id="scanTorch" hidden>🔦 Light</button><button type="button" class="btn sm" id="scanStop">Stop camera</button></div>
+        </div>
+        <p class="scan-status small" id="scanStatus" role="status" aria-live="polite" hidden></p>
+        <div id="cres" aria-live="polite"></div>
+        <form id="cf" class="copyrow"><input class="input" id="cref" placeholder="IVX-XXXXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Confirmation reference"><button class="btn primary" type="submit">Check in</button></form>
+        ${STAGING() ? `<details class="ci-diag" id="ciDiag"><summary>Scanner diagnostics (staging only)</summary><pre id="ciDiagText" class="tiny"></pre><button type="button" class="btn sm" id="ciDiagCopy">Copy diagnostic report</button></details>` : ''}
+      </div>
+      <div class="card"><h2>Confirmed guests</h2><div id="ciList"></div></div></div>`;
+      wireCheckin(body);
+    }
+    renderCheckinData(body);
+  }
+
+  function renderCheckinData(body) {
     const yes = D.rsvps.filter((r) => r.status === 'yes');
     const s = D.stats;
-    body.innerHTML = `
-      <div class="kpis"><div class="kpi hl"><div class="v">${s.checkedInHeads} / ${s.attendees}</div><div class="l">People checked in</div></div><div class="kpi"><div class="v">${s.checkedIn} / ${s.yes}</div><div class="l">Parties checked in</div></div></div>
-      <div class="grid2"><form class="card stack" id="cf"><h2>Verify a guest</h2>
-        <p class="small muted">Scan the QR code on the guest's confirmation screen, or type their reference (e.g. IVX-7K2M9Q).</p>
-        <div class="copyrow"><input class="input" id="cref" placeholder="IVX-XXXXXX" autocapitalize="characters" aria-label="Confirmation reference"><button class="btn primary" type="submit">Check in</button></div>
-        ${'BarcodeDetector' in window ? '<button type="button" class="btn" id="scan">Scan QR with camera</button><video id="scanV" class="scan-video" hidden playsinline muted></video>' : '<p class="tiny muted">Camera scanning is available in Chrome/Edge on Android and desktop. Elsewhere, type the reference.</p>'}
-        <div id="cres" aria-live="polite"></div></form>
-      <div class="card"><h2>Confirmed guests</h2>
-        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Guest</th><th class="num">People</th><th>Ref</th><th></th></tr></thead><tbody>
-        ${yes.map((r) => `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.adults + r.children}</td><td><code>${esc(r.ref)}</code></td><td>${r.checkedInAt ? `<span class="pill ok">✔ ${esc(new Date(r.checkedInAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span> <button class="btn sm ghost" data-undo="${esc(r.ref)}">Undo</button>` : `<button class="btn sm" data-ci="${esc(r.ref)}">Check in</button>`}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No confirmed guests yet.</td></tr>'}
-        </tbody></table></div></div></div>`;
+    body.querySelector('#ciKpis').innerHTML = `<div class="kpi hl"><div class="v">${s.checkedInHeads} / ${s.attendees}</div><div class="l">People checked in</div></div><div class="kpi"><div class="v">${s.checkedIn} / ${s.yes}</div><div class="l">Parties checked in</div></div>`;
+    body.querySelector('#ciList').innerHTML = `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Guest</th><th class="num">People</th><th>Ref</th><th></th></tr></thead><tbody>
+        ${yes.map((r) => `<tr><td><b>${esc(r.name)}</b></td><td class="num">${r.adults + r.children}</td><td><code>${esc(r.ref)}</code></td><td>${r.checkedInAt ? `<span class="pill ok">✔ ${esc(hhmm(r.checkedInAt))}</span> <button class="btn sm ghost" data-undo="${esc(r.ref)}">Undo</button>` : `<button class="btn sm" data-ci="${esc(r.ref)}">Check in</button>`}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">No confirmed guests yet.</td></tr>'}
+        </tbody></table></div>`;
+  }
+
+  // Put the saved row into the list straight away (the database has confirmed it), then refresh in the background.
+  function applyRsvp(body, row) {
+    const i = D.rsvps.findIndex((x) => x.id === row.id);
+    if (i >= 0) D.rsvps[i] = row; else D.rsvps.unshift(row);
+    D.stats = M.stats(D.rsvps, D.guests, D.inv.events);
+    if (body.isConnected && body.querySelector('#ciList')) renderCheckinData(body);
+    clearTimeout(applyRsvp.t);
+    applyRsvp.t = setTimeout(async () => { try { await reload(); if (body.isConnected && body.querySelector('#ciList')) renderCheckinData(body); } catch (e) { /* the next refresh will catch up */ } }, 400);
+  }
+
+  function wireCheckin(body) {
     const res = body.querySelector('#cres');
-    const doCheck = async (code, undo = false) => {
-      const r = await H.store.checkIn(D.inv.id, code, undo);
-      if (!r.ok) res.innerHTML = `<div class="notice bad">✕ ${esc(r.error)}</div>`;
-      else if (r.rsvp.status !== 'yes') res.innerHTML = `<div class="notice warn">⚠ ${esc(r.rsvp.name)} replied “${STATUS[r.rsvp.status]}”. Checked in anyway.</div>`;
-      else res.innerHTML = `<div class="notice ${r.already ? 'warn' : 'ok'}">${r.already ? '⚠ Already checked in' : '✔ Welcome'}: <b>${esc(r.rsvp.name)}</b> – ${r.rsvp.adults + r.rsvp.children} people</div>`;
-      await reload();
-      const keep = res.innerHTML;
-      checkin(body);
-      body.querySelector('#cres').innerHTML = keep;
+    const statusEl = body.querySelector('#scanStatus');
+    const setStatus = (kind, text) => { statusEl.hidden = !text; statusEl.className = 'scan-status small ' + (kind || ''); statusEl.textContent = text || ''; diag.status = text || ''; drawDiag(); };
+    const ua = navigator.userAgent;
+    const browser = (/SamsungBrowser\/([\d.]+)/.exec(ua) && 'Samsung Internet ' + RegExp.$1) || (/EdgA?\/([\d.]+)/.exec(ua) && 'Edge ' + RegExp.$1) || (/CriOS\/([\d.]+)/.exec(ua) && 'Chrome iOS ' + RegExp.$1) || (/FxiOS|Firefox\/([\d.]+)/.exec(ua) && 'Firefox') || (/Chrome\/([\d.]+)/.exec(ua) && 'Chrome ' + RegExp.$1) || (/Version\/([\d.]+).*Safari/.exec(ua) && 'Safari ' + RegExp.$1) || 'Other';
+    const os = (/Android ([\d.]+)/.exec(ua) && 'Android ' + RegExp.$1) || (/(iPhone|iPad).*OS (\d+[_\d]*)/.exec(ua) && 'iOS ' + RegExp.$2.replace(/_/g, '.')) || (/Mac OS X/.test(ua) && 'macOS') || (/Windows/.test(ua) && 'Windows') || (/Linux/.test(ua) && 'Linux') || 'Other';
+    // staging diagnostics: no tokens, keys or personal details beyond the pass reference
+    const diag = { browser, os, mode: H.store.mode || 'local', session: '?', engines: '', engine: '', camera: '', focus: '', detected: 'no', decoded: '', validation: '', request: '', response: '', error: '', detectMs: '', verifyMs: '', status: '', online: navigator.onLine };
+    const diagEl = body.querySelector('#ciDiagText');
+    const drawDiag = () => {
+      if (!diagEl) return;
+      const S = SC && SC.info && SC.info.stats;
+      if (S) { diag.camera = `${S.width}×${S.height}${S.facingMode ? ' ' + S.facingMode : ''}, ${S.frames} frames, ${S.decodeMs} ms/frame`; diag.engine = diag.engine || S.lastEngine; }
+      diag.online = navigator.onLine;
+      diagEl.textContent = [
+        ['Browser / OS', `${diag.browser} · ${diag.os}`], ['App mode', `${diag.mode}${STAGING() ? ' (staging)' : ''}`], ['Signed in', diag.session], ['Online', diag.online ? 'yes' : 'no'],
+        ['Decoders loaded', diag.engines || '–'], ['Decoder used', diag.engine || '–'], ['Camera', diag.camera || '–'], ['Autofocus', diag.focus || '–'],
+        ['QR detected', diag.detected], ['Decoded (sanitised)', diag.decoded || '–'], ['Reference check', diag.validation || '–'], ['Check-in request', diag.request || '–'],
+        ['Server answer', diag.response || '–'], ['Error', diag.error || '–'], ['Detection time', diag.detectMs ? diag.detectMs + ' ms' : '–'], ['Verification time', diag.verifyMs ? diag.verifyMs + ' ms' : '–'], ['Status shown', diag.status || '–'],
+      ].map(([k, v]) => `${k.padEnd(20)} ${v}`).join('\n');
     };
-    body.querySelector('#cf').onsubmit = (e) => { e.preventDefault(); const v = body.querySelector('#cref').value.trim(); if (v) doCheck(v); };
-    body.querySelectorAll('[data-ci]').forEach((b) => (b.onclick = () => doCheck(b.dataset.ci)));
-    body.querySelectorAll('[data-undo]').forEach((b) => (b.onclick = () => doCheck(b.dataset.undo, true)));
-    const sc = body.querySelector('#scan');
-    if (sc) sc.onclick = async () => {
-      const v = body.querySelector('#scanV');
-      let stream;
-      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch (e) { return IX.toast('Camera not available: ' + e.message, 'bad'); }
-      v.srcObject = stream; v.hidden = false; await v.play();
-      const det = new window.BarcodeDetector({ formats: ['qr_code'] });
-      const stop = () => { stream.getTracks().forEach((t) => t.stop()); v.hidden = true; };
-      H.cleanup.push(stop);
-      const loop = async () => {
-        if (v.hidden) return;
-        try { const codes = await det.detect(v); if (codes.length && /^IVX:/.test(codes[0].rawValue)) { stop(); return doCheck(codes[0].rawValue); } } catch (e) { /* keep trying */ }
-        requestAnimationFrame(loop);
-      };
-      loop();
+    const report = () => { drawDiag(); return `InviteX check-in diagnostics · ${new Date().toISOString()} · ${location.host}\n` + (diagEl ? diagEl.textContent : ''); };
+    if (diagEl) {
+      body.querySelector('#ciDiagCopy').onclick = async () => { const ok = await IX.copy(report()); IX.toast(ok ? 'Diagnostic report copied' : 'Could not copy', ok ? 'ok' : 'bad', 1600); };
+      if (H.store.sessionOk) H.store.sessionOk().then((v) => { diag.session = v ? 'yes' : 'NO – sign in again'; drawDiag(); }).catch(() => { diag.session = 'unknown'; drawDiag(); });
+      else diag.session = 'not needed (this browser only)';
+      drawDiag();
+    }
+    const safe = (t) => String(t || '').replace(/[^\x20-\x7e]/g, '?').slice(0, 120);
+
+    // The result card: only filled from what the database returned.
+    const show = (o) => {
+      const kind = CI_KIND[o.kind] || 'bad';
+      const r = o.rsvp;
+      const ev = D.inv.events && D.inv.events[0];
+      const evName = [H.title(D.inv), ev && ev.name].filter(Boolean).join(' · ');
+      let html = `<div class="notice ${kind} ci-result" data-result="${o.kind}"><div class="ci-head">${{ ok: '✔', warn: '⚠', info: '↩', bad: '✕' }[kind]} ${esc(CI_MSG[o.kind] || CI_MSG.error)}</div>`;
+      if (r) {
+        html += `<dl class="ci-dl">
+          <dt>Guest</dt><dd><b data-ci-name>${esc(r.name)}</b></dd>
+          <dt>Reference</dt><dd><code>${esc(r.ref)}</code></dd>
+          <dt>Event</dt><dd>${esc(evName)}</dd>
+          <dt>Adults</dt><dd data-ci-adults>${r.adults}</dd><dt>Children</dt><dd data-ci-children>${r.children}</dd><dt>Total</dt><dd data-ci-total><b>${r.adults + r.children}</b></dd>
+          <dt>Status</dt><dd>${r.checkedInAt ? 'Checked in' : 'Not checked in'}</dd>
+          ${r.checkedInAt ? `<dt>Check-in time</dt><dd>${esc(hhmm(r.checkedInAt))}</dd>` : ''}
+        </dl>`;
+        if (r.checkedInAt) html += `<button type="button" class="btn sm" data-res-undo="${esc(r.ref)}">Undo check-in</button>`;
+      } else {
+        if (o.ref) html += `<p class="small">Reference read: <code data-ci-ref>${esc(o.ref)}</code> <button type="button" class="btn sm ghost" data-res-fill="${esc(o.ref)}">Put in the box</button></p>`;
+        if (o.error && (o.kind === 'error' || o.kind === 'network' || o.kind === 'auth')) html += `<p class="tiny muted">${esc(o.error)}</p>`;
+        if (o.kind === 'network' || o.kind === 'error' || o.kind === 'auth') html += `<button type="button" class="btn sm primary" data-res-retry>Retry</button>`;
+        if (o.kind === 'auth') html += ` <a class="btn sm" href="#/login">Sign in</a>`;
+      }
+      res.innerHTML = html + '</div>';
+      return { kind, text: res.querySelector('.ci-head').textContent };
+    };
+
+    let seq = 0, last = null;
+    // The one check-in path. Returns the outcome; only the newest action may write the result box.
+    const check = async (input, { undo = false, source = 'manual' } = {}) => {
+      const my = ++seq;
+      last = { input, undo, source };
+      const p = IX.checkin.parse(input);
+      diag.decoded = safe(IX.checkin.clean(input)); diag.validation = p.ok ? `ok – ${p.ref}${p.slug ? ' for ' + p.slug : ''}${p.slug && D.inv.slug && p.slug !== D.inv.slug ? ' (this event is ' + D.inv.slug + ')' : ''}` : 'rejected – ' + p.reason;
+      diag.request = p.ok ? (undo ? 'undo sent…' : 'sent…') : 'not sent'; diag.response = ''; diag.error = ''; drawDiag();
+      const o = await IX.checkin.run({ store: H.store, inv: D.inv, input, undo, source });
+      diag.verifyMs = o.ms; diag.request = p.ok && !['other_event', 'invalid', 'malformed', 'invite_link'].includes(o.kind) ? (o.joined ? 'joined a request already running' : 'done') : 'not sent';
+      diag.response = o.kind + (o.rsvp ? ` (row ${o.rsvp.checkedInAt ? 'checked in ' + o.rsvp.checkedInAt : 'not checked in'})` : ''); diag.error = o.error ? safe(o.error) : '';
+      drawDiag();
+      if (my === seq) show(o);
+      if (o.rsvp) applyRsvp(body, o.rsvp);
+      return o;
+    };
+    res.onclick = (e) => {
+      const u = e.target.closest('[data-res-undo]'), f = e.target.closest('[data-res-fill]'), rt = e.target.closest('[data-res-retry]');
+      if (u) check(u.dataset.resUndo, { undo: true });
+      else if (f) { const i = body.querySelector('#cref'); i.value = f.dataset.resFill; i.focus(); }
+      else if (rt && last) check(last.input, { undo: last.undo, source: last.source });
+    };
+    body.querySelector('#cf').onsubmit = (e) => { e.preventDefault(); const v = body.querySelector('#cref').value; if (v.trim()) check(v, { source: 'manual' }); };
+    body.querySelector('#ciList').onclick = (e) => {
+      const b = e.target.closest('[data-ci],[data-undo]');
+      if (!b) return;
+      if (b.dataset.undo) check(b.dataset.undo, { undo: true }); else check(b.dataset.ci);
+    };
+
+    const box = body.querySelector('#scanBox'), v = body.querySelector('#scanV');
+    const btn = body.querySelector('#scan'), torch = body.querySelector('#scanTorch');
+    const flash = (o) => {
+      const fl = body.querySelector('#scanFlash'); if (!fl) return;
+      fl.className = 'scan-flash ' + (CI_KIND[o.kind] || 'bad');
+      fl.innerHTML = `${esc(CI_MSG[o.kind] || CI_MSG.error)}${o.rsvp ? `<br><b>${esc(o.rsvp.name)}</b> · ${o.rsvp.adults + o.rsvp.children} people` : ''}`;
+      fl.hidden = false; clearTimeout(fl._t); fl._t = setTimeout(() => { fl.hidden = true; }, 2600);
+    };
+    const stopUi = () => { stopScanner(); box.hidden = true; btn.hidden = false; torch.hidden = true; };
+    body.querySelector('#scanStop').onclick = () => { stopUi(); setStatus('', 'Camera stopped.'); };
+
+    // Repeated camera callbacks: a pass stays in front of the camera for seconds and is decoded ~10 times a
+    // second. It is handled once; the same code is then ignored until it has been out of view for 3 s
+    // (counted from when the check-in finished, so a slow network can't turn "checked in" into "already").
+    let gate = { text: '', until: 0 }, handling = false;
+    const onCode = async (text, engine) => {
+      if (!SC) return;
+      const now = Date.now();
+      if (text === gate.text && now < gate.until) { gate.until = now + 3000; return; }
+      if (handling) return;
+      handling = true; gate = { text, until: Infinity };
+      const S = SC.info && SC.info.stats;
+      diag.detected = 'yes'; diag.engine = engine || ''; diag.detectMs = S && S.lastDetectAt ? S.lastDetectAt - S.startedAt : '';
+      if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) { /* */ }
+      setStatus('', CI_MSG.detected);
+      let o;
+      try { o = await check(text, { source: 'camera' }); } catch (e) { o = { kind: 'error', error: String(e && e.message || e) }; show(o); }
+      handling = false; gate = { text, until: Date.now() + 3000 };
+      if (!SC) return;
+      flash(o);
+      setStatus(CI_KIND[o.kind] === 'ok' ? 'ok' : CI_KIND[o.kind] === 'bad' || !o.rsvp ? 'warn' : '', (o.rsvp ? `${o.rsvp.name}: ` : '') + (CI_MSG[o.kind] || CI_MSG.error) + ' Ready for the next guest.');
+    };
+    btn.onclick = async () => {
+      if (SC) return;
+      btn.disabled = true; box.hidden = false;
+      try {
+        const ctl = await IX.qrScan.startCamera(v, {
+          onStatus: (k, t) => setStatus(k === 'hint' ? 'warn' : '', k === 'scanning' ? CI_MSG.ready : t),
+          onCode: (t, eng) => onCode(t, eng),
+        });
+        if (!body.isConnected || box.hidden) { ctl.stop(); return; }
+        SC = ctl;
+        H.cleanup.push(stopScanner);
+        try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* */ }
+        btn.hidden = true;
+        torch.hidden = !ctl.info.torch;
+        let on = false;
+        torch.onclick = async () => { on = !on; if (!(await ctl.setTorch(on))) { on = false; torch.hidden = true; } torch.classList.toggle('primary', on); };
+        box.dataset.engines = (ctl.info.engines || []).join(',');
+        box.dataset.autofocus = ctl.info.autofocus ? '1' : '0';
+        diag.engines = (ctl.info.engines || []).join(', '); diag.focus = ctl.info.autofocus ? 'continuous' : 'browser default';
+        const iv = setInterval(() => { if (!SC || !body.isConnected) clearInterval(iv); else drawDiag(); }, 1000);
+      } catch (e) {
+        stopUi();
+        diag.error = safe(e.message); drawDiag();
+        setStatus('bad', e.friendly ? e.message : 'Could not start the scanner: ' + (e.message || e) + '. Use “Scan from photo” or type the reference.');
+      } finally { btn.disabled = false; }
+    };
+
+    const file = body.querySelector('#scanFile');
+    body.querySelector('#scanFileBtn').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } };
+    file.onchange = async () => {
+      const f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      setStatus('', 'Reading the QR code from the picture…');
+      let text = null; const t0 = performance.now();
+      try { text = await IX.qrScan.decodeFile(f); } catch (e) { diag.error = safe(e && e.message); setStatus('bad', (e && e.message) || 'Could not read that picture.'); return; }
+      diag.detectMs = Math.round(performance.now() - t0); diag.detected = text ? 'yes (photo)' : 'no (photo)'; diag.engine = IX.qrScan.lastEngine; diag.engines = IX.qrScan.engineNames().join(', ');
+      if (!text) { drawDiag(); setStatus('bad', 'No QR code found in that picture. Try a sharper photo with the whole QR code visible, or type the reference.'); return; }
+      setStatus('', CI_MSG.detected);
+      const o = await check(text, { source: 'photo' });
+      setStatus(CI_KIND[o.kind] === 'ok' ? 'ok' : 'warn', (o.rsvp ? `${o.rsvp.name}: ` : '') + (CI_MSG[o.kind] || CI_MSG.error));
     };
   }
 })();

@@ -25,6 +25,8 @@
 //   RAZORPAY_KEY_ID          rzp_test_… while testing, rzp_live_… only after go-live
 //   RAZORPAY_KEY_SECRET      never leaves the server
 //   PAYMENTS_LIVE_ALLOWED    leave UNSET until the owner approves real payments ("true" to allow)
+//   INVITEX_ENV              "staging" on the staging Supabase project: live keys and live mode are then
+//                            always refused, whatever else is set (staging can only use Razorpay test money)
 //   ALLOWED_ORIGIN           e.g. https://rajivg2426-prog.github.io (default: any origin)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 //
@@ -130,6 +132,7 @@ export async function handle(req: Request, env: Env, f: Fetch = fetch): Promise<
     const provider = PROVIDERS.razorpay(env, f);
     const ready = () => {
       if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) throw new UserError('Payments are not switched on yet (the Razorpay keys have not been added).', 503, 'not_configured');
+      if (env.INVITEX_ENV === 'staging' && (provider.mode() === 'live' || dbMode === 'live')) throw new UserError('This is the staging copy of InviteX: only Razorpay test payments are allowed here.', 503, 'staging_test_only');
       if (dbMode === 'live' && env.PAYMENTS_LIVE_ALLOWED !== 'true') throw new UserError('Real payments have not been approved yet.', 503, 'live_not_allowed');
       if (provider.mode() !== dbMode) throw new UserError(`Payments are set to ${dbMode} mode but the server has ${provider.mode()} keys.`, 503, 'mode_mismatch');
     };

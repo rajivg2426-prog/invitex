@@ -11,6 +11,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   const b = await chromium.launch(); const errs = [];
   /* ---------- laptop ---------- */
   const ctx = await b.newContext({ viewport: { width: 1366, height: 800 } }); await ctx.route(/js\/config\.js/, stub);
+  await ctx.addInitScript(() => { try { localStorage.setItem('ivx-alldetails', '1'); } catch (e) {} });   // this test drives the full form ("All details" open), not the Quick details card
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(BASE + 'index.html#/new/wedding'); await p.waitForSelector('#designCard'); await p.waitForTimeout(1800);
   const fr = p.frameLocator('#pvIframe');
@@ -54,12 +55,12 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   ok('occasion is a menu, not a sideways strip', (await p.locator('#galOcc').count()) === 1 && (await p.locator('.gal-tab').count()) === 0);
   ok('occasion menu lists every occasion', (await p.locator('#galOcc option').count()) >= 15);
   await p.selectOption('#galOcc', 'all'); await p.waitForTimeout(200);
-  ok('All shows the 14 ready designs', (await p.locator('.design-tile').count()) === 14 && /14 designs/.test(await p.innerText('.gal-sum')));
-  ok('each card has a name, description, favourite, quick look and compare', (await p.locator('.design-tile .dp-desc').count()) === 14 && (await p.locator('.design-tile [data-fav]').count()) === 14 && (await p.locator('.design-tile [data-quick]').count()) === 14 && (await p.locator('.design-tile [data-cmp]').count()) === 14);
+  ok('All shows the 26 ready designs (14 classic + 12 premium animated)', (await p.locator('.design-tile').count()) === 26 && /26 designs/.test(await p.innerText('.gal-sum')));
+  ok('each card has a name, description, favourite, quick look and compare', (await p.locator('.design-tile .dp-desc').count()) === 26 && (await p.locator('.design-tile [data-fav]').count()) === 26 && (await p.locator('.design-tile [data-quick]').count()) === 26 && (await p.locator('.design-tile [data-cmp]').count()) === 26);
   ok('the chosen design shows a Selected badge', (await p.locator('.design-tile.on .dp-badge').innerText()).includes('Selected'));
   await p.click('[data-gstyle=modern]'); await p.waitForTimeout(200);
   const modern = await p.locator('.design-pick').evaluateAll((els) => els.map((e) => e.dataset.themePick));
-  ok('Style: Modern hides traditional designs', modern.length > 0 && modern.length < 14 && !modern.includes('saffron-puja') && modern.includes('corporate-slate'), modern.join());
+  ok('Style: Modern hides traditional designs', modern.length > 0 && modern.length < 26 && !modern.includes('saffron-puja') && modern.includes('corporate-slate'), modern.join());
   await p.click('[data-gcol=blue]'); await p.waitForTimeout(200);
   const blue = await p.locator('.design-pick').evaluateAll((els) => els.map((e) => [e.dataset.themePick, e.dataset.palPick]));
   ok('Colour: Blue narrows further and shows each design in its blue colours', blue.length > 0 && blue.length < modern.length && blue.every(([, pal]) => pal != null), JSON.stringify(blue));
@@ -68,7 +69,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   await p.click('[data-gfav]'); await p.waitForTimeout(200);
   ok('empty state explains no match and offers Show all', (await p.locator('.gal-empty').count()) === 1, 'tiles before ' + nGreen);
   await p.click('#galClear2'); await p.waitForTimeout(200);
-  ok('Show all designs clears every filter', (await p.locator('.design-tile').count()) === 14 && (await p.locator('.gal-bar .chip.on').count()) === 0);
+  ok('Show all designs clears every filter', (await p.locator('.design-tile').count()) === 26 && (await p.locator('.gal-bar .chip.on').count()) === 0);
   await p.click('[data-fav="golden-anniversary"]'); await p.waitForTimeout(200);
   ok('heart saves a favourite', (await p.getAttribute('[data-fav="golden-anniversary"]', 'aria-pressed')) === 'true');
   await p.selectOption('#galSort', 'fav'); await p.waitForTimeout(200);
@@ -87,7 +88,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   ok('recently viewed lists it', (await p.locator('.recent-chip[data-quick="golden-anniversary"]').count()) === 1);
   // compare
   await p.check('[data-cmp="royal-maroon"]'); await p.check('[data-cmp="blush-rings"]'); await p.check('[data-cmp="minimal-ivory"]');
-  ok('compare allows up to three', (await p.locator('[data-cmp]:disabled').count()) === 11 && /3<\/b> of 3|3 of 3/.test(await p.innerText('.cmp-tray')));
+  ok('compare allows up to three', (await p.locator('[data-cmp]:disabled').count()) === 23 && /3<\/b> of 3|3 of 3/.test(await p.innerText('.cmp-tray')));
   await p.click('#cmpGo'); await p.waitForSelector('.cmp-modal');
   ok('compare shows three designs with colours, fonts and style', (await p.locator('.cmp-col').count()) === 3 && (await p.locator('.cmp-col .ql-facts').first().innerText()).includes('Fonts'));
   await p.screenshot({ path: OUT + '/4-compare.png' });
@@ -104,22 +105,22 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   const p2 = await ctx.newPage(); await p2.goto(BASE + 'index.html#/new/anniversary'); await p2.waitForSelector('#designCard'); await p2.waitForTimeout(800);
   ok('favourites and filters are remembered for the next invitation', (await p2.locator('[data-gcol=gold].on').count()) === 1 && (await p2.locator('[data-fav="golden-anniversary"][aria-pressed=true]').count()) === 1);
   await p2.close();
-  /* ---------- five guided steps, autosave, no lost work ---------- */
+  /* ---------- three guided steps, autosave, no lost work ---------- */
   await p.goto(BASE + 'index.html#/new/engagement'); await p.waitForSelector('#designCard'); await p.waitForTimeout(800);
-  ok('five steps: Design, Personalise, Style, Preview, Share', (await p.locator('.step-tab').allInnerTexts()).map((t) => t.replace(/^\d\s*/, '').trim()).join(',') === 'Design,Personalise,Style,Preview,Share');
+  ok('three steps: Choose, Personalise, Preview & Share', (await p.locator('.step-tab').allInnerTexts()).map((t) => t.replace(/^\d\s*/, '').trim()).join(',') === 'Choose,Personalise,Preview & Share');
   await p.click('#nextBtn'); await p.waitForSelector('#tf-title');
-  ok('Next says where it goes', /Style/.test(await p.innerText('#nextBtn')));
+  ok('Next says where it goes', /Preview & Share/.test(await p.innerText('#nextBtn')));
   await p.fill('#tf-title', 'Ananya & Kabir'); await p.fill('#tf-hostName', 'The Rao family');
-  await p.click('#nextBtn'); await p.waitForSelector('#secList');
-  ok('step 3 Style has colours, calligraphy, fonts and sections together', (await p.locator('[data-spal]').count()) >= 2 && (await p.locator('.style-callig').count()) === 1 && (await p.locator('.pair').count()) === 3);
-  ok('steps 3 and 4 can be skipped to Share', (await p.locator('#skipShare').count()) === 1);
+  await p.click('#fpLook > summary'); await p.waitForSelector('#secList');
+  ok('step 2 Look & sections has colours, calligraphy, fonts and sections together', (await p.locator('[data-spal]').count()) >= 2 && (await p.locator('.style-callig').count()) === 1 && (await p.locator('.pair').count()) === 3);
+  ok('Look & sections is optional and folded away until opened', (await p.locator('#fpLook').count()) === 1);
   await p.click('[data-spal="1"]'); await p.waitForTimeout(300);
   await p.click('#nextBtn'); await p.waitForSelector('.pvs-pages');
-  ok('step 4 Preview lists the pages and a ready check', (await p.locator('.pvs-page').count()) === 4 && (await p.locator('.ready-list, .ready-ok').count()) === 1);
+  ok('step 3 Preview & Share lists the pages and a ready check', (await p.locator('.pvs-page').count()) === 4 && (await p.locator('#p3Share .notice').count()) >= 1);
   await p.click('[data-pvs=rsvp]'); await p.waitForTimeout(1000);
-  ok('step 4 page buttons move the preview', (await p.getAttribute('[data-pg=rsvp]', 'aria-pressed')) === 'true');
-  await p.click('#nextBtn'); await p.waitForSelector('#slug');
-  ok('step 5 is Share', /Publish/.test(await p.innerText('#nextBtn')));
+  ok('step 3 page buttons move the preview', (await p.getAttribute('[data-pg=rsvp]', 'aria-pressed')) === 'true');
+  await p.waitForSelector('#slug');
+  ok('step 3 ends with Share and Publish', /Publish/.test(await p.innerText('#nextBtn')));
   await p.click('[data-step="2"]'); await p.waitForSelector('#tf-title');
   ok('going back keeps what was typed', (await p.inputValue('#tf-title')) === 'Ananya & Kabir' && (await p.inputValue('#tf-hostName')) === 'The Rao family');
   await p.waitForTimeout(1200);
@@ -136,7 +137,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   const idNow = await p.evaluate(() => location.hash.split('/')[2]);
   await p.goto(BASE + 'index.html#/'); await p.waitForTimeout(500);
   await p.goto(BASE + 'index.html#/edit/' + idNow + '/share'); await p.waitForSelector('#slug');
-  ok('Share links from home and dashboard open step 5', (await p.getAttribute('.step-tab.on', 'data-step')) === '5');
+  ok('Share links from home and dashboard open step 3', (await p.getAttribute('.step-tab.on', 'data-step')) === '3');
   /* ---------- AI design assistant ---------- */
   await p.goto(BASE + 'index.html#/new/wedding'); await p.waitForSelector('#designCard'); await p.waitForTimeout(600);
   await p.click('[data-way=ai]'); await p.waitForSelector('#aiDesc');
@@ -192,7 +193,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
     for (const way of ['ready', 'own', 'ai', 'callig']) { await q.click(`[data-way=${way}]`); await q.waitForTimeout(300); if (await q.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push(way); }
     await q.click('[data-way=ready]');
     const unnamed = await q.evaluate(() => [...document.querySelectorAll('#stepBody button, .wiz-foot button, .wiz-preview button')].filter((x) => !(x.getAttribute('aria-label') || x.textContent.trim() || x.title)).length);
-    for (const st of [2, 3, 4, 5]) { await q.click(`[data-step="${st}"]`); await q.waitForTimeout(400); if (await q.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push('step' + st); }
+    for (const st of [2, 3]) { await q.click(`[data-step="${st}"]`); await q.waitForTimeout(400); if (await q.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push('step' + st); }
     ok(`${w}px: no sideways scrolling on any design option or step`, !bad.length, bad.join());
     ok(`${w}px: every button has a name for screen readers`, unnamed === 0, unnamed + ' unnamed');
     await c3.close();
