@@ -239,7 +239,7 @@ textarea.ix-input { resize: vertical; }
 .ix-total b { font: 700 1.6em var(--f-head); color: var(--accent); }
 .ix-total small { flex-basis: 100%; color: var(--muted); }
 .ix-evpick { display: grid; gap: .5rem; }
-.ix-error { color: #ffb4b4; background: rgba(229,72,77,.18); border: 1px solid rgba(229,72,77,.5); padding: .7rem .9rem; border-radius: 10px; margin: 0; font: 500 .9em/1.4 system-ui, 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', sans-serif; }
+.ix-error { color: #ffb4b4; color: color-mix(in srgb, #e5484d 40%, var(--text)); background: rgba(229,72,77,.12); border: 1px solid rgba(229,72,77,.55); padding: .7rem .9rem; border-radius: 10px; margin: 0; font: 500 .9em/1.4 system-ui, 'Noto Sans Devanagari', 'Noto Sans Gurmukhi', sans-serif; }
 .ix-notice { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 12px; padding: .8rem 1rem; }
 
 .ix-btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .75rem 1.5rem; border-radius: 999px; font: 600 .86rem/1.2 var(--f-head); letter-spacing: .14em; text-transform: uppercase; text-decoration: none; cursor: pointer; border: 1px solid var(--accent); transition: transform .15s, box-shadow .2s, background .2s; }
