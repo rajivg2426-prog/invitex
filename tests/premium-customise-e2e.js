@@ -133,7 +133,7 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push('guest: ' + e.message));
     await p.goto(BASE + 'invite.html?preview=1'); await p.waitForFunction(() => !!window.IXMotion && !!window.IXStore);
-    const ids = await p.evaluate(() => IXMotion.list().map((d) => d.id));
+    const ids = await p.evaluate(() => IXMotion.list().filter((d) => !/^cc-/.test(d.id)).map((d) => d.id));
     ok('12 premium designs to customise', ids.length === 12, ids.join(', '));
     const photo = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const g = c.getContext('2d'); g.fillStyle = '#8a5a44'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#fff'; g.beginPath(); g.arc(300, 360, 180, 0, 7); g.fill(); return c.toDataURL('image/jpeg', 0.8); });
     const VARIANTS = [

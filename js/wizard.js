@@ -393,13 +393,14 @@
   const SAMPLE_NAME = { wedding: 'Priya & Rohan', engagement: 'Ananya & Kabir', birthday: 'Riya turns 5', anniversary: '25 Happy Years', housewarming: 'Griha Pravesh', religious: 'Shri Satyanarayan Puja', festival: 'Family Get-together', corporate: 'Team Meeting', conference: 'Summit 2026', launch: 'Launch Day', school: 'Annual Day', farewell: 'Happy Retirement', community: 'Community Meet', custom: 'You are invited' };
   const DESIGN_WAYS = [
     ['ready', '🎨', 'Ready designs', 'Pick one of ours'],
+    ['cartoon', '💃', 'Cartoon couple', 'Animated, with music'],
     ['own', '🖼️', 'Your own design', 'Upload a picture'],
     ['ai', '✨', 'Design with AI', 'New art for you'],
     ['callig', '✒️', 'Calligraphy', 'Handwritten look'],
     ['market', '💎', 'Designer cards', 'By Indian designers'],
   ];
   const MK = () => window.IXMarket;
-  const ways = () => DESIGN_WAYS.filter(([id]) => id !== 'market' || (MK() && MK().available()));
+  const ways = () => DESIGN_WAYS.filter(([id]) => (id !== 'market' || (MK() && MK().available())) && (id !== 'cartoon' || (window.IXCartoon && window.IXCaricature)));
   const mkClear = (inv) => { if (MK()) MK().clear(inv); };
   const calligOn = (inv) => !!(inv.calligraphy && inv.calligraphy.active !== false && window.IXC);
   /* Calligraphy & Handwritten Invitations: the 10 styles as live mini cards with the host's own names. */
@@ -441,7 +442,7 @@
   function step1(body) {
     const inv = W.inv;
     if (W.bgUrl === undefined) { W.bgUrl = ''; if (inv.media.background) H.store.resolveMedia(inv.media.background).then((u) => { W.bgUrl = u || ''; if (W.step === 1 && u) step1(body); }); }
-    if (!W.way) W.way = MK() && MK().on(inv) ? 'market' : calligOn(inv) ? 'callig' : inv.design.aiArt ? 'ai' : inv.media.background ? 'own' : 'ready';
+    if (!W.way) W.way = MK() && MK().on(inv) ? 'market' : calligOn(inv) ? 'callig' : window.IXCaricature && IXCaricature.is(inv.theme) && !inv.media.background ? 'cartoon' : inv.design.aiArt ? 'ai' : inv.media.background ? 'own' : 'ready';
     if (!W.galTab) W.galTab = IXGallery.TAB_FOR_CAT[inv.category] || 'all';
     if (!W.gal) { const pr = (window.IXPicks && IXPicks.prefs()) || {}; W.gal = { styles: Array.isArray(pr.styles) ? pr.styles : [], colours: Array.isArray(pr.colours) ? pr.colours : [], sort: pr.sort || 'rec', favOnly: false, cmp: [], open: false, search: '', motion: false, anim: [] }; }
     const guide = body.querySelector('.step-guide')?.outerHTML || '';
@@ -465,6 +466,7 @@
         <p class="tiny muted" style="margin:0">Tip: a tall picture works best. Leave some plain space in the middle so your words are easy to read. You can move and zoom it after choosing.</p>`,
       ai: `<div class="stack ai-card" id="aiCard"></div>`,
       callig: `<div class="stack">${window.IXC ? calligPanel(inv) : ''}</div>`,
+      cartoon: window.IXCartoon ? IXCartoon.panel(inv, H.store) : '',
       market: MK() ? MK().panel(inv) : '',
     };
     body.innerHTML = `${guide}<div class="card stack">
@@ -538,6 +540,18 @@
     body.querySelectorAll('input[name=layout]').forEach((r) => (r.onchange = () => { inv.layout = r.value; changed(); }));
     renderAi(body);
     if (W.way === 'market' && MK()) MK().wire(body, inv, { changed, rerender: () => step1(body) });
+    if (W.way === 'cartoon' && window.IXCartoon) IXCartoon.wire(body, inv, { changed, store: H.store, discard, rerender: () => step1(body), pickTheme: (id) => useDesign(id, body) });
+  }
+  // Put a ready (or cartoon) design on the card, taking off the host's own picture, calligraphy or designer card first.
+  async function useDesign(id, body) {
+    const inv = W.inv;
+    if (inv.media.background && !inv.design.aiArt && !(await H.confirm('Use this design?', 'Your own picture will be taken off the card. You can upload it again any time.', 'Use this design'))) return false;
+    if (calligOn(inv) && !(await H.confirm('Use this design?', 'Your calligraphy design will be taken off the card. It is kept, so you can switch back from the Calligraphy choice any time.', 'Use this design'))) return false;
+    if (inv.calligraphy) inv.calligraphy.active = false;
+    if (inv.media.background) removePicture();
+    mkClear(inv);
+    setTheme(id);
+    return true;
   }
   /* ---------- the ready-design gallery ----------
    * Occasion menu, style and colour chips that wrap (no hidden sideways strip), sorting,

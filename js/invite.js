@@ -340,6 +340,22 @@
       const mk = inv.design && inv.design.market && inv.design.market.image ? inv.design.market : null;
       if (mk) return marketCard(ctx, mk, ev);
       if (S.callig) return `<section class="ix-hero ix-callig" id="sec-opening" aria-label="${esc(ctx.title)}"><div class="ix-callig-card">${S.callig.svg}</div>${isPrint ? '' : `<a href="#sec-${(inv.design.sectionOrder.find((x) => x !== 'opening' && inv.design.sections[x])) || 'rsvp'}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`}</section>`;
+      // Cartoon Couple designs: the animated scene with the couple and the names in big letters
+      if (window.IXCaricature && IXCaricature.is(inv.theme)) {
+        const cp = inv.design.couple || {};
+        return IXCaricature.heroHTML({
+          themeId: inv.theme, palette: ctx.pal, lang: S.lang, couple: cp,
+          photo: cp.look === 'own' ? url(inv.media.couple) : '',
+          title: isPreview ? M.txt(inv, S.lang, 'title') : ctx.title, edTitle: ed('title'),
+          line: M.txt(inv, S.lang, 'coupleLine'), edLine: ed('coupleLine'),
+          sub, edSub: ed('subtitle'),
+          greet: S.guest ? `<p class="ix-greet">${esc(t('dear'))} ${esc(S.guest.name)},</p>` : '',
+          details: `${host || isPreview ? `<p class="ix-kicker"${ed('familyName')}>${esc(host)}</p>` : ''}${dateBlock}
+            ${ev && ev.venue ? `<p class="ix-hero-venue">${esc(ev.venue)}${ev.city ? `<br><small>${esc(ev.city)}</small>` : ''}</p>` : ''}
+            ${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}`,
+          scroll: isPrint ? '' : `<a href="#sec-${(inv.design.sectionOrder.find((x) => x !== 'opening' && inv.design.sections[x])) || 'rsvp'}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`,
+        });
+      }
       return `<section class="ix-hero" id="sec-opening" aria-label="${esc(ctx.title)}">
         ${deco(ctx)}
         ${motif.hero && !cover ? `<div class="ix-hero-art" aria-hidden="true">${motif.hero}</div>` : ''}

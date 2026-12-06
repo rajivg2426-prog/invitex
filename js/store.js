@@ -444,7 +444,7 @@
 
   model.mediaRefs = (inv) => {
     const m = inv.media || {};
-    return [m.cover, m.background, m.logo, m.decor, m.music, m.voice, m.video, ...(m.gallery || []).map((g) => g.ref), ...(inv.hostsList || []).map((h) => h.ref)].filter(Boolean);
+    return [m.cover, m.background, m.logo, m.decor, m.couple, m.music, m.voice, m.video, ...(m.gallery || []).map((g) => g.ref), ...(inv.hostsList || []).map((h) => h.ref)].filter(Boolean);
   };
 
   /* ======================= Supabase (production) =======================
@@ -663,6 +663,24 @@
       const j = await res.json().catch(() => ({}));
       if (res.status === 404) throw Object.assign(new Error('The AI designer is not switched on yet (the server step has not been deployed).'), { code: 'not_configured' });
       if (!res.ok) throw Object.assign(new Error(j.error || 'The AI designer had a problem. Please try again.'), { code: j.code || 'error', used: j.used, limit: j.limit });
+      return j;
+    }
+    /* Cartoon couple from a photo (server step: supabase/functions/make-caricature).
+     * photo: a JPEG data URL (about 1024 px). Returns { images: [url…], left, limit }. Uses one AI try. */
+    async aiCaricature({ photo, scene, look }) {
+      const { data } = await this.sb.auth.getSession();
+      const token = data.session && data.session.access_token;
+      if (!token) throw Object.assign(new Error('Please sign in again to make your cartoon.'), { code: 'auth' });
+      let res;
+      try {
+        res = await fetch(`${CFG.SUPABASE_URL.replace(/\/$/, '')}/functions/v1/make-caricature`, {
+          method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.SUPABASE_ANON_KEY, authorization: `Bearer ${token}` },
+          body: JSON.stringify({ photo, scene, look }),
+        });
+      } catch (e) { throw Object.assign(new Error('Could not reach the cartoon maker. Check your internet connection and try again.'), { code: 'network' }); }
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 404) throw Object.assign(new Error('Making cartoons from photos is not switched on yet. You can pick a ready couple for now.'), { code: 'not_configured' });
+      if (!res.ok) throw Object.assign(new Error(j.error || 'The cartoon maker had a problem. Please try again.'), { code: j.code || 'error', used: j.used, limit: j.limit });
       return j;
     }
     /* AI invitation writer (server step: supabase/functions/write-invitation-copy).
