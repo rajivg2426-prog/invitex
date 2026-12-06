@@ -28,7 +28,7 @@ const stub = (r) => r.fulfill({ status: 200, contentType: 'text/javascript', bod
     if (!(await p.locator('[data-ganim=letter]').isVisible())) await p.click('#galMore');
     await p.click('[data-ganim=letter]'); await p.waitForTimeout(300);
     const letters = await p.locator('.design-tile [data-theme-pick]:not([data-pal-pick])').evaluateAll((els) => els.map((e) => e.dataset.themePick));
-    ok(`${label}: Opening filter "Envelopes & letters"`, letters.sort().join() === 'emerald-vows,lavender-letter,rose-envelope', letters.join());
+    ok(`${label}: Opening filter "Envelopes & letters"`, letters.sort().join() === 'cc-scooter,emerald-vows,lavender-letter,rose-envelope', letters.join());
     await p.click('#galClear'); await p.waitForTimeout(300);
     await p.click('[data-gmotion]'); await p.waitForTimeout(300);
     // live previews loop while on screen

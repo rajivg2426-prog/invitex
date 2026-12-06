@@ -8,7 +8,7 @@
   const NSTEPS = STEPS.length;
   // One line per step telling the host what to do here and what comes next.
   const STEP_HELP = [
-    'Choose your design: a premium animated design, a ready design, your own picture, AI or calligraphy. The preview shows it straight away. You can change it any time.',
+    'Choose your design: a ready or premium animated design, a cartoon couple, your own picture or calligraphy. The preview shows it straight away. You can change it any time.',
     'Fill in the four quick details (names, date, time, place) and you are ready to share. Everything else, like family names, more events, photos and music, is optional under “All details”.',
     'Check every page as your guests will see it, pick your link name, publish, and send it on WhatsApp. Replies arrive in your RSVP dashboard.',
   ];
@@ -400,7 +400,8 @@
     ['market', '💎', 'Designer cards', 'By Indian designers'],
   ];
   const MK = () => window.IXMarket;
-  const ways = () => DESIGN_WAYS.filter(([id]) => (id !== 'market' || (MK() && MK().available())) && (id !== 'cartoon' || (window.IXCartoon && window.IXCaricature)));
+  const ways = () => DESIGN_WAYS.filter(([id]) => (id !== 'market' || (MK() && MK().available())) && (id !== 'cartoon' || (window.IXCartoon && window.IXCaricature))
+    && (id !== 'ai' || !H.store.aiSwitchedOff || !!(W && W.inv && W.inv.design.aiArt)));
   const mkClear = (inv) => { if (MK()) MK().clear(inv); };
   const calligOn = (inv) => !!(inv.calligraphy && inv.calligraphy.active !== false && window.IXC);
   /* Calligraphy & Handwritten Invitations: the 10 styles as live mini cards with the host's own names. */
@@ -475,7 +476,7 @@
     </div>
     <div class="card stack" id="designCard">
       <h2>2. How would you like to design your card?</h2>
-      <div class="ways" role="tablist" aria-label="Ways to design your card">${ways().map(([id, ic, t, s]) => `<button type="button" class="way ${W.way === id ? 'on' : ''}" role="tab" aria-selected="${W.way === id}" data-way="${id}"><span class="way-ic" aria-hidden="true">${ic}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>
+      <div class="ways" role="tablist" aria-label="Ways to design your card" style="--n:${ways().length}">${ways().map(([id, ic, t, s]) => `<button type="button" class="way ${W.way === id ? 'on' : ''}" role="tab" aria-selected="${W.way === id}" data-way="${id}"><span class="way-ic" aria-hidden="true">${ic}</span><b>${t}</b><small>${s}</small></button>`).join('')}</div>
       <div class="way-panel stack" role="tabpanel">${panels[W.way]}</div>
     </div>
     <div class="card stack">
@@ -697,7 +698,7 @@
       ${r ? (r.understood ? `<div class="describe-out" aria-live="polite">
         <span class="lbl">Closest ready designs</span>
         <div class="describe-picks">${r.designs.map((d) => { const t = IXT.THEMES[d.theme], p = t.palettes[d.palette] || t.palettes[0]; const on = inv.theme === d.theme && inv.paletteIndex === d.palette && !inv.media.background; return `<button type="button" class="describe-pick ${on ? 'on' : ''}" data-theme-pick="${d.theme}" data-pal-pick="${d.palette}"><i style="background:linear-gradient(135deg,${p.bg} 50%,${p.accent} 50%)"></i><span><b>${esc(t.name.replace(' (blank)', ''))}</b><small>${esc(p.name)}${d.hits.length ? ' · matches “' + esc(d.hits.join(', ')) + '”' : ''}</small></span>${on ? '<em>On your card</em>' : ''}</button>`; }).join('')}</div>
-        <div class="describe-ai"><span>Want new artwork instead? AI can paint it${aiName ? ` in the <b>${esc(aiName)}</b> style` : ''}${colName && r.aiColors !== 'auto' ? ` with <b>${esc(colName.toLowerCase())}</b>` : ''}.</span><button type="button" class="btn sm" id="descAi">✨ Paint with AI</button></div>
+        ${H.store.aiSwitchedOff ? '' : `<div class="describe-ai"><span>Want new artwork instead? AI can paint it${aiName ? ` in the <b>${esc(aiName)}</b> style` : ''}${colName && r.aiColors !== 'auto' ? ` with <b>${esc(colName.toLowerCase())}</b>` : ''}.</span><button type="button" class="btn sm" id="descAi">✨ Paint with AI</button></div>`}
       </div>` : '<p class="small muted" style="margin:0">Try a few words about colours, style or mood, like “pastel floral” or “modern navy”.</p>') : ''}
     </div>`;
   }

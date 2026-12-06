@@ -427,6 +427,7 @@
       for (const x of data.rsvps || []) await this.put('rsvps', x);
     }
     get aiAvailable() { return false; } // AI designs need the online (Supabase) version
+    get aiSwitchedOff() { return false; } // Demo mode explains that AI needs the online version instead
     /* Paid sharing campaigns exist only in Production mode. Here sharing is always open and free. */
     async campaignState() { return { billing: false, campaign: { id: 'demo', status: 'sharing', can_share: true, demo: true }, quote: { payment_required: false, free_reason: 'demo' } }; }
     async campaignStart() { return (await this.campaignState()).campaign; }
@@ -609,7 +610,10 @@
     async exportAll() { throw new Error('Use the Supabase dashboard (Database > Backups) to back up production data.'); }
 
     /* AI card designs (server step: supabase/functions/generate-card-art) */
-    get aiAvailable() { return true; }
+    // On only when js/config.js says the AI picture functions are deployed on this project.
+    get aiAvailable() { return !!CFG.AI_IMAGES; }
+    // Online, but AI pictures are not switched on yet: hide the AI options instead of offering them.
+    get aiSwitchedOff() { return !CFG.AI_IMAGES; }
 
     /* Paid sharing campaigns (supabase/billing.sql + functions/sharing-campaign). The database decides
      * who pays and what; these only ask. Before billing.sql is installed, sharing stays open. */
@@ -671,13 +675,14 @@
       const { data } = await this.sb.auth.getSession();
       const token = data.session && data.session.access_token;
       if (!token) throw Object.assign(new Error('Please sign in again to make your cartoon.'), { code: 'auth' });
-      let res;
+      let res; const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 120000);
       try {
         res = await fetch(`${CFG.SUPABASE_URL.replace(/\/$/, '')}/functions/v1/make-caricature`, {
-          method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.SUPABASE_ANON_KEY, authorization: `Bearer ${token}` },
+          method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', apikey: CFG.SUPABASE_ANON_KEY, authorization: `Bearer ${token}` },
           body: JSON.stringify({ photo, scene, look }),
         });
-      } catch (e) { throw Object.assign(new Error('Could not reach the cartoon maker. Check your internet connection and try again.'), { code: 'network' }); }
+      } catch (e) { throw Object.assign(new Error(e.name === 'AbortError' ? 'The cartoon maker took too long. Please try again in a minute.' : 'Could not reach the cartoon maker. Check your internet connection and try again.'), { code: e.name === 'AbortError' ? 'timeout' : 'network' }); }
+      finally { clearTimeout(timer); }
       const j = await res.json().catch(() => ({}));
       if (res.status === 404) throw Object.assign(new Error('Making cartoons from photos is not switched on yet. You can pick a ready couple for now.'), { code: 'not_configured' });
       if (!res.ok) throw Object.assign(new Error(j.error || 'The cartoon maker had a problem. Please try again.'), { code: j.code || 'error', used: j.used, limit: j.limit });

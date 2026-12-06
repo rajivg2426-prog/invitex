@@ -51,6 +51,13 @@ w = fakeWorld({ aiStatus: 400, aiBody: 'blocked by safety' }); r = await handle(
 ok('AI refuses → plain message and the try is refunded', r.status === 422 && w.st.refunds === 1 && w.st.used === 0, j.error);
 w = fakeWorld(); r = await handle(req({ photo }), { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: 'svc' }, w.f);
 ok('no AI key → not_configured', r.status === 503);
+// a provider that never answers: the request is stopped and the try refunded (Issue: audit D6)
+{
+  const w2 = fakeWorld();
+  const hang = (url, init = {}) => String(url).includes('generativelanguage') ? new Promise((_, rej) => init.signal && init.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' })))) : w2.f(url, init);
+  const t0 = Date.now(); const r2 = await handle(req({ photo }), { ...env, AI_TIMEOUT_MS: '5000' }, hang); const j2 = await r2.json();
+  ok('AI that never answers → stopped after the timeout, try refunded', r2.status === 504 && j2.code === 'timeout' && w2.st.refunds === 1 && w2.st.used === 0 && Date.now() - t0 < 9000, `${r2.status} ${Date.now() - t0} ms`);
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

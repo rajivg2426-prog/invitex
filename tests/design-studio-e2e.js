@@ -1,5 +1,5 @@
 /* Design Studio (step 1) check: real live preview, preview pages, zoom, full screen,
- * sample details (never saved), four design options, bottom bar.
+ * sample details (never saved), the design options on one row, bottom bar.
  * Serve the repo (python3 -m http.server 8765) and run: node tests/design-studio-e2e.js [outDir]. Forces Demo/Local mode. */
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
@@ -18,7 +18,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   ok('preview shows the card itself, not the closed opening screen', (await fr.locator('#opener').count()) === 0 && (await fr.locator('#sec-opening').count()) === 1);
   ok('preview shows sample names before the host types', /Priya & Rohan/.test(await fr.locator('#sec-opening').innerText()));
   ok('preview says sample details are shown', await p.locator('#pvSample').isVisible());
-  ok('four design options sit on one row', await p.evaluate(() => new Set([...document.querySelectorAll('.way')].map((w) => Math.round(w.getBoundingClientRect().top))).size === 1));
+  ok('every design option sits on one row', await p.evaluate(() => new Set([...document.querySelectorAll('.way')].map((w) => Math.round(w.getBoundingClientRect().top))).size === 1));
   await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(300);
   ok('preview frame fits on screen while choosing', await p.evaluate(() => { const r = document.getElementById('pvFrame').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 2; }));
   await p.click('[data-pg=events]'); await p.waitForTimeout(1200);
@@ -55,12 +55,12 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   ok('occasion is a menu, not a sideways strip', (await p.locator('#galOcc').count()) === 1 && (await p.locator('.gal-tab').count()) === 0);
   ok('occasion menu lists every occasion', (await p.locator('#galOcc option').count()) >= 15);
   await p.selectOption('#galOcc', 'all'); await p.waitForTimeout(200);
-  ok('All shows the 26 ready designs (14 classic + 12 premium animated)', (await p.locator('.design-tile').count()) === 26 && /26 designs/.test(await p.innerText('.gal-sum')));
-  ok('each card has a name, description, favourite, quick look and compare', (await p.locator('.design-tile .dp-desc').count()) === 26 && (await p.locator('.design-tile [data-fav]').count()) === 26 && (await p.locator('.design-tile [data-quick]').count()) === 26 && (await p.locator('.design-tile [data-cmp]').count()) === 26);
+  ok('All shows the 30 ready designs (14 classic + 12 premium animated + 4 cartoon couple)', (await p.locator('.design-tile').count()) === 30 && /30 designs/.test(await p.innerText('.gal-sum')));
+  ok('each card has a name, description, favourite, quick look and compare', (await p.locator('.design-tile .dp-desc').count()) === 30 && (await p.locator('.design-tile [data-fav]').count()) === 30 && (await p.locator('.design-tile [data-quick]').count()) === 30 && (await p.locator('.design-tile [data-cmp]').count()) === 30);
   ok('the chosen design shows a Selected badge', (await p.locator('.design-tile.on .dp-badge').innerText()).includes('Selected'));
   await p.click('[data-gstyle=modern]'); await p.waitForTimeout(200);
   const modern = await p.locator('.design-pick').evaluateAll((els) => els.map((e) => e.dataset.themePick));
-  ok('Style: Modern hides traditional designs', modern.length > 0 && modern.length < 26 && !modern.includes('saffron-puja') && modern.includes('corporate-slate'), modern.join());
+  ok('Style: Modern hides traditional designs', modern.length > 0 && modern.length < 30 && !modern.includes('saffron-puja') && modern.includes('corporate-slate'), modern.join());
   await p.click('[data-gcol=blue]'); await p.waitForTimeout(200);
   const blue = await p.locator('.design-pick').evaluateAll((els) => els.map((e) => [e.dataset.themePick, e.dataset.palPick]));
   ok('Colour: Blue narrows further and shows each design in its blue colours', blue.length > 0 && blue.length < modern.length && blue.every(([, pal]) => pal != null), JSON.stringify(blue));
@@ -69,7 +69,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   await p.click('[data-gfav]'); await p.waitForTimeout(200);
   ok('empty state explains no match and offers Show all', (await p.locator('.gal-empty').count()) === 1, 'tiles before ' + nGreen);
   await p.click('#galClear2'); await p.waitForTimeout(200);
-  ok('Show all designs clears every filter', (await p.locator('.design-tile').count()) === 26 && (await p.locator('.gal-bar .chip.on').count()) === 0);
+  ok('Show all designs clears every filter', (await p.locator('.design-tile').count()) === 30 && (await p.locator('.gal-bar .chip.on').count()) === 0);
   await p.click('[data-fav="golden-anniversary"]'); await p.waitForTimeout(200);
   ok('heart saves a favourite', (await p.getAttribute('[data-fav="golden-anniversary"]', 'aria-pressed')) === 'true');
   await p.selectOption('#galSort', 'fav'); await p.waitForTimeout(200);
@@ -88,7 +88,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   ok('recently viewed lists it', (await p.locator('.recent-chip[data-quick="golden-anniversary"]').count()) === 1);
   // compare
   await p.check('[data-cmp="royal-maroon"]'); await p.check('[data-cmp="blush-rings"]'); await p.check('[data-cmp="minimal-ivory"]');
-  ok('compare allows up to three', (await p.locator('[data-cmp]:disabled').count()) === 23 && /3<\/b> of 3|3 of 3/.test(await p.innerText('.cmp-tray')));
+  ok('compare allows up to three', (await p.locator('[data-cmp]:disabled').count()) === 27 && /3<\/b> of 3|3 of 3/.test(await p.innerText('.cmp-tray')));
   await p.click('#cmpGo'); await p.waitForSelector('.cmp-modal');
   ok('compare shows three designs with colours, fonts and style', (await p.locator('.cmp-col').count()) === 3 && (await p.locator('.cmp-col .ql-facts').first().innerText()).includes('Fonts'));
   await p.screenshot({ path: OUT + '/4-compare.png' });
@@ -177,7 +177,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
     await m.goto(BASE + 'index.html#/new/birthday'); await m.waitForSelector('#designCard'); await m.waitForTimeout(1500);
     ok(name + ': no sideways scrolling', await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     ok(name + ': Preview button sits in the bottom bar, not over Next', await m.evaluate(() => { const a = document.getElementById('fabPv').getBoundingClientRect(), n = document.getElementById('nextBtn').getBoundingClientRect(); return a.width > 0 && (a.right <= n.left || a.left >= n.right); }));
-    if (name === 'phone') ok('phone: design options in two rows of two', await m.evaluate(() => new Set([...document.querySelectorAll('.way')].map((w) => Math.round(w.getBoundingClientRect().top))).size === 2));
+    if (name === 'phone') ok('phone: design options in two rows (three, then two)', await m.evaluate(() => new Set([...document.querySelectorAll('.way')].map((w) => Math.round(w.getBoundingClientRect().top))).size === 2));
     await m.click('#fabPv'); await m.waitForTimeout(1200);
     ok(name + ': Preview opens the card full screen with page buttons', await m.locator('.pv-pages').isVisible() && (await m.frameLocator('#pvIframe').locator('#opener').count()) === 0);
     await m.screenshot({ path: OUT + `/3-${name}-preview.png` });

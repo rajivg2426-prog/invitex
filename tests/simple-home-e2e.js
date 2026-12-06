@@ -68,7 +68,7 @@ async function setup(b, opts) {
 
     // the invitation page: only the tabs that apply
     await p.goto(BASE + 'index.html#/dash/' + id); await p.waitForSelector('.tabs');
-    ok(L('published invitation: Overview, Responses, Guests, Share (Check-in waits for the event)'), (await p.locator('.tab').allInnerTexts()).join(',') === 'Overview,Responses,Guests & reminders,Share');
+    ok(L('published invitation: Overview, Responses, Guests, Share and Check-in (to practise before the event)'), (await p.locator('.tab').allInnerTexts()).join(',') === 'Overview,Responses,Guests & reminders,Share,Check-in');
     ok(L('overview starts with four numbers, the rest one tap away'), await p.locator('#tabBody > .kpis .kpi').count() === 4 && !(await p.locator('.more-nums').evaluate(d => d.open)));
     await p.mouse.move(1, 1); await p.screenshot({ path: `${OUT}/${name}-3-invitation.png` });
     await p.click('.more-nums summary');
@@ -78,6 +78,8 @@ async function setup(b, opts) {
     ok(L('draft: only Overview and Guests'), (await p.locator('.tab').allInnerTexts()).join(',') === 'Overview,Guests & reminders');
     await p.click('[data-goto=responses]'); await p.waitForSelector('.tab.on >> text=Responses');
     ok(L('draft: "View all" still opens Responses'), true);
+    await p.goto(BASE + 'index.html#/dash/' + id + '/checkin'); await p.waitForSelector('#ciCard');
+    ok(L('weeks before the event, Check-in explains how to practise'), await p.locator('#ciPractice').isVisible(), await p.locator('#ciPractice').innerText().catch(() => ''));
     const today = await p.evaluate(async (id) => { const inv = await H.store.getInvitation(id); const d = new Intl.DateTimeFormat('en-CA', { timeZone: inv.timezone || 'Asia/Kolkata' }).format(new Date(Date.now() + 864e5)); inv.events[0].date = d; await H.store.saveInvitation(inv); await H.store.publish(inv); return d; }, id);
     await p.goto(BASE + 'index.html#/dash/' + id + '/overview'); await p.waitForSelector('.tabs');
     ok(L('Check-in appears from the day before the event'), (await p.locator('.tab').allInnerTexts()).includes('Check-in'), today);

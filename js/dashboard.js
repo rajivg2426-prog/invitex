@@ -29,15 +29,17 @@
   };
   let D = null;
 
-  // Only the tabs the host needs right now. A draft has no link yet, so nothing to share or reply to;
-  // Check-in appears from the day before the first event. A tab opened by its own link is always shown.
+  // Only the tabs the host needs right now. A draft has no link yet, so nothing to share or reply to.
+  // Check-in is there as soon as the invitation is published, so the host can practise scanning a
+  // guest pass before the event (a practice check-in can be undone). A tab opened by its own link is always shown.
   function tabsFor(inv, asked) {
     const pub = inv.status === 'published';
     const dates = (inv.events || []).map((e) => e.date).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '')).sort();
     let today;
     try { today = new Intl.DateTimeFormat('en-CA', { timeZone: inv.timezone || undefined }).format(new Date()); } catch (e) { today = new Date().toISOString().slice(0, 10); }
     const eve = dates.length ? new Date(Date.parse(dates[0] + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10) : '';
-    const show = { overview: true, guests: true, responses: pub, share: pub, checkin: pub && (!eve || today >= eve) };
+    const show = { overview: true, guests: true, responses: pub, share: pub, checkin: pub };
+    D.checkinEarly = pub && !!eve && today < eve ? dates[0] : '';
     return TABS.filter(([k]) => show[k] || k === asked);
   }
   // Open a tab even when it is folded away (the route then shows it).
@@ -786,6 +788,7 @@
       <div class="kpis" id="ciKpis"></div>
       <div class="grid2"><div class="card stack" id="ciCard"><h2>Verify a guest</h2>
         <p class="small muted">Scan the QR code on the guest's confirmation screen, scan it from a photo or screenshot, or type their reference (e.g. IVX-7K2M9Q).</p>
+        ${D.checkinEarly ? `<p class="notice small" id="ciPractice" style="margin:0">Your event starts on ${esc(IX.fmtDate(D.checkinEarly, D.inv.timezone))}. You can practise now: reply Yes to your own invitation, then scan the pass it shows. Afterwards, delete that practice reply in Responses so it is not counted.</p>` : ''}
         <div class="row scan-actions">
           <button type="button" class="btn primary" id="scan">📷 Start scanning</button>
           <label class="btn" id="scanFileBtn" for="scanFile" tabindex="0" role="button">🖼 Scan from photo</label>

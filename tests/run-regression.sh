@@ -40,6 +40,7 @@ case $GROUP in
     run "Copy engine" node tests/copy-engine-test.mjs
     run "Copy Edge Function" node tests/copy-function-test.mjs
     run "AI art Edge Function" node tests/ai-function-test.mjs
+    run "Cartoon couple Edge Function (make-caricature)" node tests/caricature-function-test.mjs
     ;;
   db)
     run "RSVP security (PR #40)" sh tests/rsvp-security-test.sh
@@ -48,12 +49,13 @@ case $GROUP in
     run "Payments Edge Functions (fake Razorpay)" bash -c 'sh tests/run-billing-sql.sh >/dev/null && node tests/payments-function-test.mjs'
     run "Design purchase Edge Function (fake Razorpay)" bash -c 'sh tests/run-marketplace-sql.sh >/dev/null && node tests/design-purchase-function-test.mjs'
     run "Configurable 50/50 designer split, sandbox sale + refund (Issue #57)" sh tests/run-marketplace-split-sql.sh
+    run "Schema, AI credits, admin, RSVP questions, time to first invitation" sh tests/run-schema-sql.sh
     ;;
   browser)
     export BROWSER
     if [ "$BROWSER" = chromium ]; then
       # the full browser suite (written for Chromium)
-      for t in e2e.js design-studio.js design-studio-e2e.js studio-e2e.js ai-studio.js ai-design-e2e.js reference-image.js calligraphy.js calligraphy-e2e.js calligraphy-pages-e2e.js calligraphy-export-e2e.js copy-studio-e2e.js copy-v2-e2e.js home-e2e.js settings-e2e.js sample-library-e2e.js whatsapp-card-e2e.js share-link-card-e2e.js share-card-photo-e2e.js; do
+      for t in e2e.js design-studio.js design-studio-e2e.js studio-e2e.js ai-studio.js ai-design-e2e.js reference-image.js calligraphy.js calligraphy-e2e.js calligraphy-pages-e2e.js calligraphy-export-e2e.js copy-studio-e2e.js copy-v2-e2e.js home-e2e.js settings-e2e.js sample-library-e2e.js whatsapp-card-e2e.js share-link-card-e2e.js share-card-photo-e2e.js simple-home-e2e.js; do
         run "$t" node "tests/$t"
       done
       if command -v psql >/dev/null && psql -d postgres -c 'select 1' >/dev/null 2>&1; then
@@ -66,6 +68,8 @@ case $GROUP in
     fi
     # guest-side suites run in both engines; premium designs on phone and desktop
     for t in guest-v2-e2e.js rsvp-onetap.js rsvp-integrity-e2e.js v24-e2e.js premium-gallery-e2e.js; do run "$t ($BROWSER)" node "tests/$t"; done
+    # Cartoon Couple: the 4 scenes on the guest page, own cartoon, editor, reduced motion (PR #69/#70)
+    run "caricature-e2e.js ($BROWSER)" node tests/caricature-e2e.js "tests/e2e-output/caricature-$BROWSER"
     # check-in QR scanner: real InviteX passes through ZXing/jsQR, photo upload, Undo; live fake camera in Chromium
     run "qr-checkin-e2e.js ($BROWSER)" node tests/qr-checkin-e2e.js "tests/e2e-output/qr-checkin-$BROWSER"
     # check-in in online mode: real supabase-js + real database rules in a throwaway PostgreSQL, with network delay

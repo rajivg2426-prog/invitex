@@ -20,7 +20,9 @@
 //   AI_PROVIDER             'google' or 'openai' (only needed when both keys are set)
 //   AI_CARICATURE_MODEL     override the model (default gemini-2.5-flash-image or gpt-image-2)
 //   AI_CARICATURE_IMAGES    1–3 cartoons per try, default 2
-//   ALLOWED_ORIGIN          e.g. https://rajivg2426-prog.github.io (default: any origin)
+//   ALLOWED_ORIGIN          e.g. https://invitex.pages.dev (default: any origin; set it in production)
+//   AI_TIMEOUT_MS           how long to wait for the image AI, default 90000
+// Use a PAID-tier Gemini key: on unpaid keys Google may use the photos to improve its products.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 //
 // The file has no imports so it can be pasted straight into the dashboard editor.
@@ -29,6 +31,22 @@ type Env = Record<string, string | undefined>;
 type Fetch = typeof fetch;
 const BUCKET = 'invite-media';
 const MAX_PHOTO_BYTES = 4_000_000;
+// Stop waiting for the image AI well before Supabase stops the function (150 s on the free plan),
+// so a slow provider ends in a refunded try instead of a lost one. AI_TIMEOUT_MS overrides it.
+const AI_TIMEOUT_MS = 90_000;
+
+// fetch with a deadline: a hung request becomes a clear "took too long" error.
+function withTimeout(f: Fetch, ms: number): Fetch {
+  return (async (url: any, init: any = {}) => {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    try { return await f(url, { ...init, signal: ctl.signal }); }
+    catch (e) {
+      if ((e as Error)?.name === 'AbortError') throw new UserError('The AI took too long to draw. Your try was not used. Please try again in a minute.', 504, 'timeout');
+      throw e;
+    } finally { clearTimeout(t); }
+  }) as Fetch;
+}
 
 /* ------------------------------------------------------------------ */
 /* Prompts                                                             */
@@ -178,7 +196,8 @@ export async function handle(req: Request, env: Env, f: Fetch = fetch): Promise<
   if (!take?.ok) return reply(402, { error: 'You have used all your free AI tries. You can still pick one of the ready cartoon couples.', code: 'no_credits', used: take?.used, limit: take?.limit });
 
   try {
-    const imgs = provider === 'openai' ? await openAi(prompt, photo, n, env, f) : await gemini(prompt, photo, n, env, f);
+    const ai = withTimeout(f, Math.max(5_000, parseInt(env.AI_TIMEOUT_MS || '', 10) || AI_TIMEOUT_MS));
+    const imgs = provider === 'openai' ? await openAi(prompt, photo, n, env, ai) : await gemini(prompt, photo, n, env, ai);
     if (!imgs.length) throw new UserError('The AI could not draw this photo. Please try a different photo of just the two of you.', 422, 'blocked');
     const batch = new Date().toISOString().replace(/[-:.TZ]/g, '').slice(0, 14) + '-' + crypto.randomUUID().slice(0, 6);
     const urls: string[] = [];
