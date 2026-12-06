@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><script src="art.js"></script></head><body style="background:#f4ead8"><div class="stage" id="s"></div>
+<script>
+const A=Art;
+const groom={skin:'#d9a07a',skinShade:'#b97f5c',hair:'#22150e',outfit:'#f4ead2',outfitShade:'#d8c7a2',trim:'#c9a24a',safa:'#c8243c',safaShade:'#8e1328',pants:'#f7f0e0',beard:true,stole:'#a3182f'};
+const bride={skin:'#e2ab86',skinShade:'#c48a66',hair:'#1c110b',lehenga:'#b0122f',lehengaShade:'#6e0a1d',blouse:'#a50f2b',veil:'#c4213e',gold:'#d8b25a'};
+const gp={...groom,jama:'#f8f1e2',jamaShade:'#d9cbb0',patka:'#2f6b4f',gold:'#d4a640',shoe:'#a8202f'};
+const bp={...bride,odhni:'#e0475f',ghagra:'#1d5a4a',ghagraShade:'#0d3328',choli:'#c9a227'};
+document.getElementById('s').innerHTML=`<svg viewBox="0 0 390 844"><defs>${A.filters()}${A.patterns()}${A.radial('mgShade',[[0.6,'#000',0],[1,'#7a2c00',0.35]])}${A.radial('chromeG',[[0,'#fff',0.9],[1,'#888',0.2]],0.35,0.35,0.7)}</defs>
+<g transform="translate(110 70) scale(0.62)">${A.groomFront(groom)}</g><g transform="translate(270 76) scale(0.58)">${A.brideFront(bride)}</g>
+<g transform="translate(90 560) scale(0.62)">${A.groomProfileStanding(gp)}</g><g transform="translate(300 560) scale(-0.6 0.6)">${A.brideProfileStanding(bp)}</g>
+</svg>`;
+</script></body></html>

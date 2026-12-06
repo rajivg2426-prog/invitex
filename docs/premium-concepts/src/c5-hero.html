@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><script src="art.js"></script><script src="scene.js"></script>
+<style>
+body{background:#2a0618}
+.k{top:118px;font:400 17px/1 'Tiro Devanagari Hindi';color:#ffd77a;letter-spacing:.06em}
+.names{top:142px;font:400 50px/1.15 'Rozha One';color:#fff1d6;text-shadow:0 3px 0 #8a1b3c,0 0 24px rgba(255,170,60,.45)}
+.names .h{color:#ffc94a;font-size:30px;margin:0 6px;position:relative;top:-6px}
+.en{top:212px;font:italic 500 16px/1 'Cormorant Garamond';color:#f8d8b8;letter-spacing:.06em}
+.bottom{bottom:30px}
+.dt{font:400 18px/1.45 'Tiro Devanagari Hindi';color:#fff1d6;margin-bottom:4px}
+.dt small{display:block;font:500 12px/1.5 Inter,sans-serif;letter-spacing:.18em;color:#f3c58a;text-transform:uppercase}
+.btn.v{margin-top:14px;background:linear-gradient(180deg,#ffcf5a,#f08a1c);color:#4a0a1e;font:700 16px/1 'Tiro Devanagari Hindi';letter-spacing:.02em;padding:14px 30px;box-shadow:0 8px 24px rgba(240,138,28,.35)}
+</style></head><body><div class="stage" id="s"></div>
+<script>
+const A=Art,S=Scene;A.reseed(44);
+const groom={skin:'#cf9168',skinShade:'#a96d48',hair:'#1a0f0a',outfit:'#f5e7c8',outfitShade:'#d9c39a',trim:'#d6a640',safa:'#c8102e',safaShade:'#860a1f',pants:'#f8f0df',pantsShade:'#ddd0b6',beard:false,eyes:'soft',stole:'#c8102e',garland:true,mala:false,shoe:'#c9a24a'};
+const bride={skin:'#dfa47e',skinShade:'#bb7f5a',hair:'#160c07',lehenga:'#a50d2a',lehengaShade:'#5a0716',blouse:'#9a0c27',veil:'#d4203f',veilOp:0.72,gold:'#e2b552',eyes:'soft',garland:true};
+let strands='';for(let i=0;i<14;i++){const x=10+i*28.5,len=60+((i*37)%5)*16+(Math.abs(i-6.5)<3?0:20);strands+=A.strand(x,-4,len,6.5)}
+let strands2='';for(let i=0;i<8;i++){strands2+=A.strand(0+i*6,-4,160+i*30,6)+A.strand(390-i*6,-4,160+i*30,6)}
+let crowd='';for(let i=0;i<11;i++){const x=-10+i*40+((i*13)%17),y=730+((i*29)%30);crowd+=`<g transform="translate(${x} ${y})"><circle cy="-26" r="22" fill="#14040c"/><path d="M-44 60 C-44 6 -30 -4 0 -4 C30 -4 44 6 44 60Z" fill="#14040c"/></g>`}
+const hands=`<g fill="#14040c"><path d="M60 720 L50 640 L58 636 L72 712Z"/><circle cx="54" cy="634" r="9"/><path d="M318 716 L330 650 L338 652 L330 716Z"/><circle cx="334" cy="646" r="8"/></g>`;
+const svg=`<svg viewBox="0 0 390 844"><defs>${A.filters()}${A.patterns()}
+${A.linear('bg',[[0,'#4a0a26'],[0.6,'#7a1238'],[1,'#2a0618']])}
+${A.linear('drape',[[0,'#b3164f'],[0.5,'#e0336e'],[1,'#8a0f3c']],0,0,1,0)}
+${A.linear('spot',[[0,'#fff4d0',0.55],[1,'#ffd27a',0]])}
+${A.radial('mgShade',[[0.6,'#000',0],[1,'#7a2c00',0.4]])}
+${A.radial('halo',[[0,'#ffe2a0',0.6],[0.5,'#ffb060',0.2],[1,'#ff8a40',0]])}
+${A.linear('crowdF',[[0,'#2a0618',0],[0.4,'#14040c',0.85],[1,'#0a0206',1]])}
+</defs>
+<rect width="390" height="844" fill="url(#bg)"/>
+<g opacity="0.95">${[0,1,2,3,4].map(i=>`<path d="M${-30+i*16} 0 C${-10+i*16} 200 ${-40+i*14} 400 ${-20+i*12} 680 L${10+i*16} 680 C${-6+i*16} 400 ${30+i*16} 200 ${14+i*16} 0Z" fill="url(#drape)" opacity="${0.5+i*0.1}"/>`).join('')}
+${[0,1,2,3,4].map(i=>`<path d="M${420-i*16} 0 C${400-i*16} 200 ${430-i*14} 400 ${410-i*12} 680 L${380-i*16} 680 C${396-i*16} 400 ${360-i*16} 200 ${376-i*16} 0Z" fill="url(#drape)" opacity="${0.5+i*0.1}"/>`).join('')}</g>
+<g filter="url(#blur4)">${A.bokeh(30,[40,240,310,300],['#ffd27a','#ffb060','#fff0c8'],3,9,0.7)}</g>
+<path d="M150 0 L240 0 L360 690 L30 690Z" fill="url(#spot)" filter="url(#blur8)"/>
+<ellipse cx="195" cy="470" rx="170" ry="220" fill="url(#halo)"/>
+<path d="M0 640 L390 640 L390 700 L0 700Z" fill="#5a0a24"/><path d="M0 640 L390 640 L390 650 L0 650Z" fill="#e2b552"/>
+<g>${Array.from({length:28},(_,i)=>A.marigold(7+i*14,656,7,i%2?'#f59a1b':'#ffcd3c'))}</g>
+<ellipse cx="195" cy="640" rx="130" ry="10" fill="#000" opacity="0.35"/>
+<g transform="translate(140 324) scale(0.7)">${A.groomFront(groom)}</g>
+<g transform="translate(248 330) scale(0.67)">${A.brideFront(bride)}</g>
+${strands2}${strands}
+${A.petals(46,[0,90,390,600],['#ff4d6d','#ffb21a','#ffd84a','#ffffff','#e0115f'],{min:0.5,max:1.1,op:0.95})}
+<g filter="url(#blur2)">${A.petals(14,[0,500,390,300],['#ff4d6d','#ffb21a','#ffd84a'],{min:1.2,max:1.9,op:0.9})}</g>
+<rect y="600" width="390" height="244" fill="url(#crowdF)"/>
+${crowd}
+<rect width="390" height="844" fill="#fff" filter="url(#grain)" opacity="0.35"/>
+</svg>`;
+document.getElementById('s').innerHTML=svg+S.topbar({bg:'rgba(42,6,24,.7)',border:'#e2b552',on:'#e2b552',onText:'#3a0a1e',text:'#ffd77a'}).replace('<span style="background:#e2b552;color:#3a0a1e">English</span><span style="color:#ffd77a">हिन्दी</span>','<span style="color:#ffd77a">English</span><span style="background:#e2b552;color:#3a0a1e">हिन्दी</span>')+
+`<div class="layer k">॥ जयमाला ॥</div>
+<div class="layer names">प्रिया<span class="h">♥</span>आदित्य</div>
+<div class="layer en">Priya &amp; Aaditya · the varmala</div>
+<div class="layer bottom"><div class="dt">रविवार, 24 जनवरी 2027 · शाम 7 बजे<small>Shree Ram Bagh · Jaipur</small></div><span class="btn v">निमंत्रण खोलें</span></div>`;
+</script></body></html>

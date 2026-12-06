@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><script src="art.js"></script><script src="scene.js"></script>
+<style>
+body{background:#f3e3c3}
+.pj{top:66px;font:700 20px/1 'Baloo Paaji 2';color:#6b1d2a;letter-spacing:.02em}
+.names{top:96px;font:400 64px/0.92 'Rozha One';color:#e5603f;text-shadow:3px 3px 0 #6b1d2a,6px 6px 0 rgba(47,127,122,.35);letter-spacing:.01em}
+.names .amp{display:block;font:400 34px/1.1 'Italianno';color:#2f7f7a;text-shadow:none}
+.tag{top:268px;font:italic 500 18px/1 'Cormorant Garamond';color:#2a1f1a}
+.ticket{bottom:26px;left:22px;right:22px;background:#fbf2dd;border:2px solid #2a1f1a;border-radius:10px;padding:12px 14px;display:flex;align-items:center;gap:12px;text-align:left;box-shadow:5px 5px 0 #2f7f7a}
+.ticket .d{flex:1;font:700 11px/1.5 Inter,sans-serif;letter-spacing:.12em;color:#2a1f1a;text-transform:uppercase}
+.ticket .d b{display:block;font:400 22px/1.1 'Rozha One';letter-spacing:0;text-transform:none;color:#6b1d2a}
+.ticket .go{background:#e5603f;color:#fff;font:700 12px/1 Inter,sans-serif;letter-spacing:.1em;padding:13px 14px;border-radius:8px;border:2px solid #2a1f1a;text-transform:uppercase}
+</style></head><body><div class="stage" id="s"></div>
+<script>
+const A=Art,S=Scene;A.reseed(31);
+const ink='#2a1f1a';
+const gp={skin:'#c98a60',skinShade:'#a5694a',hair:'#1a100b',safa:'#a3203a',safaShade:'#6b1325',beard:true,gold:'#e8a93a',sunglasses:true,ink};
+const bp={skin:'#dba27c',skinShade:'#b9805d',hair:'#1a100b',gold:'#e8a93a',ink};
+function riders(){
+ return `<g>
+ <path d="M-74 -214 C-120 -230 -170 -190 -214 -210 C-250 -226 -270 -200 -300 -214 C-272 -170 -230 -186 -196 -170 C-150 -150 -110 -176 -76 -186Z" fill="#f08a6b" opacity="0.95"/>
+ <path d="M-74 -214 C-120 -230 -170 -190 -214 -210 C-250 -226 -270 -200 -300 -214" stroke="#e8a93a" stroke-width="3" fill="none"/>
+ <path d="M-110 -112 C-128 -80 -150 -40 -164 -14 C-130 -4 -80 -2 -36 -10 C-44 -50 -50 -90 -52 -112Z" fill="#d8304a"/>
+ <path d="M-110 -112 C-128 -80 -150 -40 -164 -14 C-130 -4 -80 -2 -36 -10 C-44 -50 -50 -90 -52 -112Z" fill="url(#butti)" opacity="0.8"/>
+ <path d="M-164 -14 C-130 -4 -80 -2 -36 -10 L-38 -22 C-80 -14 -130 -16 -160 -26Z" fill="#e8a93a"/>
+ <path d="M-164 -14 C-176 -30 -190 -40 -200 -36 C-186 -28 -178 -18 -170 -10Z" fill="#d8304a" opacity="0.8"/>
+ <path d="M-104 -110 L-56 -110 L-58 -186 C-70 -196 -92 -196 -100 -186Z" fill="#e8a93a"/>
+ <path d="M-104 -110 L-56 -110 L-58 -186 C-70 -196 -92 -196 -100 -186Z" fill="url(#zari)" opacity="0.5"/>
+ <path d="M-86 -200 L-74 -200 L-72 -186 L-88 -186Z" fill="${bp.skinShade}"/>
+ <path d="M-64 -180 C-50 -160 -40 -146 -26 -140 L-24 -128 C-44 -132 -60 -146 -72 -164Z" fill="${bp.skin}"/>
+ ${[0,1,2,3].map(i=>`<rect x="${-46+i*3}" y="-150" width="3" height="11" rx="1" transform="rotate(-50 ${-46+i*3} -145)" fill="${i%2?'#f3e7cf':'#b5122c'}"/>`).join('')}
+ <g transform="translate(-76 -228) scale(0.82)">${A.profileHead(bp,'bride')}</g>
+ <path d="M-62 -260 C-80 -270 -104 -262 -110 -240 C-116 -220 -104 -206 -96 -202 L-82 -236 Z" fill="#f08a6b" opacity="0.9"/>
+ <path d="M-40 -96 L44 -108 L50 -88 L-30 -84Z" fill="#f7efe0"/>
+ <path d="M30 -106 L52 -28 L66 -30 L48 -108Z" fill="#f7efe0"/><path d="M50 -30 C62 -34 74 -30 80 -24 L48 -22Z" fill="#b8862e"/>
+ <path d="M-44 -94 L24 -96 L28 -194 C14 -204 -14 -204 -32 -192Z" fill="#f4ead2"/>
+ <path d="M-44 -94 L24 -96 L28 -194 C14 -204 -14 -204 -32 -192Z" fill="url(#zari)" opacity="0.25"/>
+ <path d="M-44 -94 L24 -96 L20 -108 L-42 -106Z" fill="#c9a24a"/>
+ <path d="M8 -196 L12 -96" stroke="#c9a24a" stroke-width="3"/>
+ <path d="M-2 -212 L12 -210 L14 -194 L-4 -194Z" fill="${gp.skinShade}"/>
+ <path d="M10 -188 C24 -172 36 -160 50 -152 C66 -164 80 -176 92 -186 L98 -178 C84 -164 68 -148 52 -138 C34 -146 18 -160 4 -176Z" fill="#efe3c8"/>
+ <ellipse cx="96" cy="-186" rx="7" ry="6" fill="${gp.skin}"/>
+ <g transform="translate(6 -238) scale(0.86)">${A.profileHead(gp,'groom')}</g>
+ </g>`}
+let rays='';for(let i=0;i<24;i++){const a=i/24*Math.PI*2,a2=(i+0.5)/24*Math.PI*2;rays+=`<path d="M195 520 L${195+Math.cos(a)*700} ${520+Math.sin(a)*700} L${195+Math.cos(a2)*700} ${520+Math.sin(a2)*700}Z" fill="${i%2?'#f3e3c3':'#f0cf8a'}"/>`}
+const svg=`<svg viewBox="0 0 390 844"><defs>${A.filters()}${A.patterns()}
+${A.radial('chromeG',[[0,'#fff',0.9],[1,'#888',0.2]],0.35,0.35,0.7)}
+<pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#2a1f1a"/></pattern>
+${A.radial('vg',[[0.6,'#6b3a1a',0],[1,'#6b3a1a',0.35]])}
+</defs>
+<rect width="390" height="844" fill="#f3e3c3"/>
+${rays}
+<g transform="translate(0 -60)"><circle cx="195" cy="520" r="128" fill="#e5603f"/><circle cx="195" cy="520" r="128" fill="url(#dots)" opacity="0.12"/>
+<g fill="#2f7f7a"><path d="M0 560 L40 548 L60 556 L92 520 L110 524 L118 500 L128 500 L134 470 L140 500 L150 500 L160 528 L196 512 L230 530 L248 492 L256 468 L262 492 L270 520 L300 506 L330 540 L360 528 L390 544 L390 600 L0 600Z"/></g>
+<g fill="#25625f">${[[134,470],[256,468]].map(([x,y])=>`<circle cx="${x}" cy="${y+8}" r="9"/>`).join('')}<path d="M188 512 C188 486 214 486 214 512Z"/></g>
+<path d="M0 598 L390 598 L390 924 L0 924Z" fill="#e7c98f"/>
+<path d="M150 598 L240 598 L390 760 L390 924 L0 924 L0 760Z" fill="#4a3a33"/>
+<g stroke="#f3e3c3" stroke-width="5" stroke-dasharray="18 16">${'<path d="M195 600 L195 844"/>'}</g>
+<g stroke="${ink}" stroke-width="2.4" stroke-linecap="round" opacity="0.75"><path d="M10 620 L70 620"/><path d="M0 650 L50 650"/><path d="M20 690 L60 690"/><path d="M0 590 L36 590"/></g>
+<g transform="translate(222 730) scale(0.86)">${A.scooter({body:'#5fb3a6',bodyShade:'#3f8f84',chrome:'#d9d4cc'})}${riders()}
+</g>
+</g><rect width="390" height="844" fill="url(#vg)"/>
+<rect width="390" height="844" fill="#fff" filter="url(#halftone)" opacity="0.8"/>
+<rect width="390" height="844" fill="#5a3a1a" filter="url(#grain)" opacity="0.6"/>
+<rect x="8" y="8" width="374" height="828" rx="6" fill="none" stroke="${ink}" stroke-width="2"/>
+</svg>`;
+document.getElementById('s').innerHTML=svg+S.topbar({bg:'#fbf2dd',border:ink,on:'#2f7f7a',onText:'#fff',text:ink,second:'ਪੰਜਾਬੀ'})+
+`<div class="layer pj">ਵਿਆਹ ਦਾ ਸੱਦਾ</div>
+<div class="layer names">Noor<span class="amp">and</span>Aryan</div>
+<div class="layer tag">“Chalo, ek lambi sawaari pe…”</div>
+<div class="layer ticket"><div class="d"><b>Sat · 11 Dec 2027</b>Ranjit Vilas · Amritsar</div><span class="go">Hop on ›</span></div>`;
+</script></body></html>

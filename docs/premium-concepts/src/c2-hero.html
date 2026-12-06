@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><script src="art.js"></script><script src="scene.js"></script>
+<style>
+body{background:#07161c}
+.kick{top:92px;font:600 10.5px/1 Inter,sans-serif;letter-spacing:.42em;color:#f3d9a4;opacity:.85}
+.names{top:116px;font:500 54px/0.95 'Cormorant Garamond';background:linear-gradient(180deg,#fff6dc 10%,#f1c87a 55%,#c48a35 95%);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 4px 18px rgba(255,190,90,.35))}
+.names i{font:400 50px/1 'Great Vibes';display:block;margin:2px 0 4px}
+.date{top:296px;font:500 13px/1 Inter,sans-serif;letter-spacing:.5em;color:#fbe6bd;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.bottom{bottom:30px}
+.venue{font:italic 500 17px/1.3 'Cormorant Garamond';color:#fbe6bd;margin-bottom:14px;text-shadow:0 2px 10px #000}
+.btn.play{background:rgba(255,236,200,.14);border:1px solid rgba(255,220,160,.6);color:#fff3da;backdrop-filter:blur(8px);letter-spacing:.14em}
+</style></head><body><div class="stage" id="s"></div>
+<script>
+const A=Art,S=Scene;A.reseed(5);
+const groom={skin:'#d6976d',skinShade:'#a96a45',hair:'#1a0f0a',outfit:'#1d2f52',outfitShade:'#111c33',trim:'#e0b55e',safa:'#f1dcc0',safaShade:'#c9ab84',pants:'#efe3cc',pantsShade:'#cdbfa5',beard:true,shade3d:true,stole:'#7b1f36',shoe:'#c4964a'};
+const bride={skin:'#e3a985',skinShade:'#bd7d5a',hair:'#170d08',lehenga:'#d9737f',lehengaShade:'#8f3346',blouse:'#c95f6e',veil:'#f2a7a5',veilOp:0.6,gold:'#e7c06c',shade3d:true};
+let lights='';
+for(let r=0;r<4;r++){const y0=70+r*70;for(let i=0;i<=40;i++){const t=i/40,x=-20+430*t,y=y0+Math.sin(t*Math.PI)*60;lights+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${1.6+r*0.3}" fill="#ffd894"/>`}}
+let rays='';[[300,-40,120,900,0.13],[340,-40,220,900,0.09],[260,-40,40,900,0.07]].forEach(([x1,y1,x2,y2,o])=>{rays+=`<polygon points="${x1-18},${y1} ${x1+18},${y1} ${x2+90},${y2} ${x2-90},${y2}" fill="#ffd9a0" opacity="${o}"/>`});
+const svg=`<svg viewBox="0 0 390 844"><defs>${A.filters()}${A.patterns()}
+${A.linear('bg',[[0,'#06141b'],[0.5,'#123038'],[1,'#2a1a12']])}
+${A.radial('face3d',[[0,'#fff',0.28],[0.45,'#fff',0],[1,'#401a0c',0.4]],0.38,0.3,0.75)}
+${A.linear('body3d',[[0,'#fff',0.16],[0.3,'#fff',0],[0.75,'#000',0.22],[1,'#000',0.45]],0,0,1,0)}
+${A.linear('skirt3d',[[0,'#fff',0.2],[0.35,'#fff',0],[0.8,'#2a0010',0.3],[1,'#2a0010',0.5]],0,0,1,0)}
+${A.radial('warm',[[0,'#ffcf8a',0.55],[0.6,'#ff9a4a',0.12],[1,'#ff9a4a',0]])}
+${A.radial('mgShade',[[0.6,'#000',0],[1,'#7a2c00',0.4]])}
+${A.linear('fadeB',[[0,'#07161c',0],[0.55,'#07161c',0.75],[1,'#050d10',0.97]])}
+${A.linear('fadeT',[[0,'#050d10',0.85],[1,'#050d10',0]])}
+</defs>
+<rect width="390" height="844" fill="url(#bg)"/>
+<g filter="url(#blur4)" opacity="0.9">
+ <g fill="#2c4a4c">${[30,110,280,360].map(x=>`<rect x="${x-9}" y="170" width="18" height="520"/>`).join('')}</g>
+ <path d="M10 180 Q195 60 380 180" stroke="#c99a54" stroke-width="10" fill="none" opacity="0.5"/>
+ <g fill="#d8a352" opacity="0.6">${[30,110,280,360].map(x=>`<rect x="${x-14}" y="160" width="28" height="14"/>`).join('')}</g>
+</g>
+<g filter="url(#blur2)">${lights}</g>
+<g filter="url(#glow)" opacity="0.8">${lights}</g>
+<g filter="url(#blur8)">${A.bokeh(26,[0,60,390,520],['#ffd08a','#ffb36b','#ffe7b8','#ff8a6b'],6,22,0.55)}</g>
+<g filter="url(#blur8)">${rays}</g>
+<ellipse cx="195" cy="470" rx="190" ry="250" fill="url(#warm)"/>
+<ellipse cx="195" cy="800" rx="170" ry="18" fill="#000" opacity="0.4" filter="url(#blur4)"/>
+<g transform="translate(137 410) scale(0.8)">${A.groomFront(groom)}</g>
+<g transform="translate(254 418) scale(0.76)">${A.brideFront(bride)}</g>
+<g filter="url(#blur2)">${A.petals(16,[0,330,390,360],['#ff9fae','#ffd27a','#fff0d6','#e2465f'],{min:0.6,max:1.2,op:0.95})}</g>
+<g filter="url(#blur8)">${A.marigold(18,760,46,'#f59a1b','#ffcd3c')}${A.marigold(70,820,40,'#ffcd3c','#f59a1b')}${A.marigold(372,700,44,'#c4153a','#e9465f')}${A.marigold(350,800,50,'#f59a1b','#ffcd3c')}${A.leaf(0,690,-30,70,'#2f5a2a')}${A.leaf(390,650,200,70,'#2f5a2a')}</g>
+<rect y="560" width="390" height="284" fill="url(#fadeB)"/>
+<rect y="0" width="390" height="140" fill="url(#fadeT)"/>
+<rect width="390" height="844" fill="#fff" filter="url(#grain)" opacity="0.35"/>
+<rect width="390" height="8" fill="#000"/><rect y="836" width="390" height="8" fill="#000"/>
+</svg>`;
+document.getElementById('s').innerHTML=svg+S.topbar({bg:'rgba(0,0,0,.35)',border:'rgba(255,220,160,.45)',on:'rgba(255,230,190,.9)',onText:'#1a1209',text:'#fbe6bd'})+
+`<div class="layer kick">TWO FAMILIES PRESENT</div>
+<div class="layer names">Ishita<i>&amp;</i>Kabir</div>
+<div class="layer date">06 · 03 · 2027</div>
+<div class="layer bottom"><div class="venue">The wedding premiere · The Grand Bagh, Udaipur</div><span class="btn play">▶&nbsp; Play the invitation</span></div>`;
+</script></body></html>

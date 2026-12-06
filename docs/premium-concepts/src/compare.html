@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../../fonts/calligraphy/fonts.css">
+<style>*{margin:0;box-sizing:border-box}body{width:900px;background:#f4efe6;font-family:Inter,sans-serif;color:#1c1a17;padding:34px 30px 30px}
+h1{font:600 30px/1.1 'Cormorant Garamond';text-align:center}h1 small{display:block;font:500 12px/2 Inter;letter-spacing:.3em;color:#8b7a5c;text-transform:uppercase}
+.row{display:flex;gap:26px;justify-content:center;margin-top:22px}.col{text-align:center}.col img{height:760px;border-radius:26px;box-shadow:0 12px 34px rgba(0,0,0,.18);border:6px solid #1c1a17}
+.tag{display:inline-block;font:700 12px/1 Inter;letter-spacing:.16em;text-transform:uppercase;padding:8px 14px;border-radius:99px;margin-bottom:12px}
+.old .tag{background:#ddd5c6;color:#5a5348}.new .tag{background:#1c1a17;color:#f3e3bc}
+ul{margin:22px auto 0;max-width:780px;font:400 15px/1.5 Inter;color:#3a352e;padding-left:20px}li{margin:4px 0}</style></head><body>
+<h1 id="h"></h1><div class="row"><div class="col old"><span class="tag">Current</span><br><img id="a"></div><div class="col new"><span class="tag">New concept</span><br><img id="b"></div></div><ul id="l"></ul>
+<script>
+const q=new URLSearchParams(location.search);const k=q.get('k');
+const D={
+dance:['Palace arch dance','1 · Royal Rajasthan Heritage','/tmp/out/cc-dance-2-card.png','../mockups/1-royal-rajasthan-a-cover.png',['Childlike round heads become adult figures in Rajput miniature-painting profile','Plain cream jama replaced by angarkha, patka sash, pearls, talwar and jutti; bride in ghagra, odhni, nath and chooda','Flat background replaced by a dusk palace, lake, cypress trees and lanterns, framed by a carved jharokha arch','Rounded display font replaced by Cormorant small caps, Great Vibes and Tiro Devanagari']],
+scooter:['Scooter ride','4 · Vintage Scooter Love Story','/tmp/out/cc-scooter-2-card.png','../mockups/4-vintage-scooter-a-cover.png',['A clip-art scooter becomes a retro Bollywood poster with a sunburst, halftone and print grain','Profile riders: groom in safa and aviators, bride side-saddle with her dupatta flying in the wind','Punjabi heading in Baloo Paaji, letterpress names in Rozha One','Event details become a cinema-ticket card']],
+ghar:['Shaadi ka ghar','2 · Cinematic 3D Wedding','/tmp/out/cc-ghar-2-card.png','../mockups/2-cinematic-3d-a-cover.png',['A flat house front becomes a night mandap with fairy lights, bokeh, light rays and depth-of-field marigolds','Couple drawn with volume shading, rim glow and full bridal detail','Movie-poster typography: gold gradient serif and script','Note: this is a 2D mock of the 3D look. True 3D needs AI art or a 3D render']],
+varmala:['Varmala','5 · Grand Varmala Celebration','/tmp/out/cc-varmala-2-card.png','../mockups/5-grand-varmala-a-cover.png',['A single arch becomes a full stage with marigold strands, fuchsia drapes, a spotlight and a crowd silhouette','Thick marigold-and-rose varmalas on both, falling petals, bride in a fully embroidered red lehenga','Hindi-first layout with Rozha One Devanagari names and an English sub-line','Calm, closed-eye expressions in place of wide cartoon grins']]}[k];
+h.innerHTML=`<small>${D[0]} → ${D[1]}</small>Current vs new direction`;a.src=D[2];b.src=D[3];l.innerHTML=D[4].map(x=>`<li>${x}</li>`).join('');
+</script></body></html>
