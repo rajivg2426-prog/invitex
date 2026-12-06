@@ -81,7 +81,7 @@ const ok = (t, c, n = '') => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   await p.click('#openStudio'); await p.waitForSelector('.cs-card');
   await p.locator('.cs-card').nth(0).locator('[data-act=use]').click();
   await p.waitForSelector('.modal');
-  ok('asks before replacing a hand-written line', /Replace lines you wrote yourself/.test(await p.locator('.modal').innerText()) && /Welcome/.test(await p.locator('.modal-b').innerText()));
+  ok('asks before replacing a hand-written line', /Replace lines you wrote yourself/.test(await p.locator('.modal').innerText()) && /Opening line/.test(await p.locator('.modal-b').innerText()));
   await p.click('.modal-f >> text=Keep my lines');
   await p.click('#csBack2'); await p.waitForSelector('#tf-welcome');
   ok('"Keep my lines" keeps the hand-written welcome', (await field('welcome')) === 'Our own welcome, typed by hand.');

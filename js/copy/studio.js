@@ -13,7 +13,7 @@
 (function () {
   'use strict';
   const C = () => window.IXCopy;
-  const FIELD_LABEL = { familyName: 'Top line', subtitle: 'Line under the names', welcome: 'Welcome', message: 'Main message', thankyou: 'Thank-you' };
+  const FIELD_LABEL = { familyName: 'Top line', subtitle: 'Line under the names', welcome: 'Opening line', message: 'Main message', thankyou: 'Thank-you' };
   const LETTERS = 'ABCDE';
   const APPROACH_LABEL = { heart: 'Opens with feeling', invite: 'Invitation first', story: 'Personal opening', gratitude: 'Starts with your guests', moment: 'Date first' };
   const RELATION_LABEL = { '': 'Not specified', family: 'Family & relatives', friends: 'Friends', colleagues: 'Colleagues', community: 'Community members', mixed: 'A mix of everyone' };

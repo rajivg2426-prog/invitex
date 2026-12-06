@@ -1179,7 +1179,7 @@
         <summary><span class="fp-n">☰</span><span><b>All details</b><small>Optional: wording, family names, more events (Mehendi, Reception…), address, Maps link, contact, languages</small></span></summary>
         <div class="fp-body" id="fpWords"></div></details>
       ${panel('fpPhotos', '＋', 'Photos, logo &amp; music', g === 'corp' ? 'Optional: speaker or company photos, logo, background music' : 'Optional: couple or family photos, gallery, logo, music, voice message')}
-      ${panel('fpMessage', '✎', 'Main invitation message', 'Already written in your chosen style – open to read or change it')}`;
+      ${panel('fpMessage', '✎', 'Main invitation message', 'Comes right after your opening line. Already written in your chosen style – open to read or change it')}`;
     step3(body.querySelector('#fpWords'));
     wireQuick(body);
     body.querySelector('#fpAll').addEventListener('toggle', (e) => { W.allOpen = e.target.open; try { localStorage.setItem('ivx-alldetails', e.target.open ? '1' : '0'); } catch (_) { /* storage blocked */ } });
@@ -1365,6 +1365,36 @@
       close: () => { W.studio = false; W.pvWording = null; pushPreview(); step3(body); body.scrollIntoView && body.scrollIntoView({ block: 'start' }); },
     });
   }
+  /* The Invitation card, in the order guests read it: 1. opening line, 2. main message.
+   * A small live preview under the fields shows exactly that, so nobody has to guess which line comes first. */
+  const plainMsg = (html) => {
+    const d = document.createElement('div');
+    d.innerHTML = IX.sanitizeHTML(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|h\d|li)>/gi, '$&\n');
+    return (d.textContent || '').split('\n').map((x) => x.trim()).filter(Boolean).join('\n');
+  };
+  function orderPreview(L) {
+    const inv = W.inv, t = inv.text[L] || {};
+    const on = (id) => inv.design.sections[id] !== false;
+    const w = on('welcome') ? (t.welcome || '').trim() : '', m = on('message') ? plainMsg(t.message) : '';
+    if (!w && !m) return '<p class="io-empty">Your opening line and main message will appear here.</p>';
+    return `<b class="io-pv-h">${esc(window.ixT ? window.ixT(L, 'invitation') : 'Invitation')}</b>
+      ${w ? `<p class="io-pv-1"><span class="io-tag">1</span>${IX.nl2br(esc(w))}</p>` : ''}
+      ${m ? `<p class="io-pv-2"><span class="io-tag">2</span>${IX.nl2br(esc(m.length > 260 ? m.slice(0, 257).trim() + '…' : m))}</p>` : ''}`;
+  }
+  function inviteOrder(L) {
+    const inv = W.inv;
+    const wOff = inv.design.sections.welcome === false;
+    return `<div class="io-box" id="ioBox">
+      <div class="io-head"><b>Invitation card</b><span class="tiny muted">Guests read these two parts together, in this order</span></div>
+      <div class="field"><label for="tf-welcome"><span class="io-n">1</span> Opening line <span class="tiny muted">(first, short)</span></label>
+        <textarea class="input" id="tf-welcome" lang="${L}" data-k="text.${L}.welcome" placeholder="e.g. A warm welcome to every friend and relative joining the celebrations." rows="2"></textarea>
+        ${wOff ? '<span class="hint">Switched off in “Look &amp; sections”, so guests won’t see it.</span>' : ''}</div>
+      <div class="field"><span class="io-lbl"><span class="io-n">2</span> Main message <span class="tiny muted">(comes right after)</span></span>
+        <button type="button" class="btn sm" id="ioEditMsg">✎ Write or change the main message</button></div>
+      <div class="io-pv" aria-live="polite"><span class="io-pv-cap">How guests will see it</span><div id="ioPv">${orderPreview(L)}</div></div>
+    </div>`;
+  }
+  const refreshOrder = () => { const L = W.lang; document.querySelectorAll('#ioPv, #ioPv4').forEach((el) => (el.innerHTML = orderPreview(L))); };
   function step3(body) {
     if (W.studio && window.IXStudio) return openStudio(body);
     const inv = W.inv, L = W.lang;
@@ -1392,8 +1422,8 @@
         ${tf('familyName', 'Small line at the top', 'e.g. Together with their families')}
         ${tf('title', cat.id === 'wedding' || cat.id === 'engagement' ? 'Names of the couple' : 'Event title', cat.id === 'wedding' ? 'Aarav & Diya' : 'e.g. Riya turns 5!', false, true)}
         ${tf('subtitle', 'Line under the names', cat.id === 'wedding' ? 'Invite you to celebrate their wedding' : 'e.g. You are invited')}
-        ${tf('welcome', 'Welcome line', 'A warm line to greet your guests. It opens your invitation message.', true)}
         ${tf('hostName', 'Invited by (host names)', 'e.g. The Sharma Family')}
+        ${inviteOrder(L)}
         ${tf('thankyou', 'Thank-you at the end', 'Your presence and blessings mean the world to us.', true)}
         <details class="more more-text"><summary>More text (optional): special instructions, extra information</summary>
           ${tf('instructions', 'Special instructions', 'Parking, gifts, timings, children…', true)}
@@ -1426,6 +1456,12 @@
       </div>
       </details>`;
     bind(body);
+    body.querySelector('#tf-welcome')?.addEventListener('input', refreshOrder);
+    const iem = body.querySelector('#ioEditMsg');
+    if (iem) iem.onclick = () => {
+      const d = document.getElementById('fpMessage');
+      if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); setTimeout(() => document.getElementById('rte')?.focus(), 350); }
+    };
     const md = body.querySelector('.more-details'); if (md) md.addEventListener('toggle', () => (W.moreOpen = md.open));
     // writing studio
     const os = body.querySelector('#openStudio');
@@ -1558,8 +1594,9 @@
   function step4(body) {
     const inv = W.inv, L = W.lang;
     body.innerHTML = `<div class="card stack">
-      <h2>Invitation message</h2>
+      <h2><span class="io-n">2</span> Main message</h2>
       ${langTabs(L)}
+      <p class="tiny muted" style="margin:0">It comes right after your opening line (1), inside the same Invitation card. Change the opening line under “All details”.</p>
       <div class="rte">
         <div class="rte-bar" role="toolbar" aria-label="Formatting">
           <button type="button" data-cmd="bold" aria-label="Bold"><b>B</b></button><button type="button" data-cmd="italic" aria-label="Italic"><i>I</i></button><button type="button" data-cmd="underline" aria-label="Underline"><u>U</u></button>
@@ -1572,6 +1609,7 @@
         </div>
         <div class="rte-body" id="rte" contenteditable="true" lang="${L}" role="textbox" aria-multiline="true" aria-label="Invitation message in ${esc(LANGS[L])}" data-placeholder="Write your invitation message here…"></div>
       </div>
+      <div class="io-pv" aria-live="polite"><span class="io-pv-cap">How guests will see it</span><div id="ioPv4">${orderPreview(L)}</div></div>
       <p class="tiny muted">Typing in Hindi or Punjabi: use your phone keyboard's हिन्दी / ਪੰਜਾਬੀ layout, or a tool such as Google Input Tools on a computer. All Unicode languages are supported.</p>
     </div>
     <div class="card cs-entry">
@@ -1580,7 +1618,7 @@
     </div>`;
     const rte = body.querySelector('#rte');
     rte.innerHTML = IX.sanitizeHTML(inv.text[L].message || '');
-    const sync = () => { inv.text[L].message = IX.sanitizeHTML(rte.innerHTML); changed(); };
+    const sync = () => { inv.text[L].message = IX.sanitizeHTML(rte.innerHTML); changed(); refreshOrder(); };
     rte.addEventListener('input', sync);
     rte.addEventListener('paste', (e) => {
       e.preventDefault();

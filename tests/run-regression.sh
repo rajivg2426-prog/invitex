@@ -55,7 +55,7 @@ case $GROUP in
     export BROWSER
     if [ "$BROWSER" = chromium ]; then
       # the full browser suite (written for Chromium)
-      for t in e2e.js design-studio.js design-studio-e2e.js studio-e2e.js ai-studio.js ai-design-e2e.js reference-image.js calligraphy.js calligraphy-e2e.js calligraphy-pages-e2e.js calligraphy-export-e2e.js copy-studio-e2e.js copy-v2-e2e.js home-e2e.js settings-e2e.js sample-library-e2e.js whatsapp-card-e2e.js share-link-card-e2e.js share-card-photo-e2e.js simple-home-e2e.js; do
+      for t in e2e.js design-studio.js design-studio-e2e.js studio-e2e.js ai-studio.js ai-design-e2e.js reference-image.js calligraphy.js calligraphy-e2e.js calligraphy-pages-e2e.js calligraphy-export-e2e.js copy-studio-e2e.js copy-v2-e2e.js home-e2e.js settings-e2e.js sample-library-e2e.js whatsapp-card-e2e.js share-link-card-e2e.js share-card-photo-e2e.js simple-home-e2e.js invite-order-e2e.js; do
         run "$t" node "tests/$t"
       done
       if command -v psql >/dev/null && psql -d postgres -c 'select 1' >/dev/null 2>&1; then
