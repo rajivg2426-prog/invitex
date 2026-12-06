@@ -67,7 +67,7 @@ case $GROUP in
       fi
     fi
     # guest-side suites run in both engines; premium designs on phone and desktop
-    for t in guest-v2-e2e.js rsvp-onetap.js rsvp-integrity-e2e.js v24-e2e.js premium-gallery-e2e.js; do run "$t ($BROWSER)" node "tests/$t"; done
+    for t in guest-v2-e2e.js rsvp-onetap.js rsvp-integrity-e2e.js v24-e2e.js premium-gallery-e2e.js welcome-merge-e2e.js; do run "$t ($BROWSER)" node "tests/$t"; done
     # Cartoon Couple: the 4 scenes on the guest page, own cartoon, editor, reduced motion (PR #69/#70)
     run "caricature-e2e.js ($BROWSER)" node tests/caricature-e2e.js "tests/e2e-output/caricature-$BROWSER"
     # check-in QR scanner: real InviteX passes through ZXing/jsQR, photo upload, Undo; live fake camera in Chromium

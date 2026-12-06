@@ -1392,7 +1392,7 @@
         ${tf('familyName', 'Small line at the top', 'e.g. Together with their families')}
         ${tf('title', cat.id === 'wedding' || cat.id === 'engagement' ? 'Names of the couple' : 'Event title', cat.id === 'wedding' ? 'Aarav & Diya' : 'e.g. Riya turns 5!', false, true)}
         ${tf('subtitle', 'Line under the names', cat.id === 'wedding' ? 'Invite you to celebrate their wedding' : 'e.g. You are invited')}
-        ${tf('welcome', 'Welcome message', 'A warm line to greet your guests', true)}
+        ${tf('welcome', 'Welcome line', 'A warm line to greet your guests. It opens your invitation message.', true)}
         ${tf('hostName', 'Invited by (host names)', 'e.g. The Sharma Family')}
         ${tf('thankyou', 'Thank-you at the end', 'Your presence and blessings mean the world to us.', true)}
         <details class="more more-text"><summary>More text (optional): special instructions, extra information</summary>

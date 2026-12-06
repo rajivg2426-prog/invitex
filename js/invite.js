@@ -310,6 +310,16 @@
   const h2 = (id, text) => `<h2 class="ix-h2" id="h-${id}">${esc(text)}</h2>`;
 
   const shown = (inv, id) => !!inv.design.sections[id] && inv.design.sectionOrder.includes(id);
+  // The welcome line and the main invitation said the same thing twice, one after the other.
+  // When both are on and filled in, the welcome line becomes the opening line of the Invitation card.
+  // A ready-made picture card may already print the welcome line on the opening screen.
+  const welcomeInHero = (inv) => !!(inv.design.market && inv.design.market.image
+    && (inv.design.market.zones || []).some((z) => z.key === 'message'));
+  const mergedWelcome = (inv) => !welcomeInHero(inv) && shown(inv, 'welcome') && shown(inv, 'message')
+    && !!M.txt(inv, S.lang, 'welcome') && !!M.txt(inv, S.lang, 'message');
+  // The first section below the opening screen (what the scroll arrow points to)
+  const firstSec = (inv) => inv.design.sectionOrder.find((x) => x !== 'opening' && inv.design.sections[x]
+    && !(x === 'welcome' && (mergedWelcome(inv) || welcomeInHero(inv)))) || 'rsvp';
   const schedEvents = (inv) => (inv.events || []).filter((e) => e.name || e.date);
   const venueEvent = (inv) => firstEvent(inv) || (inv.events || [])[0];
   // "Save the date" and "Get directions" appear once on the card. With a single
@@ -339,7 +349,7 @@
       })() : '';
       const mk = inv.design && inv.design.market && inv.design.market.image ? inv.design.market : null;
       if (mk) return marketCard(ctx, mk, ev);
-      if (S.callig) return `<section class="ix-hero ix-callig" id="sec-opening" aria-label="${esc(ctx.title)}"><div class="ix-callig-card">${S.callig.svg}</div>${isPrint ? '' : `<a href="#sec-${(inv.design.sectionOrder.find((x) => x !== 'opening' && inv.design.sections[x])) || 'rsvp'}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`}</section>`;
+      if (S.callig) return `<section class="ix-hero ix-callig" id="sec-opening" aria-label="${esc(ctx.title)}"><div class="ix-callig-card">${S.callig.svg}</div>${isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`}</section>`;
       // Cartoon Couple designs: the animated scene with the couple and the names in big letters
       if (window.IXCaricature && IXCaricature.is(inv.theme)) {
         const cp = inv.design.couple || {};
@@ -353,7 +363,7 @@
           details: `${host || isPreview ? `<p class="ix-kicker"${ed('familyName')}>${esc(host)}</p>` : ''}${dateBlock}
             ${ev && ev.venue ? `<p class="ix-hero-venue">${esc(ev.venue)}${ev.city ? `<br><small>${esc(ev.city)}</small>` : ''}</p>` : ''}
             ${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}`,
-          scroll: isPrint ? '' : `<a href="#sec-${(inv.design.sectionOrder.find((x) => x !== 'opening' && inv.design.sections[x])) || 'rsvp'}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`,
+          scroll: isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`,
         });
       }
       return `<section class="ix-hero" id="sec-opening" aria-label="${esc(ctx.title)}">
@@ -371,12 +381,12 @@
           ${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}
         </div>
         ${decoB(ctx)}
-        ${isPrint ? '' : `<a href="#sec-${(inv.design.sectionOrder.find((x) => x !== 'opening' && inv.design.sections[x])) || 'rsvp'}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`}
+        ${isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`}
       </section>`;
     },
     welcome(ctx) {
       const w = M.txt(ctx.inv, S.lang, 'welcome');
-      if (!w) return '';
+      if (!w || mergedWelcome(ctx.inv) || welcomeInHero(ctx.inv)) return '';
       return sec('welcome', `${h2('welcome', t('welcome'))}${divider(ctx)}<p class="ix-lead"${ed('welcome')}>${IX.nl2br(w)}</p>`);
     },
     hosts(ctx) {
@@ -391,7 +401,8 @@
     message(ctx) {
       const m = M.txt(ctx.inv, S.lang, 'message');
       if (!m) return '';
-      return sec('message', `${h2('message', t('invitation'))}${divider(ctx)}<div class="ix-rich"${isPreview ? ' data-edit="message" data-edit-rich="1"' : ''}>${IX.sanitizeHTML(m)}</div>`, 'ix-card');
+      const w = mergedWelcome(ctx.inv) ? M.txt(ctx.inv, S.lang, 'welcome') : '';
+      return sec('message', `${h2('message', t('invitation'))}${divider(ctx)}${w ? `<p class="ix-lead ix-welcome-line"${ed('welcome')}>${IX.nl2br(w)}</p>` : ''}<div class="ix-rich"${isPreview ? ' data-edit="message" data-edit-rich="1"' : ''}>${IX.sanitizeHTML(m)}</div>`, 'ix-card');
     },
     countdown(ctx) {
       const ev = firstEvent(ctx.inv);
@@ -711,7 +722,7 @@
       const al = z.align === 'left' ? 'flex-start' : z.align === 'right' ? 'flex-end' : 'center';
       return `<div class="ix-mk-z${lines === 1 ? ' one' : ''}" data-k="${esc(z.key)}" style="left:${z.x * 100}%;top:${z.y * 100}%;width:${z.w * 100}%;height:${z.h * 100}%;justify-content:${al};text-align:${esc(z.align || 'center')};font-family:var(--f-${font});font-size:${fs.toFixed(2)}cqw${pal.text ? ';color:' + esc(pal.text) : ''}" data-fs="${fs.toFixed(2)}"><span${key ? ed(key) : ''}>${esc(text)}</span></div>`;
     }).join('');
-    const next = (inv.design.sectionOrder.find((x) => x !== 'opening' && inv.design.sections[x])) || 'rsvp';
+    const next = firstSec(inv);
     return `<section class="ix-hero ix-market" id="sec-opening" aria-label="${esc(ctx.title)}">
       ${S.guest ? `<p class="ix-greet">${esc(t('dear'))} ${esc(S.guest.name)},</p>` : ''}
       <div class="ix-mk-card" style="aspect-ratio:${W}/${Hh};--mk-ar:${(W / Hh).toFixed(4)}"><img src="${esc(mk.image)}" alt="" fetchpriority="high" decoding="async">${zones}</div>

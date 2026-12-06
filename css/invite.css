@@ -108,6 +108,7 @@ body.layout-square .ix-hero { min-height: min(100svh, 720px); }
 .ix-divider { width: 160px; margin: .2rem auto 1.2rem; }
 .ix-divider svg { width: 100%; height: auto; display: block; }
 .ix-lead { font-size: 1.15em; font-family: var(--f-head); }
+.ix-welcome-line { margin: 0 0 1rem; }
 .ix-muted { color: var(--muted); }
 .ix-small { font-size: .85em; color: var(--muted); margin: .2rem 0; }
 .center { text-align: center; justify-content: center; }
