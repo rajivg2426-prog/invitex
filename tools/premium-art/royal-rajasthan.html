@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Source of the Royal Rajasthan Heritage artwork layers. Rendered to WebP by build.sh.
+     ?layer=sky|palace|terrace|couple|thumb   Scene box: 310 x 470 design units. -->
+<style>html,body{margin:0;width:310px;height:470px;overflow:hidden;background:transparent}svg{display:block}</style>
+<script src="art.js"></script><script src="scene.js"></script></head><body>
+<script>
+const A=Art,S=Scene;A.reseed(21);
+const layer=new URLSearchParams(location.search).get('layer')||'thumb';
+const gold='#d9ae4e';
+const gp={skin:'#c98c64',skinShade:'#a86e4b',hair:'#1b0f09',safa:'#e3a21a',safaShade:'#a86a0c',beard:true,jama:'#fbf4e4',jamaShade:'#d8c8a8',patka:'#7d1230',gold:gold,pants:'#9b1530',shoe:'#7d1230',hold:'lotus'};
+const bp={skin:'#d79f78',skinShade:'#b8805c',hair:'#160c07',odhni:'#d43d5a',ghagra:'#14524a',ghagraShade:'#06281f',choli:'#c99a2c',gold:gold};
+let stars='';for(let i=0;i<26;i++)stars+=`<circle cx="${60+A.rnd()*270}" cy="${90+A.rnd()*110}" r="${(0.4+A.rnd()*0.9).toFixed(1)}" fill="#fff" opacity="${(0.3+A.rnd()*0.6).toFixed(2)}"/>`;
+const defs=`<defs>${A.filters()}${A.patterns()}${A.linear('sky',[[0,'#1f1d4a'],[0.45,'#7b3a6b'],[0.75,'#d9786a'],[1,'#f5b76a']])}${A.linear('lake',[[0,'#d98a6c'],[1,'#3a2a55']])}${A.radial('sunG',[[0,'#fff3c8'],[0.4,'#ffd27a',0.9],[1,'#ff9a5a',0]])}${A.linear('floorShade',[[0,'#3e0a16',0.05],[1,'#3e0a16',0.3]])}</defs>`;
+const L={
+ sky:`<rect x="0" y="0" width="390" height="560" fill="url(#sky)"/>${stars}<circle cx="252" cy="300" r="70" fill="url(#sunG)"/>`,
+ palace:`<path d="M30 330 C90 300 140 318 200 300 C260 286 300 310 360 296 L360 360 L30 360Z" fill="#6b3a63" opacity="0.8"/>${S.palace(200,330,0.82,'#4a2550','#ffcf7a')}
+  <rect x="0" y="330" width="390" height="70" fill="url(#lake)"/><g opacity="0.35" transform="translate(0 660) scale(1 -1)">${S.palace(200,330,0.82,'#4a2550','#ffcf7a')}</g>
+  ${S.cypress(70,420,170,'#1f3a2a')}${S.cypress(104,420,120,'#274a34')}${S.cypress(320,420,170,'#1f3a2a')}${S.cypress(286,420,120,'#274a34')}`,
+ terrace:`<path d="M0 392 L390 392 L390 560 L0 560Z" fill="url(#tiles)"/><rect x="0" y="392" width="390" height="10" fill="#c9a24a"/><rect x="0" y="380" width="390" height="14" fill="#efe1c3"/>
+  ${[56,96,136,176,216,256,296,336].map(x=>`<path d="M${x} 380 L${x} 366 Q${x+20} 352 ${x+40} 366 L${x+40} 380" fill="none" stroke="#d9c39a" stroke-width="2"/>`).join('')}
+  <rect x="0" y="392" width="390" height="168" fill="url(#floorShade)"/>`,
+ couple:`<ellipse cx="135" cy="512" rx="58" ry="7" fill="#000" opacity="0.25"/><ellipse cx="258" cy="512" rx="64" ry="7" fill="#000" opacity="0.25"/>
+  <g transform="translate(132 280) scale(0.585)">${A.groomProfileStanding(gp)}</g><g transform="translate(260 284) scale(-0.57 0.57)">${A.brideProfileStanding(bp)}</g>`,
+};
+L.thumb=L.sky+L.palace+L.terrace+L.couple;
+// The scene box is x 40..350, y 60..530 of the 390 x 844 concept page.
+document.body.innerHTML=`<svg width="310" height="470" viewBox="40 60 310 470" xmlns="http://www.w3.org/2000/svg">${defs}${L[layer]}</svg>`;
+</script></body></html>

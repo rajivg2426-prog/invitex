@@ -55,8 +55,8 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   ok('occasion is a menu, not a sideways strip', (await p.locator('#galOcc').count()) === 1 && (await p.locator('.gal-tab').count()) === 0);
   ok('occasion menu lists every occasion', (await p.locator('#galOcc option').count()) >= 15);
   await p.selectOption('#galOcc', 'all'); await p.waitForTimeout(200);
-  ok('All shows the 30 ready designs (14 classic + 12 premium animated + 4 cartoon couple)', (await p.locator('.design-tile').count()) === 30 && /30 designs/.test(await p.innerText('.gal-sum')));
-  ok('each card has a name, description, favourite, quick look and compare', (await p.locator('.design-tile .dp-desc').count()) === 30 && (await p.locator('.design-tile [data-fav]').count()) === 30 && (await p.locator('.design-tile [data-quick]').count()) === 30 && (await p.locator('.design-tile [data-cmp]').count()) === 30);
+  ok('All shows the 31 ready designs (14 classic + 12 premium animated + 4 cartoon couple + 1 premium artistic)', (await p.locator('.design-tile').count()) === 31 && /31 designs/.test(await p.innerText('.gal-sum')));
+  ok('each card has a name, description, favourite, quick look and compare', (await p.locator('.design-tile .dp-desc').count()) === 31 && (await p.locator('.design-tile [data-fav]').count()) === 30 && (await p.locator('.design-tile [data-quick]').count()) === 30 && (await p.locator('.design-tile [data-cmp]').count()) === 30);
   ok('the chosen design shows a Selected badge', (await p.locator('.design-tile.on .dp-badge').innerText()).includes('Selected'));
   await p.click('[data-gstyle=modern]'); await p.waitForTimeout(200);
   const modern = await p.locator('.design-pick').evaluateAll((els) => els.map((e) => e.dataset.themePick));
@@ -69,7 +69,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   await p.click('[data-gfav]'); await p.waitForTimeout(200);
   ok('empty state explains no match and offers Show all', (await p.locator('.gal-empty').count()) === 1, 'tiles before ' + nGreen);
   await p.click('#galClear2'); await p.waitForTimeout(200);
-  ok('Show all designs clears every filter', (await p.locator('.design-tile').count()) === 30 && (await p.locator('.gal-bar .chip.on').count()) === 0);
+  ok('Show all designs clears every filter', (await p.locator('.design-tile').count()) === 31 && (await p.locator('.gal-bar .chip.on').count()) === 0);
   await p.click('[data-fav="golden-anniversary"]'); await p.waitForTimeout(200);
   ok('heart saves a favourite', (await p.getAttribute('[data-fav="golden-anniversary"]', 'aria-pressed')) === 'true');
   await p.selectOption('#galSort', 'fav'); await p.waitForTimeout(200);

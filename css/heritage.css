@@ -1,0 +1,80 @@
+/* InviteX 3.2 Premium Artistic templates (js/motion/heritage.js).
+ * Pilot: Royal Rajasthan Heritage. The artwork is one responsive SVG made of layers
+ * (WebP pictures + small SVG pieces); the words are normal text under it.
+ * Motion is slow and calm: a gentle camera push-in on the scene, the couple rising
+ * into place, lanterns swaying, stars twinkling and the lake shimmering. "Reduce
+ * motion", "Animation: none" and print get the finished still picture. */
+@font-face { font-family: 'IX Cormorant SC'; font-weight: 500; font-display: swap; src: url('../fonts/calligraphy/cormorantsc-500.ttf') format('truetype'); }
+@font-face { font-family: 'IX Cormorant SC'; font-weight: 600; font-display: swap; src: url('../fonts/calligraphy/cormorantsc-600.ttf') format('truetype'); }
+@font-face { font-family: 'IX Tiro Devanagari'; font-display: swap; src: url('../fonts/calligraphy/tirodevanagarihindi-400.ttf') format('truetype'); }
+@font-face { font-family: 'IX Tiro Gurmukhi'; font-display: swap; src: url('../fonts/calligraphy/tirogurmukhi-400.ttf') format('truetype'); }
+
+.rr-hero { --rr-display: 'IX Cormorant SC', var(--f-head); }
+.lang-hi .rr-hero { --rr-display: 'IX Tiro Devanagari', 'Tiro Devanagari Hindi', var(--f-head); }
+.lang-pa .rr-hero { --rr-display: 'IX Tiro Gurmukhi', 'Noto Sans Gurmukhi', var(--f-head); }
+
+.rr-hero.ix-hero { min-height: auto; padding: 3.4rem 0 5rem; justify-content: flex-start; }
+.rr-amp { font: 400 1.15em/0 'Great Vibes', var(--f-script); color: var(--gold); letter-spacing: 0; margin: 0 .12em; }
+.lang-hi .rr-amp, .lang-pa .rr-amp { font-family: inherit; font-size: 1em; }
+.rr-stage { position: relative; width: min(100%, 460px); margin: 0 auto; aspect-ratio: 390 / 520; container-type: inline-size; isolation: isolate; }
+.rr-stage .rr-art { display: block; width: 100%; height: 100%; }
+@media (min-width: 560px) { .rr-hero.ix-hero { padding-top: 4.6rem; } }
+
+.rr-words { position: relative; z-index: 2; width: min(100% - 2.4rem, 26rem); margin: -.4rem auto 0; text-align: center; }
+.rr-line { margin: 0 0 .5rem; font: 400 1.18rem/1.3 'IX Tiro Devanagari', 'Tiro Devanagari Hindi', 'IX Tiro Gurmukhi', var(--f-head); color: var(--gold); letter-spacing: .04em; }
+.rr-title.ix-title { margin: 0 0 .5rem; font: 600 calc(clamp(2rem, 9.6vw, 2.9rem) * var(--scale))/1.12 var(--rr-display); letter-spacing: .05em; color: var(--text); text-shadow: 0 2px 14px color-mix(in srgb, var(--bg) 60%, transparent); overflow-wrap: normal; word-break: normal; }
+.lang-hi .rr-title.ix-title, .lang-pa .rr-title.ix-title { font-weight: 400; letter-spacing: 0; line-height: 1.3; }
+.rr-sub { margin: 0 auto .9rem; max-width: 22rem; font: italic 400 1.08rem/1.4 var(--f-head); color: var(--muted); }
+.rr-words .ix-greet { margin: 0 0 .5rem; }
+.rr-details .ix-kicker { color: var(--gold); margin-top: .4rem; }
+.rr-details .ix-datebar { color: var(--text); margin: .9rem auto; }
+.rr-details .ix-datebar > span:first-child, .rr-details .ix-datebar > span:last-child { border-color: color-mix(in srgb, var(--gold) 70%, transparent); }
+.rr-details .ix-datebig b { color: var(--gold); }
+.rr-details .ix-hero-venue { color: var(--gold); font-family: var(--rr-display); letter-spacing: .14em; }
+.rr-hero .ix-scroll { color: var(--gold); }
+
+/* ---- calm motion ---- */
+.rr-l, .rr-lantern, .rr-star, .rr-shimmer, .rr-photo { transform-box: view-box; }
+.rr-sky { transform-origin: 195px 300px; animation: rr-push 16s cubic-bezier(.25,.6,.3,1) both, rr-drift 28s 16s ease-in-out infinite alternate; }
+.rr-palace { transform-origin: 195px 330px; animation: rr-palace 14s cubic-bezier(.25,.6,.3,1) both; }
+.rr-terrace { transform-origin: 195px 460px; animation: rr-terrace 12s cubic-bezier(.25,.6,.3,1) both; }
+.rr-couple { transform-origin: 195px 520px; animation: rr-rise 1.8s .5s cubic-bezier(.2,.7,.2,1) both; }
+.rr-photo { transform-origin: 195px 300px; animation: rr-push 14s cubic-bezier(.25,.6,.3,1) both; }
+.rr-lantern { animation: rr-sway 6s ease-in-out infinite alternate; }
+.rr-lantern-r { animation-delay: -3s; animation-duration: 7s; }
+.rr-glow { animation: rr-flicker 3.2s ease-in-out infinite; }
+.rr-lantern-r .rr-glow { animation-delay: -1.4s; }
+.rr-star { animation: rr-twinkle 4s calc(var(--i) * -.7s) ease-in-out infinite; }
+.rr-shimmer line { animation: rr-shimmer 7s ease-in-out infinite alternate; }
+.rr-shimmer line:nth-child(2n) { animation-delay: -2.5s; animation-duration: 9s; }
+.rr-words > * { animation: rr-fade 1.4s both; }
+.rr-words > :nth-child(2) { animation-delay: .5s; } .rr-words > :nth-child(3) { animation-delay: .8s; } .rr-words > :nth-child(4) { animation-delay: 1.05s; } .rr-words > :nth-child(5) { animation-delay: 1.25s; }
+/* wait behind the opening doors, then play */
+body.locked .rr-hero * { animation-play-state: paused; }
+
+@keyframes rr-push { from { transform: scale(1.1); } to { transform: scale(1); } }
+@keyframes rr-drift { from { transform: scale(1) translateX(0); } to { transform: scale(1.03) translateX(-4px); } }
+@keyframes rr-palace { from { transform: translateY(10px) scale(1.06); } to { transform: none; } }
+@keyframes rr-terrace { from { transform: translateY(14px) scale(1.04); } to { transform: none; } }
+@keyframes rr-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes rr-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+@keyframes rr-flicker { 0%, 100% { opacity: .18; } 45% { opacity: .32; } 60% { opacity: .22; } }
+@keyframes rr-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes rr-shimmer { from { transform: translateX(-6px); opacity: .25; } to { transform: translateX(6px); opacity: .7; } }
+@keyframes rr-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) { .rr-hero, .rr-hero * { animation: none !important; } }
+.anim-none .rr-hero *, .is-print .rr-hero *, .is-preview.anim-none .rr-hero * { animation: none !important; }
+
+/* ---- the rest of the card in the same royal style ---- */
+body.pm-d-pa-royal-rajasthan {
+  background-image:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--gold) 10%, transparent) 0 1px, transparent 1px 15px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--gold) 10%, transparent) 0 1px, transparent 1px 15px);
+}
+body.pm-d-pa-royal-rajasthan .ix-sec { border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); outline: 1px solid color-mix(in srgb, var(--gold) 25%, transparent); outline-offset: -6px; border-radius: 4px; background: color-mix(in srgb, var(--text) 4%, var(--bg)); }
+body.pm-d-pa-royal-rajasthan .ix-h2 { font-family: 'IX Cormorant SC', var(--f-head); letter-spacing: .06em; color: var(--text); }
+body.pm-d-pa-royal-rajasthan.lang-hi .ix-h2 { font-family: 'IX Tiro Devanagari', var(--f-head); letter-spacing: 0; }
+body.pm-d-pa-royal-rajasthan.lang-pa .ix-h2 { font-family: 'IX Tiro Gurmukhi', var(--f-head); letter-spacing: 0; }
+body.pm-d-pa-royal-rajasthan .ix-btn-primary { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 70%, #fff), var(--gold) 55%, color-mix(in srgb, var(--gold) 80%, #000)); color: var(--on-accent); border: 0; }
+body.is-print .rr-stage { break-inside: avoid; }

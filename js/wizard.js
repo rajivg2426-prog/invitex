@@ -315,7 +315,7 @@
     w.trash.clear();
   }
 
-  const TEXT_KEYS = ['title', 'subtitle', 'hostName', 'familyName', 'welcome', 'message', 'instructions', 'extraInfo', 'thankyou'];
+  const TEXT_KEYS = ['coupleLine', 'title', 'subtitle', 'hostName', 'familyName', 'welcome', 'message', 'instructions', 'extraInfo', 'thankyou'];
   // Show (and for the main message, open) the form field matching a line clicked on the card.
   function focusField(key, lang, inline) {
     if (!TEXT_KEYS.includes(key)) return;
@@ -1420,6 +1420,7 @@
         ${studioEntry}
         <p class="tiny muted" style="margin:0">The fields are in the same order as they appear on the card, top to bottom.</p>
         ${tf('familyName', 'Small line at the top', 'e.g. Together with their families')}
+        ${window.IXHeritage && IXHeritage.is(inv.theme) ? tf('coupleLine', 'Blessing above the names', IXHeritage.templateOf(inv.theme).line[L] || IXHeritage.templateOf(inv.theme).line.en) : ''}
         ${tf('title', cat.id === 'wedding' || cat.id === 'engagement' ? 'Names of the couple' : 'Event title', cat.id === 'wedding' ? 'Aarav & Diya' : 'e.g. Riya turns 5!', false, true)}
         ${tf('subtitle', 'Line under the names', cat.id === 'wedding' ? 'Invite you to celebrate their wedding' : 'e.g. You are invited')}
         ${tf('hostName', 'Invited by (host names)', 'e.g. The Sharma Family')}

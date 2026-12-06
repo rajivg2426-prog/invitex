@@ -18,9 +18,9 @@ const stub = (r) => r.fulfill({ status: 200, contentType: 'text/javascript', bod
     await p.goto(BASE + 'index.html#/new/wedding'); await p.waitForSelector('#designCard'); await p.waitForTimeout(800);
     ok(`${label}: three steps Choose, Personalise, Preview & Share`, (await p.locator('.step-tab').allInnerTexts()).map((t) => t.replace(/^\d\s*/, '').trim()).join(',') === 'Choose,Personalise,Preview & Share');
     await p.selectOption('#galOcc', 'all'); await p.waitForTimeout(300);
-    ok(`${label}: 30 designs in All (4 cartoon couples), 16 marked Premium animated`, (await p.locator('.design-tile').count()) === 30 && (await p.locator('.design-tile.premium').count()) === 16);
+    ok(`${label}: 31 designs in All (4 cartoon couples, 1 premium artistic), 17 marked Premium animated`, (await p.locator('.design-tile').count()) === 31 && (await p.locator('.design-tile.premium').count()) === 17);
     await p.click('[data-gmotion]'); await p.waitForTimeout(300);
-    ok(`${label}: Premium animated filter shows only the 16 premium designs`, (await p.locator('.design-tile').count()) === 16 && /16 designs/.test(await p.innerText('.gal-sum')));
+    ok(`${label}: Premium animated filter shows only the 17 premium designs`, (await p.locator('.design-tile').count()) === 17 && /17 designs/.test(await p.innerText('.gal-sum')));
     await p.selectOption('#galOcc', 'birthday'); await p.waitForTimeout(300);
     const bday = await p.locator('.design-tile [data-theme-pick]:not([data-pal-pick])').evaluateAll((els) => els.map((e) => e.dataset.themePick));
     ok(`${label}: occasion filter works with it (birthday)`, bday.includes('candy-celebration') && !bday.includes('palace-gold'), bday.join());
