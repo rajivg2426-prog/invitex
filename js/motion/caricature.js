@@ -79,7 +79,7 @@
     const stache = L.moustache || L.beard ? `<path d="M-15 12 q8 -7 15 -2 q7 -5 15 2 q-8 5 -15 1 q-7 4 -15 -1z" fill="${hair}"/>` : '';
     const head = `<g transform="translate(0 -138)"><g class="cc-head">
       <ellipse cx="-41" cy="4" rx="7" ry="10" fill="${skin}"/><ellipse cx="41" cy="4" rx="7" ry="10" fill="${skin}"/>
-      <ellipse cx="0" cy="2" rx="42" ry="46" fill="${skin}"/>${beard}${eyes(L.glasses, skin)}${smile}${stache}${safa}</g></g>`;
+      <ellipse cx="0" cy="2" rx="42" ry="46" fill="${skin}"/><path d="M-33 -10 Q-39 17 -20 36 Q-38 27 -40 4Z" fill="#743d32" opacity=".12"/><ellipse cx="-12" cy="-23" rx="19" ry="8" fill="#fff" opacity=".13"/>${beard}${eyes(L.glasses, skin)}${smile}${stache}${safa}</g></g>`;
     const neck = `<path d="M-9 -104 h18 v14 h-18z" fill="${skin}"/>`;
     const A = o.arms || [[22, -14], [-22, 14]];
     return `<g class="cc-person cc-groom"><g class="cc-sway">${legs}
@@ -99,13 +99,14 @@
         ${R(7, (i) => `<circle cx="${-48 + i * 16}" cy="${128 + Math.abs(3 - i) * 2}" r="2.4" fill="${border}"/>`)}`;
     const blouse = `<path d="M-26 -92 Q-32 -40 -24 -4 Q0 4 24 -4 Q32 -40 26 -92 Q0 -100 -26 -92Z" fill="${p.blouse || lh}"/><path d="M-22 -20 Q0 -12 22 -20 v8 Q0 -4 -22 -12z" fill="${skin}"/>
       <path d="M-14 -96 Q0 -78 14 -96" stroke="${border}" stroke-width="5" fill="none"/>${R(5, (i) => `<circle cx="${-10 + i * 5}" cy="${-84 + Math.abs(2 - i) * -2}" r="2.6" fill="${border}"/>`)}`;
+    const embroidery = side ? "" : R(5, (i) => `<g transform="translate(${(i-2)*19} ${108+Math.abs(i-2)*5})" opacity=".8"><path d="M0 -8 Q8 0 0 8 Q-8 0 0 -8Z" fill="none" stroke="${border}" stroke-width="1.4"/><circle r="2" fill="${border}"/></g>`);
     const dupatta = o.veil ? '' : `<path d="M22 -92 Q-10 -40 -30 10 Q-24 16 -16 12 Q4 -36 30 -82Z" fill="${dup}" opacity=".85"/><path d="M-30 10 Q-24 16 -16 12" stroke="${border}" stroke-width="3" fill="none"/>`;
     const veil = o.veil ? `<path d="M-50 -170 Q0 -214 50 -170 Q62 -100 58 -30 Q30 -40 30 -90 Q22 -150 0 -158 Q-22 -150 -30 -90 Q-34 -40 -62 -20 Q-60 -110 -50 -170Z" fill="${dup}" opacity=".93"/><path d="M-50 -170 Q0 -214 50 -170" stroke="${border}" stroke-width="5" fill="none"/>` : '';
     const nath = L.nath ? `<circle cx="9" cy="10" r="7" fill="none" stroke="${border}" stroke-width="2"/>` : '';
     const head = `<g transform="translate(0 -136)"><g class="cc-head">
       ${o.veil ? '' : `<circle cx="30" cy="-34" r="18" fill="${hair}"/>${R(7, (i) => `<circle cx="${30 + 19 * Math.cos(i * 0.6 - 1.2)}" cy="${-34 + 19 * Math.sin(i * 0.6 - 1.2)}" r="3.4" fill="#fffdf4"/>`)}`}
       <path d="M-40 4 Q-46 -48 0 -50 Q46 -48 40 4 Q44 40 34 60 L-34 60 Q-44 40 -40 4Z" fill="${hair}"/>
-      <ellipse cx="0" cy="4" rx="37" ry="42" fill="${skin}"/>
+      <ellipse cx="0" cy="4" rx="37" ry="42" fill="${skin}"/><path d="M-29 -8 Q-35 18 -16 35 Q-32 27 -35 5Z" fill="#743d32" opacity=".12"/><ellipse cx="-10" cy="-20" rx="16" ry="7" fill="#fff" opacity=".14"/>
       <path d="M-38 -4 Q-30 -42 0 -42 Q30 -42 38 -4 Q26 -30 2 -32 Q-24 -30 -38 -4Z" fill="${hair}"/><path d="M0 -42 V-30" stroke="#c0392b" stroke-width="2.5"/>
       <path d="M0 -42 V-26" stroke="${border}" stroke-width="1.6"/><circle cx="0" cy="-22" r="4.6" fill="${border}"/><circle cx="0" cy="-22" r="2" fill="#c0392b"/>
       <circle cx="0" cy="-10" r="2.8" fill="#c0392b"/>
@@ -115,7 +116,7 @@
     const neck = `<path d="M-8 -104 h16 v12 h-16z" fill="${skin}"/><path d="M-13 -94 Q0 -80 13 -94" stroke="${border}" stroke-width="4" fill="none"/>`;
     const A = o.arms || [[22, -14], [-22, 14]];
     const bangles = `<path d="M-7 26 h14 M-7 30 h14" stroke="#c0392b" stroke-width="2.6"/>`;
-    return `<g class="cc-person cc-bride"><g class="cc-sway">${skirt}
+    return `<g class="cc-person cc-bride"><g class="cc-sway">${skirt}${embroidery}
       ${neck}${blouse}${dupatta}${head}${veil}
       ${arm(-26, -84, A[0][0], A[0][1], p.blouse || lh, skin, 'cc-arm-a', bangles)}
       ${o.mala ? `<path d="M-18 -94 Q-24 -24 0 0 Q24 -24 18 -94" stroke="#fff" stroke-width="0" fill="none"/>` : ''}
