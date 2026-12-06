@@ -4,12 +4,15 @@ const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const BASE = process.env.BASE || 'http://localhost:8765/', OUT = process.argv[2] || __dirname + '/e2e-output/home'; fs.mkdirSync(OUT, { recursive: true });
 const res = []; const ok = (t, c, n = '') => { res.push(c); console.log((c ? 'PASS ' : 'FAIL ') + t + (n ? ' — ' + n : '')); };
+// This file checks the full dashboard ("Show numbers, calendar and activity", all invitations).
+// The simple view that hosts see first is covered by tests/simple-home-e2e.js.
+const FULL = () => { try { localStorage.setItem('ix-home-prefs', JSON.stringify({ full: true, scope: 'all', older: true })); } catch (e) {} };
 const stub = r => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.INVITEX_CONFIG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAULT_TIMEZONE:'Asia/Kolkata'};" });
 (async () => {
   const b = await chromium.launch();
   const errs = [];
   const ctx = await b.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 2 });
-  await ctx.route(/js\/config\.js/, stub);
+  await ctx.route(/js\/config\.js/, stub); await ctx.addInitScript(FULL);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto(BASE + 'index.html'); await p.waitForSelector('.hx-head');
   ok('empty state invites the first invitation', await p.locator('.hx-empty h3').count() === 1);
@@ -115,36 +118,19 @@ const stub = r => r.fulfill({ status: 200, contentType: 'text/javascript', body:
   ok('event-wise tracking: soonest event first with people coming', /Mehendi/.test(ev0) && /\b3\b/.test(ev0) && /In 12 days/.test(ev0), ev0.replace(/\s+/g, ' '));
   const go = await p.locator('.hx-act li', { hasText: 'Rakesh Verma' }).locator('.hx-act-go').getAttribute('href');
   ok('activity: each item has an action (reply → responses)', go === `#/dash/${info.id}/responses`);
-  await p.click('[data-actf=open]');
-  const op = await p.locator('#hxAct li').allInnerTexts();
-  ok('activity filter "Opened": who opened but has not replied, with Remind', op.length === 1 && /Imran Khan opened the invitation but has not replied/.test(op[0]) && /Remind/.test(op[0]), op.join(' | '));
-  await p.click('[data-actf=invite]');
-  ok('activity filter "Invites": sends are shown honestly', /You invited Imran Khan on WhatsApp or email/.test(await p.locator('#hxAct').innerText()));
-  await p.click('[data-actf=all]');
+  const actAll = await p.locator('#hxAct').innerText();
+  ok('activity: who opened but has not replied, with Remind', /Imran Khan opened the invitation but has not replied/.test(actAll) && await p.locator('.hx-act li', { hasText: 'Imran Khan opened' }).locator('.hx-act-go', { hasText: 'Remind' }).count() === 1);
+  ok('activity: sends are shown honestly', /You invited Imran Khan on WhatsApp or email/.test(actAll));
+  ok('activity has no filter tabs', await p.locator('[data-actf]').count() === 0);
   await p.screenshot({ path: OUT + '/1-desktop.png', fullPage: true });
-  // filters
-  await p.click('[data-filter=published]');
-  ok('Published filter', await p.locator('.hx-card').count() === info.pub, info.pub + ' published');
-  await p.click('[data-filter=upcoming]');
-  ok('Upcoming filter', await p.locator('.hx-card').count() === info.up && await card.count() === 1, info.up + ' upcoming');
-  await p.click('[data-filter=draft]');
-  ok('Drafts filter', await p.locator('.hx-card').count() === info.total - info.pub);
-  await p.click('[data-filter=all]');
-  // search
-  await p.fill('#hxSearch', 'summit'); await p.waitForTimeout(250);
-  const names = await p.locator('.hx-name').allInnerTexts();
-  ok('search narrows the list', names.length === 1 && /summit/i.test(names[0]), names.join());
-  await p.fill('#hxSearch', 'zzzz'); await p.waitForTimeout(250);
-  ok('no-match message with a way back', await p.locator('#hxClear').count() === 1);
-  await p.click('#hxClear');
-  // sort by date: the dated, upcoming wedding first
-  await p.selectOption('#hxSort', 'date');
-  const firstDays = await p.locator('.hx-card').first().locator('.hx-count').innerText().catch(() => '');
-  ok('sort by event date puts the soonest first', /^(Today|Tomorrow|In \d+ days)$/.test(firstDays), firstDays);
+  // the latest invitation first, the rest under "Older invitations"
+  ok('latest invitation is the one featured', await p.locator('.hx-latest .hx-card.featured').getAttribute('data-id') === info.id && /Latest/.test(await card.locator('.hx-meta').innerText()));
+  ok('older invitations are listed under their own fold', await p.locator('#hxOlder .hx-card').count() === info.total - 1 && /Older invitations\s*3/.test(await p.locator('#hxOlder summary').innerText()));
+  ok('no filter tabs or sort menu on the list', await p.locator('[data-filter], #hxSort').count() === 0);
   // menu: duplicate
   await card.locator('[data-act=menu]').click();
-  ok('six quick actions on the card: Edit, Preview, Share, Guests, Analytics, Duplicate', (await card.locator('.hx-actions > .hx-qa').allInnerTexts()).join(',') === 'Edit,Preview,Share,Guests,Analytics,Duplicate');
-  ok('More menu opens with Responses and Delete', await card.locator('.hx-menu-list:not([hidden]) >> text=Responses').count() === 1 && await card.locator('.hx-menu-list >> text=Delete').count() === 1);
+  ok('four quick actions on the card: Edit, Preview, Share, Guests', (await card.locator('.hx-actions > .hx-qa').allInnerTexts()).join(',') === 'Edit,Preview,Share,Guests');
+  ok('More menu opens with Replies, Numbers, Duplicate, Open guest link and Delete', (await card.locator('.hx-menu-list:not([hidden]) [role=menuitem]').allInnerTexts()).map((t) => t.trim()).join(',') === 'Replies,Numbers,Duplicate,Open guest link,Delete');
   await p.screenshot({ path: OUT + '/2-menu.png' });
   await p.keyboard.press('Escape');
   ok('Esc closes the menu', await card.locator('.hx-menu-list[hidden]').count() === 1);
@@ -158,7 +144,7 @@ const stub = r => r.fulfill({ status: 200, contentType: 'text/javascript', body:
   ok('Preview switches to desktop', await p.locator('.hx-pv-frame.desktop').count() === 1);
   await p.keyboard.press('Escape');
   // duplicate
-  await card.locator('.hx-actions > [data-act=dup]').click();
+  await card.locator('[data-act=menu]').click(); await card.locator('.hx-menu-list [data-act=dup]').click();
   await p.waitForURL(/#\/edit\//);
   const n2 = await p.evaluate(async () => (await H.store.listInvitations()).length);
   ok('Duplicate makes a new draft and opens it', n2 === info.total + 1);
@@ -177,7 +163,7 @@ const stub = r => r.fulfill({ status: 200, contentType: 'text/javascript', body:
   ok('Delete removes it', await p.locator(`.hx-card[data-id="${fid}"]`).count() === 0);
   // phone
   const ph = await b.newContext({ ...devices['Pixel 7'] });
-  await ph.route(/js\/config\.js/, stub);
+  await ph.route(/js\/config\.js/, stub); await ph.addInitScript(FULL);
   const m = await ph.newPage(); m.on('pageerror', e => errs.push(e.message));
   await m.goto(BASE + 'index.html'); await m.waitForSelector('.hx-head');
   await m.evaluate(async () => {
@@ -202,7 +188,7 @@ const stub = r => r.fulfill({ status: 200, contentType: 'text/javascript', body:
   await m.screenshot({ path: OUT + '/4-phone.png', fullPage: true });
   // small phone and a mid-size window
   const sm = await b.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  await sm.route(/js\/config\.js/, stub);
+  await sm.route(/js\/config\.js/, stub); await sm.addInitScript(FULL);
   const s = await sm.newPage(); s.on('pageerror', e => errs.push(e.message));
   await s.goto(BASE + 'index.html'); await s.waitForSelector('.hx-head');
   await s.evaluate(() => IXSamples.create(H.store)); await s.evaluate(() => H.route()); await s.waitForSelector('.hx-card');

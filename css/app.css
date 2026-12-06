@@ -1316,3 +1316,50 @@ main:has(.ax) { max-width: 1400px; }
 .quick-card .qk-next{width:100%;justify-content:center}
 @media (max-width:359px){.quick-card .qk-row{grid-template-columns:1fr}}
 #colNote.warn { color: #6a4a0c; background: #fff4dc; padding: .45rem .6rem; border-radius: 8px; margin: 0; }
+
+/* ---------- home: the latest invitation up front, older ones folded away ---------- */
+.hx-main .hx-h { margin-bottom: .8rem; }
+.hx-latest-tag { background: var(--plum); color: #fff; font-weight: 600; font-size: 11px; letter-spacing: .04em; padding: 1px 8px; border-radius: 999px; }
+.hx-card.featured { border: 1.5px solid var(--gold); box-shadow: 0 10px 30px rgba(43,16,34,.08); }
+@media (min-width: 721px) {
+  .hx-card.featured { display: grid; grid-template-columns: minmax(240px, 40%) minmax(0, 1fr); }
+  .hx-card.featured .hx-thumb-link { border-radius: 15px 0 0 15px; }
+  .hx-card.featured .hx-thumb { height: 100%; min-height: 250px; }
+  .hx-card.featured .hx-body { padding: 1.1rem 1.25rem 1.2rem; }
+}
+.hx-card.featured .hx-name { font-size: 1.35rem; }
+.hx-older { margin-top: 1rem; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.hx-older > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .5rem; padding: .85rem 1rem; min-height: 48px; font-weight: 600; color: var(--ink2); border-radius: 14px; }
+.hx-older > summary::-webkit-details-marker { display: none; }
+.hx-older > summary::before { content: '›'; font-size: 1.2rem; line-height: 1; color: var(--muted); transition: transform .2s; }
+.hx-older[open] > summary::before { transform: rotate(90deg); }
+.hx-older > summary i { font-style: normal; font-size: 12px; background: #f1ebe4; color: var(--ink2); padding: 1px 8px; border-radius: 999px; }
+.hx-older-hint { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--plum2); }
+.hx-older > summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.hx-older-body { padding: 0 1rem 1rem; display: grid; gap: .9rem; }
+@media (prefers-reduced-motion: reduce) { .hx-older > summary::before { transition: none; } }
+/* the one next step on the latest invitation */
+.hx-step { display: flex; align-items: center; justify-content: space-between; gap: .7rem; flex-wrap: wrap; background: var(--plum-tint); border-radius: 12px; padding: .65rem .8rem; font-size: 14px; color: var(--plum); font-weight: 500; }
+.hx-step .btn { white-space: nowrap; }
+.hx-more { display: flex; justify-content: center; }
+/* simple view (default for hosts): latest invitation, next step and to-dos. The rest is one tap away. */
+.hx3.simple { grid-template-columns: minmax(0, 1fr) 320px; }
+.hx3.simple .hx-rail, .hx3.simple .hx-stats, .hx3.simple .hx-intel, .hx3.simple .hx-replies,
+.hx3.simple #hxNext, .hx3.simple .hx-cal-card, .hx3.simple .hx-actsec, .hx3.simple #loadSamplesSide { display: none; }
+@media (max-width: 1020px) { .hx3.simple { grid-template-columns: minmax(0, 1fr); } }
+/* four actions on every card: Edit, Preview, Share, Guests (the rest is under ⋯) */
+.hx-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 420px) { .hx-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hx-actions .hx-qa { min-height: 44px; } }
+.hx3.simple { max-width: 920px; margin: 0 auto; grid-template-columns: minmax(0, 1fr); }
+.hx3.simple .hx-side { display: none; }
+/* older invitations: compact cards so they never compete with the latest one */
+.hx-older .hx-thumb { height: 110px; }
+.hx-older .hx-t-title { font-size: 1.3rem; }
+.hx-older-warn { font-size: 12px; font-weight: 600; color: var(--warn); }
+.more-nums { margin-top: 1rem; }
+.more-nums > summary { cursor: pointer; font-weight: 600; color: var(--plum2); padding: .6rem 0; min-height: 44px; display: inline-flex; align-items: center; }
+.more-nums .charts { margin-top: 1rem; }
+.hx-step .btn { min-height: 40px; }
+/* once there is an invitation, the simple view keeps the welcome short so it sits above the fold */
+.hx3.simple:has(.hx-latest) .hx-head h1 { display: none; }
+.hx3.simple:has(.hx-latest) .hx-head { padding-top: 1.1rem; padding-bottom: 1.1rem; }

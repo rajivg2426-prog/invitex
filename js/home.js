@@ -128,9 +128,15 @@
   /* ---------- per-viewer conveniences (filter, sort and number scope remembered) ---------- */
   const PREF = 'ix-home-prefs';
   const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF)) || {}; } catch (e) { return {}; } })();
-  const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ filter: S.filter, sort: S.sort, scope: S.scope })); } catch (e) { /* storage blocked */ } };
-  const S = { filter: prefs.filter || 'all', sort: prefs.sort || 'edited', scope: prefs.scope || 'all', q: '', items: [], activity: [], nextIdx: 0 };
-  const scoped = () => (S.scope === 'all' ? S.items : S.items.filter((it) => it.inv.id === S.scope));
+  const savePrefs = () => { try { localStorage.setItem(PREF, JSON.stringify({ scope: S.scope, older: S.olderOpen, full: S.full })); } catch (e) { /* storage blocked */ } };
+  // Numbers follow the latest invitation unless the host picks another one (or all of them).
+  // Older invitations stay folded away until the host opens them.
+  const S = { scope: prefs.scope || 'latest', olderOpen: !!prefs.older, full: !!prefs.full, q: '', items: [], activity: [], nextIdx: 0 };
+  // Latest = the invitation the host touched last: published, edited or created most recently.
+  const touched = (inv) => [inv.updatedAt, inv.publishedAt, inv.createdAt].filter(Boolean).sort().pop() || '';
+  const byLatest = () => S.items.slice().sort((a, b) => touched(b.inv).localeCompare(touched(a.inv)));
+  const latestItem = () => byLatest()[0];
+  const scoped = () => (S.scope === 'all' ? S.items : S.scope === 'latest' ? [latestItem()].filter(Boolean) : S.items.filter((it) => it.inv.id === S.scope));
 
   /* ---------- thumbnail: the card's own design ---------- */
   async function thumbArt(inv) {
@@ -161,17 +167,18 @@
     </div>`;
   }
 
-  function cardHtml(it) {
+  function cardHtml(it, featured) {
     const { inv, f, info } = it;
     const cat = IXT.CATEGORIES.find((c) => c.id === inv.category) || {};
     const pub = inv.status === 'published';
     const dirty = pub && H.hasUnpublished(inv);
     const status = pub ? (info && !info.upcoming ? ['done', 'Event over'] : ['published', 'Published']) : ['draft', 'Draft'];
-    return `<article class="hx-card" data-id="${esc(inv.id)}">
+    const when = touched(inv);
+    return `<article class="hx-card ${featured ? 'featured' : ''}" data-id="${esc(inv.id)}">
       <a class="hx-thumb-link" href="#/edit/${esc(inv.id)}/1" aria-label="Edit ${esc(H.title(inv))}">${thumbHtml(it)}</a>
       <span class="hx-status ${status[0]}">${status[1]}</span>
       <div class="hx-body">
-        <div class="hx-meta"><span>${esc(cat.name || 'Event')}</span>${dirty ? '<span class="hx-dot-sep">·</span><span class="hx-warn">Unpublished changes</span>' : ''}</div>
+        <div class="hx-meta">${featured ? '<span class="hx-latest-tag">Latest</span>' : ''}<span>${esc(cat.name || 'Event')}</span>${when ? `<span class="hx-dot-sep">·</span><span>${featured ? 'Updated ' : ''}${esc(featured ? ago(when).toLowerCase() : ago(when))}</span>` : ''}${dirty ? '<span class="hx-dot-sep">·</span><span class="hx-warn">Unpublished changes</span>' : ''}</div>
         <h3 class="hx-name" lang="${esc(inv.defaultLang || 'en')}">${esc(H.title(inv))}</h3>
         <div class="hx-when">${icon('calendar')}${info ? `<span>${esc(fmtDay(inv, info.ev.date))}</span><span class="hx-count ${info.upcoming ? (info.days <= 7 ? 'soon' : '') : 'past'}">${esc(countdown(info.days))}</span>` : '<span class="muted">No date yet</span>'}</div>
         <dl class="hx-nums">
@@ -180,17 +187,18 @@
           <div><dt>Coming</dt><dd>${f.attendees}${f.attendees ? `<small> ${f.attendees === 1 ? 'person' : 'people'}</small>` : ''}</dd></div>
         </dl>
         ${replyBar(f, true)}
+        ${featured ? nextStepHtml(it) : ''}
         <div class="hx-actions">
           <a class="hx-qa primary" href="#/edit/${esc(inv.id)}/1">${icon('edit')}<span>Edit</span></a>
           <button class="hx-qa" type="button" data-act="preview" data-id="${esc(inv.id)}">${icon('eye')}<span>Preview</span></button>
           ${pub ? `<a class="hx-qa" href="#/dash/${esc(inv.id)}/share">${icon('share')}<span>Share</span></a>` : `<a class="hx-qa" href="#/edit/${esc(inv.id)}/share">${icon('send')}<span>Publish</span></a>`}
           <a class="hx-qa" href="#/dash/${esc(inv.id)}/guests">${icon('users')}<span>Guests</span></a>
-          <a class="hx-qa" href="#/dash/${esc(inv.id)}/overview">${icon('chart')}<span>Analytics</span></a>
-          <button class="hx-qa" type="button" data-act="dup" data-id="${esc(inv.id)}">${icon('copy')}<span>Duplicate</span></button>
           <div class="hx-menu">
             <button class="hx-qa iconbtn" type="button" data-act="menu" aria-haspopup="true" aria-expanded="false" aria-label="More actions for ${esc(H.title(inv))}">${icon('more')}</button>
             <div class="hx-menu-list" role="menu" hidden>
-              <a role="menuitem" href="#/dash/${esc(inv.id)}/responses">${icon('check')}Responses</a>
+              <a role="menuitem" href="#/dash/${esc(inv.id)}/responses">${icon('check')}Replies</a>
+              <a role="menuitem" href="#/dash/${esc(inv.id)}/overview">${icon('chart')}Numbers</a>
+              <button role="menuitem" type="button" data-act="dup" data-id="${esc(inv.id)}">${icon('copy')}Duplicate</button>
               ${pub ? `<a role="menuitem" target="_blank" rel="noopener" href="${esc(IX.inviteUrl(inv.slug))}">${icon('open')}Open guest link</a>` : ''}
               <button role="menuitem" type="button" class="danger" data-act="del" data-id="${esc(inv.id)}">${icon('trash')}Delete</button>
             </div>
@@ -199,6 +207,20 @@
       </div>
     </article>`;
   }
+
+  /* ---------- the one thing to do next for an invitation (a first-time host should never have to guess) ---------- */
+  function nextStep(it) {
+    const { inv, f, info } = it, id = esc(inv.id), pub = inv.status === 'published';
+    const n = (x, one, many) => `${x} ${x === 1 ? one : many}`;
+    if (!pub) return ['Next: publish it, so guests can open it.', 'Publish', `#/edit/${id}/share`, 'send'];
+    if (H.hasUnpublished(inv)) return ['You made changes. Update it so guests see them.', 'Update', `#/edit/${id}/share`, 'send'];
+    if (info && !info.upcoming) return [`The event is over. ${n(f.attendees, 'person', 'people')} said they would come.`, 'See replies', `#/dash/${id}/responses`, 'check'];
+    if (!f.people) return ['Next: share it with your guests on WhatsApp.', 'Share', `#/dash/${id}/share`, 'share'];
+    if (f.notSent) return [`Next: send it to ${n(f.notSent, 'guest', 'guests')} on your list.`, 'Send', `#/dash/${id}/guests/new`, 'send'];
+    if (f.awaiting) return [`${n(f.awaiting, 'guest has', 'guests have')} not replied yet.`, 'Remind', `#/dash/${id}/guests/pending`, 'bell'];
+    return [`${n(f.replies, 'reply', 'replies')} so far · ${n(f.attendees, 'person', 'people')} coming.`, 'See replies', `#/dash/${id}/responses`, 'check'];
+  }
+  const nextStepHtml = (it) => { const [t, cta, href, ic] = nextStep(it); return `<div class="hx-step"><span>${esc(t)}</span><a class="btn sm primary" href="${href}">${icon(ic)}${esc(cta)}</a></div>`; };
 
   /* ---------- replies at a glance: yes / maybe / no / waiting / not sent ---------- */
   function replyBar(f, small) {
@@ -239,7 +261,6 @@
     return out.filter((a) => a.at).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 30);
   }
   const ACT_ICON = { yes: 'check', no: 'close', maybe: 'clock', pub: 'send', edit: 'edit', open: 'open', sent: 'send' };
-  const ACT_TABS = [['all', 'All'], ['reply', 'Replies'], ['invite', 'Invites'], ['open', 'Opened']];
 
   /* ---------- what needs the host's attention, most urgent first ---------- */
   function attention(items) {
@@ -249,16 +270,16 @@
       const pub = inv.status === 'published';
       const soon = info && info.upcoming ? info.days : null;
       const when = soon == null ? '' : ` · ${countdown(soon).toLowerCase()}`;
-      if (!pub && soon != null && soon <= 30) out.push({ w: 100 - soon, tone: 'bad', text: `<b>${esc(t)}</b> is still a draft${esc(when)}. Guests cannot open it yet.`, cta: 'Publish', href: `#/edit/${id}/share` });
+      if (!pub && soon != null && soon <= 30) out.push({ id, w: 100 - soon, tone: 'bad', text: `<b>${esc(t)}</b> is still a draft${esc(when)}. Guests cannot open it yet.`, cta: 'Publish', href: `#/edit/${id}/share` });
       if (!pub) return;
       if (info && !info.upcoming) return; // event over: nothing to chase
-      if (f.awaiting && soon != null && soon <= 21) out.push({ w: 80 - soon, tone: 'warn', text: `<b>${f.awaiting}</b> ${f.awaiting === 1 ? 'guest has' : 'guests have'} not replied to <b>${esc(t)}</b>${esc(when)}.`, cta: 'Send reminders', href: `#/dash/${id}/guests/pending` });
-      if (f.notSent) out.push({ w: 40, tone: 'info', text: `<b>${f.notSent}</b> ${f.notSent === 1 ? 'guest on' : 'guests on'} <b>${esc(t)}</b> ${f.notSent === 1 ? 'has' : 'have'} not been sent the invitation.`, cta: 'Send invites', href: `#/dash/${id}/guests/new` });
-      if (f.maybe && soon != null && soon <= 14) out.push({ w: 50 - soon, tone: 'warn', text: `<b>${f.maybe}</b> ${f.maybe === 1 ? 'guest is' : 'guests are'} not sure yet about <b>${esc(t)}</b>.`, cta: 'See who', href: `#/dash/${id}/responses/maybe` });
+      if (f.awaiting && soon != null && soon <= 21) out.push({ id, w: 80 - soon, tone: 'warn', text: `<b>${f.awaiting}</b> ${f.awaiting === 1 ? 'guest has' : 'guests have'} not replied to <b>${esc(t)}</b>${esc(when)}.`, cta: 'Send reminders', href: `#/dash/${id}/guests/pending` });
+      if (f.notSent) out.push({ id, w: 40, tone: 'info', text: `<b>${f.notSent}</b> ${f.notSent === 1 ? 'guest on' : 'guests on'} <b>${esc(t)}</b> ${f.notSent === 1 ? 'has' : 'have'} not been sent the invitation.`, cta: 'Send invites', href: `#/dash/${id}/guests/new` });
+      if (f.maybe && soon != null && soon <= 14) out.push({ id, w: 50 - soon, tone: 'warn', text: `<b>${f.maybe}</b> ${f.maybe === 1 ? 'guest is' : 'guests are'} not sure yet about <b>${esc(t)}</b>.`, cta: 'See who', href: `#/dash/${id}/responses/maybe` });
       const cap = inv.settings && inv.settings.maxGuestsTotal;
-      if (cap && st.attendees >= cap * 0.9) out.push({ w: 90, tone: 'bad', text: `<b>${esc(t)}</b> has ${st.attendees} of ${cap} places taken.`, cta: 'Review', href: `#/dash/${id}/overview` });
-      if (H.hasUnpublished(inv)) out.push({ w: 30, tone: 'info', text: `<b>${esc(t)}</b> has changes guests cannot see yet.`, cta: 'Update', href: `#/edit/${id}/share` });
-      if (!f.people) out.push({ w: 20, tone: 'info', text: `<b>${esc(t)}</b> is published but not shared with anyone yet.`, cta: 'Share', href: `#/dash/${id}/share` });
+      if (cap && st.attendees >= cap * 0.9) out.push({ id, w: 90, tone: 'bad', text: `<b>${esc(t)}</b> has ${st.attendees} of ${cap} places taken.`, cta: 'Review', href: `#/dash/${id}/overview` });
+      if (H.hasUnpublished(inv)) out.push({ id, w: 30, tone: 'info', text: `<b>${esc(t)}</b> has changes guests cannot see yet.`, cta: 'Update', href: `#/edit/${id}/share` });
+      if (!f.people) out.push({ id, w: 20, tone: 'info', text: `<b>${esc(t)}</b> is published but not shared with anyone yet.`, cta: 'Share', href: `#/dash/${id}/share` });
     });
     return out.sort((a, b) => b.w - a.w).slice(0, 5);
   }
@@ -277,63 +298,54 @@
     return rows.sort((a, b) => a.days - b.days || (a.e.start || '').localeCompare(b.e.start || ''));
   }
 
-  /* ---------- filtering / sorting ---------- */
-  function visible() {
+  /* ---------- the latest invitation, then older ones folded away ---------- */
+  function olderList() {
     const q = S.q.trim().toLowerCase();
-    let list = S.items.filter((it) => {
-      if (S.filter === 'published' && it.inv.status !== 'published') return false;
-      if (S.filter === 'draft' && it.inv.status === 'published') return false;
-      if (S.filter === 'upcoming' && !(it.info && it.info.upcoming)) return false;
-      if (q) {
-        const cat = (IXT.CATEGORIES.find((c) => c.id === it.inv.category) || {}).name || '';
-        const hay = [H.title(it.inv), cat, ...(it.inv.events || []).map((e) => [e.name, e.venue, e.city].join(' '))].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+    return byLatest().slice(1).filter((it) => {
+      if (!q) return true;
+      const cat = (IXT.CATEGORIES.find((c) => c.id === it.inv.category) || {}).name || '';
+      const hay = [H.title(it.inv), cat, ...(it.inv.events || []).map((e) => [e.name, e.venue, e.city].join(' '))].join(' ').toLowerCase();
+      return hay.includes(q);
     });
-    const by = {
-      edited: (a, b) => (b.inv.updatedAt || '').localeCompare(a.inv.updatedAt || ''),
-      date: (a, b) => {
-        // upcoming soonest first, then undated, then past (most recent first)
-        const k = (it) => (!it.info ? [1, 0] : it.info.upcoming ? [0, it.info.days] : [2, -it.info.days]);
-        const x = k(a), y = k(b);
-        return x[0] - y[0] || x[1] - y[1];
-      },
-      name: (a, b) => H.title(a.inv).localeCompare(H.title(b.inv)),
-    };
-    return list.sort(by[S.sort] || by.edited);
   }
 
   function renderList(v) {
     const box = v.querySelector('#hxList');
     if (!box) return;
-    const list = visible();
-    const counts = { all: S.items.length, published: S.items.filter((i) => i.inv.status === 'published').length, draft: S.items.filter((i) => i.inv.status !== 'published').length, upcoming: S.items.filter((i) => i.info && i.info.upcoming).length };
-    v.querySelectorAll('[data-filter]').forEach((b) => {
-      const on = b.dataset.filter === S.filter;
-      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
-      b.querySelector('i').textContent = counts[b.dataset.filter];
-    });
     if (!S.items.length) {
       box.innerHTML = `<div class="hx-empty">
         <div class="hx-empty-art" aria-hidden="true">${icon('spark')}</div>
         <h3>Your first invitation is a few minutes away</h3>
-        <p>Pick an occasion above, or start with the button below. You can also load four finished samples to look around.</p>
+        <p>Pick an occasion below, or use the button here. You can also load four finished samples to look around.</p>
         <div class="row" style="justify-content:center"><a class="btn primary" href="#/new">${icon('plus')}Create new invitation</a><button class="btn" type="button" id="loadSamples">Load sample invitations</button></div>
       </div>`;
-    } else if (!list.length) {
-      box.innerHTML = `<div class="hx-empty small"><p>No invitations match${S.q ? ` “${esc(S.q)}”` : ''}.</p><button class="btn sm" type="button" id="hxClear">Show all invitations</button></div>`;
-    } else {
-      box.innerHTML = `<div class="hx-grid">${list.map(cardHtml).join('')}</div>`;
+      wireList(v);
+      return;
     }
+    const n = S.items.length - 1;
+    const older = olderList();
+    // older invitations that still need something (a draft, unsent guests, …), so nothing urgent hides
+    const oldTodo = new Set(attention(byLatest().slice(1)).filter((x) => x.tone !== 'info').map((x) => x.id)).size;
+    box.innerHTML = `<div class="hx-latest">${cardHtml(latestItem(), true)}</div>
+      ${n ? `<details class="hx-older" id="hxOlder" ${S.olderOpen ? 'open' : ''}>
+        <summary><span>Older invitations</span><i>${n}</i>${oldTodo ? `<span class="hx-older-warn">${oldTodo} ${oldTodo === 1 ? 'needs' : 'need'} you</span>` : ''}<span class="hx-older-hint">${S.olderOpen ? 'Hide' : 'Show'}</span></summary>
+        <div class="hx-older-body">
+          ${n > 6 ? `<label class="hx-search">${icon('search')}<span class="sr-only">Search older invitations</span><input id="hxSearch" type="search" placeholder="Search by name, venue or occasion" autocomplete="off" value="${esc(S.q)}"></label>` : ''}
+          <div id="hxOlderGrid">${olderGrid(older)}</div>
+        </div>
+      </details>` : ''}`;
+    const d = box.querySelector('#hxOlder');
+    if (d) d.ontoggle = () => { S.olderOpen = d.open; d.querySelector('.hx-older-hint').textContent = d.open ? 'Hide' : 'Show'; savePrefs(); };
+    const sr = box.querySelector('#hxSearch');
+    let t;
+    if (sr) sr.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.q = sr.value; box.querySelector('#hxOlderGrid').innerHTML = olderGrid(olderList()); wireList(v); }, 120); };
     wireList(v);
   }
+  const olderGrid = (list) => (list.length ? `<div class="hx-grid">${list.map((it) => cardHtml(it)).join('')}</div>` : `<div class="hx-empty small"><p>No older invitations match “${esc(S.q)}”.</p></div>`);
 
   function wireList(v) {
     const ls = v.querySelector('#hxList #loadSamples');
     if (ls) ls.onclick = loadSamples(ls);
-    const cl = v.querySelector('#hxClear');
-    if (cl) cl.onclick = () => { S.q = ''; S.filter = 'all'; v.querySelector('#hxSearch').value = ''; savePrefs(); renderList(v); };
     v.querySelectorAll('#hxList [data-act]').forEach((b) => (b.onclick = (e) => act(e, b, v)));
   }
 
@@ -645,20 +657,22 @@
       const [rsvps, guests] = await Promise.all([H.store.listRsvps(inv.id), H.store.listGuests(inv.id)]);
       return { inv, rsvps, guests, st: M.stats(rsvps, guests, inv.events), f: funnel(rsvps, guests), info: eventInfo(inv), art: await thumbArt(inv) };
     }));
-    if (S.scope !== 'all' && !S.items.some((it) => it.inv.id === S.scope)) S.scope = 'all';
+    if (S.scope !== 'all' && S.scope !== 'latest' && !S.items.some((it) => it.inv.id === S.scope)) S.scope = 'latest';
+    const latest = latestItem();
     S.activity = buildActivity(S.items);
     const upcoming = upcomingList();
     const next = upcoming[0];
-    S.nextIdx = 0;
+    // the event panel opens on the latest invitation's event (the arrows still step through the rest)
+    S.nextIdx = Math.max(0, upcoming.findIndex((it) => latest && it.inv.id === latest.inv.id));
     const todo = attention(S.items);
     const evRows = eventRows(S.items);
     const maxHeads = Math.max(1, ...evRows.map((r) => Math.max(r.heads, r.it.f.people)));
 
     const recent = S.items.flatMap((it) => it.rsvps.map((r) => ({ r, it }))).sort((x, y) => (y.r.updatedAt || '').localeCompare(x.r.updatedAt || ''));
     const nav = [['dash', 'Dashboard', 'chart', '#hxTop'], ['invs', 'My invitations', 'send', '#hxListH'], ['guests', 'Guests & replies', 'users', '#hxIntelH'], ['events', 'Events', 'calendar', '#hxEvH'], ['replies', 'Recent replies', 'check', '#hxRepH'], ['activity', 'Activity', 'clock', '#hxActH']];
-    const scopeOpts = [['all', `All invitations (${S.items.length})`], ...S.items.map((it) => [it.inv.id, H.title(it.inv)])];
+    const scopeOpts = latest ? [['latest', `Latest: ${H.title(latest.inv)}`], ['all', `All invitations (${S.items.length})`], ...byLatest().slice(1).map((it) => [it.inv.id, H.title(it.inv)])] : [];
 
-    H.render(`<div class="hx hx3">
+    H.render(`<div class="hx hx3 ${S.full ? '' : 'simple'}">
       <nav class="hx-rail" aria-label="Dashboard">
         <a class="btn primary hx-rail-new" href="#/new" title="Create invitation">${icon('plus')}<span>Create invitation</span></a>
         <button type="button" class="hx-rail-tg" aria-expanded="false" aria-controls="hxRailMenu">${icon('more')}<span>Sections</span></button>
@@ -673,17 +687,15 @@
           <div>
             <p class="hx-eyebrow">${esc(greeting())}</p>
             <h1>Every occasion deserves an extraordinary invitation.</h1>
-            <p class="hx-lead">${next ? `Your next event, <b>${esc(H.title(next.inv))}</b>, is ${esc(countdown(next.info.days).toLowerCase())}.` : 'Design it, write it, share it on WhatsApp, and see who is coming, all in one place.'}</p>
+            <p class="hx-lead">${latest && latest.info && latest.info.upcoming ? `Your latest invitation, <b>${esc(H.title(latest.inv))}</b>, is ${esc(countdown(latest.info.days).toLowerCase())}.` : next ? `Your next event, <b>${esc(H.title(next.inv))}</b>, is ${esc(countdown(next.info.days).toLowerCase())}.` : 'Design it, write it, share it on WhatsApp, and see who is coming, all in one place.'}</p>
           </div>
           <a class="btn primary lg hx-head-cta" href="#/new">${icon('plus')}Create new invitation</a>
         </header>
 
-        ${S.items.length ? `<section class="hx-stats" aria-labelledby="hxStatsH">
-          <div class="hx-stats-h"><h2 id="hxStatsH" class="hx-h">Your numbers</h2>
-            <label class="hx-scope"><span>Showing</span><select id="hxScope" class="input">${scopeOpts.map(([k, l]) => `<option value="${esc(k)}" ${k === S.scope ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
-          <div class="hx-tiles" id="hxTiles"></div>
-          <div id="hxFunnel"></div>
-        </section>` : ''}
+        <section class="hx-main" aria-labelledby="hxListH">
+          <h2 id="hxListH" class="hx-h">${S.items.length ? 'Your latest invitation' : 'My invitations'}</h2>
+          <div id="hxList"></div>
+        </section>
 
         <section class="hx-quick" aria-labelledby="hxQuickH">
           <h2 id="hxQuickH" class="hx-h">Start with an occasion</h2>
@@ -692,6 +704,15 @@
             <a class="hx-occ more" href="#/new">All occasions</a>
           </div>
         </section>
+
+        ${S.items.length ? `<div class="hx-more"><button type="button" class="btn" id="hxFullTg" aria-expanded="${S.full}">${icon('chart')}<span>${S.full ? 'Hide numbers, calendar and activity' : 'Show numbers, calendar and activity'}</span></button></div>` : ''}
+
+        ${S.items.length ? `<section class="hx-stats" aria-labelledby="hxStatsH">
+          <div class="hx-stats-h"><h2 id="hxStatsH" class="hx-h">Your numbers</h2>
+            <label class="hx-scope"><span>Showing</span><select id="hxScope" class="input">${scopeOpts.map(([k, l]) => `<option value="${esc(k)}" ${k === S.scope ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>
+          <div class="hx-tiles" id="hxTiles"></div>
+          <div id="hxFunnel"></div>
+        </section>` : ''}
 
         ${S.items.length ? `<section class="hx-intel" aria-labelledby="hxIntelH">
           <h2 id="hxIntelH" class="hx-h">Guests and replies</h2>
@@ -707,22 +728,6 @@
           </div>
         </section>` : ''}
 
-        <section class="hx-main" aria-labelledby="hxListH">
-          <div class="hx-toolbar">
-            <h2 id="hxListH" class="hx-h">My invitations</h2>
-            <div class="hx-filters" role="group" aria-label="Show">
-              ${[['all', 'All'], ['published', 'Published'], ['draft', 'Drafts'], ['upcoming', 'Upcoming']].map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="false">${l}<i></i></button>`).join('')}
-            </div>
-            <div class="hx-tools">
-              <label class="hx-search">${icon('search')}<span class="sr-only">Search invitations</span><input id="hxSearch" type="search" placeholder="Search by name, venue or occasion" autocomplete="off"></label>
-              <label class="hx-sort"><span class="sr-only">Sort by</span><select id="hxSort" class="input">
-                <option value="edited">Last edited</option><option value="date">Event date</option><option value="name">Name A–Z</option>
-              </select></label>
-            </div>
-          </div>
-          <div id="hxList"></div>
-        </section>
-
         ${S.items.length ? `<section class="hx-panel hx-replies" aria-labelledby="hxRepH">
           <div class="hx-panel-h"><h2 id="hxRepH" class="hx-h">Recent replies</h2>
             <label class="hx-search sm">${icon('search')}<span class="sr-only">Search replies</span><input id="hxRepQ" type="search" placeholder="Search name, event or reference" autocomplete="off"></label></div>
@@ -737,9 +742,8 @@
           <h2 id="hxTodoH" class="hx-h">Needs attention</h2>
           ${todo.length ? `<ul class="hx-todo">${todo.map((x) => `<li class="${x.tone}"><span class="hx-todo-ic">${icon(x.tone === 'info' ? 'bell' : 'alert')}</span><span class="hx-todo-t">${x.text}</span><a class="btn sm" href="${esc(x.href)}">${esc(x.cta)}</a></li>`).join('')}</ul>` : `<p class="hx-allgood">${icon('check')}Nothing needs you right now.</p>`}
         </section>
-        <section aria-labelledby="hxActH">
-          <div class="hx-act-head"><h2 id="hxActH" class="hx-h">Recent activity</h2>
-            <div class="hx-filters sm" role="group" aria-label="Show activity">${ACT_TABS.map(([k, l]) => `<button type="button" data-actf="${k}" aria-pressed="${k === 'all'}" class="${k === 'all' ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <section class="hx-actsec" aria-labelledby="hxActH">
+          <div class="hx-act-head"><h2 id="hxActH" class="hx-h">Recent activity</h2></div>
           <div id="hxAct"></div>
         </section>
         <button class="btn sm ghost" type="button" id="loadSamplesSide">Add sample invitations</button>
@@ -805,18 +809,15 @@
       box.innerHTML = list.length ? `<ol class="hx-act">${list.map((a) => `<li><span class="hx-act-ic ${a.kind}">${icon(ACT_ICON[a.kind] || 'clock')}</span><span class="hx-act-t"><span>${a.html}</span><small>${esc(a.inv)} · ${esc(ago(a.at))}</small></span><a class="hx-act-go" href="${esc(a.href)}">${esc(a.cta)}</a></li>`).join('')}</ol>` : `<p class="muted small">${f === 'reply' ? 'Replies from guests will appear here.' : f === 'open' ? 'When a guest opens their personal link without replying, it shows here.' : f === 'invite' ? 'Invitations you send will appear here.' : 'Replies from guests will appear here.'}</p>`;
     };
     drawAct('all');
-    v.querySelectorAll('[data-actf]').forEach((b) => (b.onclick = () => {
-      v.querySelectorAll('[data-actf]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-      drawAct(b.dataset.actf);
-    }));
-
-    const sr = v.querySelector('#hxSearch'), so = v.querySelector('#hxSort');
-    so.value = S.sort;
-    sr.value = S.q;
-    let t;
-    sr.oninput = () => { clearTimeout(t); t = setTimeout(() => { S.q = sr.value; renderList(v); }, 120); };
-    so.onchange = () => { S.sort = so.value; savePrefs(); renderList(v); };
-    v.querySelectorAll('[data-filter]').forEach((b) => (b.onclick = () => { S.filter = b.dataset.filter; savePrefs(); renderList(v); }));
+    // simple view (default): latest invitation, next step and to-dos; the full dashboard is one tap away
+    const ft = v.querySelector('#hxFullTg');
+    if (ft) ft.onclick = () => {
+      S.full = !S.full; savePrefs();
+      v.querySelector('.hx3').classList.toggle('simple', !S.full);
+      ft.setAttribute('aria-expanded', String(S.full));
+      ft.querySelector('span').textContent = S.full ? 'Hide numbers, calendar and activity' : 'Show numbers, calendar and activity';
+      if (S.full) { const t = v.querySelector('#hxStatsH'); if (t) t.scrollIntoView({ block: 'start' }); }
+    };
     const ss = v.querySelector('#loadSamplesSide');
     if (ss) ss.onclick = loadSamples(ss);
     const outside = (e) => { if (!e.target.closest('.hx-menu')) closeMenus(); if (!e.target.closest('.hx-rail')) fold(false); };

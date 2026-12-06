@@ -165,7 +165,7 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
   await mob.fill('#r-name', 'Pooja Nair'); await mob.fill('#r-phone', '9123456780');
   await mob.click('.ix-no'); await mob.waitForSelector('#thanks');
   await host.reload(); await host.waitForSelector('.kpi.hl');
-  const kp = await host.$$eval('.kpi', els => Object.fromEntries(els.map(e => [e.querySelector('.l').innerText, e.querySelector('.v').innerText])));
+  const kp = await host.$$eval('.kpi', els => Object.fromEntries(els.map(e => [e.querySelector('.l').textContent.trim(), e.querySelector('.v').textContent.trim()])));
   ok('TEST 6: decline recorded, attendees still 3', kp['Declined'] === '1' && kp['Confirmed attendees'] === '3' && kp['Total responses'] === '2', JSON.stringify(kp));
 
   /* edit via edit link */
