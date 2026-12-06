@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Test page: every Cartoon Couple scene side by side (used by tests/caricature-e2e.js). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Poppins:wght@500;600&family=Mukta&family=Cormorant+Garamond:wght@600;700&family=Tiro+Devanagari+Hindi&display=swap">
+<link rel="stylesheet" href="../css/invite.css"><link rel="stylesheet" href="../css/motion.css"><link rel="stylesheet" href="../css/caricature.css">
+<style>body{margin:0;background:#ddd;display:flex;flex-wrap:wrap;gap:12px;padding:12px}.c{width:300px}.c .cc-stage{margin:0}</style></head>
+<body class="ix-guest"><script src="../js/themes.js"></script><script src="../js/motion/engine.js"></script><script src="../js/motion/caricature.js"></script>
+<script>
+const q = new URLSearchParams(location.search), look = q.get('look') || 'specs', pal = +(q.get('pal') || 0);
+const titles = { dance: 'सिंपल', scooter: 'Aarav & Diya', ghar: 'Ananya ♥ Rahul', varmala: 'Riya & Kabir' };
+for (const k of Object.keys(IXCaricature.SCENES)) {
+  const s = IXCaricature.SCENES[k]; const p = s.palettes[pal] || s.palettes[0];
+  const d = document.createElement('div'); d.className = 'c';
+  d.style.cssText = Object.entries({ '--bg': p.bg, '--bg2': p.bg2, '--text': p.text, '--muted': p.muted, '--accent': p.accent, '--f-script': `'${s.fonts.script}',cursive`, '--f-head': `'${s.fonts.head}',serif`, '--f-body': `'${s.fonts.body}',sans-serif` }).map(([a, b]) => a + ':' + b).join(';');
+  d.innerHTML = IXCaricature.heroHTML({ themeId: s.id, palette: p, couple: { look }, lang: q.get('lang') || 'en', title: titles[k], sub: '14 · 02 · 2027' });
+  document.body.appendChild(d);
+}
+</script></body></html>

@@ -45,7 +45,7 @@ const WORDS = {
     });
     return bad.slice(0, 4);
   });
-  const ids = await (async () => { const c = await browser.newContext(); await c.route(/js\/config\.js/, stub); const p = await c.newPage(); await p.goto(BASE + 'invite.html?preview=1'); await p.waitForFunction(() => !!window.IXMotion); const l = await p.evaluate(() => IXMotion.list().map((d) => d.id)); await c.close(); return l; })();
+  const ids = await (async () => { const c = await browser.newContext(); await c.route(/js\/config\.js/, stub); const p = await c.newPage(); await p.goto(BASE + 'invite.html?preview=1'); await p.waitForFunction(() => !!window.IXMotion); const l = await p.evaluate(() => IXMotion.list().filter((d) => !/^cc-/.test(d.id)).map((d) => d.id)); await c.close(); return l; })();
   ok('12 premium designs to audit', ids.length === 12, ids.join(', '));
   for (const [w, h, mobile] of WIDTHS) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile && BROWSER !== 'firefox', hasTouch: mobile, deviceScaleFactor: 1 });

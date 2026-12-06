@@ -38,15 +38,15 @@ const SAMPLE = {
   p.on('console', (m) => { if (m.type() === 'error' && !/fonts|ERR_|Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.goto(BASE + 'invite.html?preview=1');
   await p.waitForFunction(() => !!window.IXMotion && !!window.IXStore);
-  const ids = await p.evaluate(() => IXMotion.list().map((d) => d.id));
+  const ids = await p.evaluate(() => IXMotion.list().filter((d) => !/^cc-/.test(d.id)).map((d) => d.id));
   ok('12 premium designs are registered', ids.length === 12, ids.join(', '));
-  const scenes = await p.evaluate(() => IXMotion.list().map((d) => d.opener.scene));
+  const scenes = await p.evaluate(() => IXMotion.list().filter((d) => !/^cc-/.test(d.id)).map((d) => d.opener.scene));
   ok('every premium design has its own opening scene', new Set(scenes).size === 12, scenes.join(', '));
-  const ambients = await p.evaluate(() => IXMotion.list().map((d) => d.ambient.kind));
+  const ambients = await p.evaluate(() => IXMotion.list().filter((d) => !/^cc-/.test(d.id)).map((d) => d.ambient.kind));
   ok('every premium design has its own ambient effect', new Set(ambients).size === 12, ambients.join(', '));
-  const art = await p.evaluate(() => IXMotion.list().map((d) => { const t = IXT.THEMES[d.id], m = IXT.motif(t.motif, t.palettes[0]); return (m.hero || '') + (m.corner || ''); }));
+  const art = await p.evaluate(() => IXMotion.list().filter((d) => !/^cc-/.test(d.id)).map((d) => { const t = IXT.THEMES[d.id], m = IXT.motif(t.motif, t.palettes[0]); return (m.hero || '') + (m.corner || ''); }));
   ok('every premium design has its own artwork', new Set(art).size === 12 && art.every((a) => a.length > 400));
-  ok('house designs pass the engine checks with no warnings', await p.evaluate(() => IXMotion.list().every((d) => { const v = IXMotion.validate(d, { source: 'house' }); return v.ok && !v.warnings.length; })));
+  ok('house designs pass the engine checks with no warnings', await p.evaluate(() => IXMotion.list().filter((d) => !/^cc-/.test(d.id)).every((d) => { const v = IXMotion.validate(d, { source: 'house' }); return v.ok && !v.warnings.length; })));
 
   for (const id of ids) {
     const [cat, title, fam] = SAMPLE[id];

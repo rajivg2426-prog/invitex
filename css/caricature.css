@@ -1,0 +1,133 @@
+/* InviteX "Cartoon Couple" invitations (js/motion/caricature.js).
+ * The stage is a tall 9:16 picture: the scene behind, the names in the top half,
+ * the couple at the bottom, things in front (peacock, plants, a taxi). Every
+ * movement is a CSS animation on SVG groups; "reduce motion", "Animation: none"
+ * and print show the still picture. */
+.cc-hero.ix-hero { min-height: auto; padding: 0 0 2.6rem; justify-content: flex-start; }
+.cc-stage { position: relative; width: min(100%, 480px, calc(100svh * 9 / 16)); aspect-ratio: 9 / 16; margin: 0 auto; overflow: hidden; container-type: inline-size; isolation: isolate; box-shadow: 0 10px 40px rgba(0,0,0,.18); }
+@media (min-width: 560px) { .cc-stage { border-radius: 22px; margin-top: 3.4rem; } }
+@media (max-width: 559px) { .cc-stage { width: 100%; max-height: none; } }
+.cc-back, .cc-front { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.cc-front { z-index: 3; }
+.cc-back svg, .cc-front svg { width: 100%; height: 100%; display: block; }
+
+.cc-words { position: absolute; z-index: 2; left: 18%; right: 18%; top: 21%; height: 28%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw; text-align: center; }
+.cc-line { margin: 0; font: 600 5.2cqw/1.25 var(--f-head); color: var(--accent); letter-spacing: .02em; }
+.cc-title.ix-title { margin: 0; font: 400 clamp(28px, 14cqw, 76px)/1.08 var(--f-script); color: var(--accent); text-shadow: 0 2px 0 rgba(255,255,255,.7), 0 6px 18px rgba(0,0,0,.12); overflow-wrap: anywhere; }
+.cc-sub { margin: 0; font: 500 4.2cqw/1.3 var(--f-body); color: var(--muted); }
+.cc-words .ix-greet { margin: 0; font-size: 4cqw; }
+.cc-couple { position: absolute; z-index: 2; left: 0; right: 0; bottom: 2.5%; height: 53%; display: flex; align-items: flex-end; justify-content: center; }
+.cc-couple svg { width: 100%; height: 100%; overflow: visible; }
+.cc-couple img.cc-photo { max-width: 94%; max-height: 100%; object-fit: contain; object-position: bottom; transform-origin: 50% 100%; filter: drop-shadow(0 6px 10px rgba(0,0,0,.18)); }
+.cc-details { margin-top: 1.4rem; }
+
+/* scene tweaks */
+.cc-k-dance .cc-words { top: 22%; }
+.cc-k-scooter .cc-words { left: 22%; right: 22%; top: 21%; height: 33%; }
+.cc-k-scooter .cc-line { order: 0; font: 400 15cqw/1 var(--f-script); color: var(--accent); text-shadow: 0 3px 0 rgba(255,255,255,.8); }
+.cc-k-scooter .cc-title.ix-title { font-size: clamp(22px, 8.5cqw, 46px); color: var(--text); }
+.cc-k-scooter .cc-couple { height: 51%; bottom: 3%; }
+.cc-k-varmala .cc-words { left: 22%; right: 22%; top: 26%; height: 26%; }
+.cc-k-varmala .cc-line { font: 700 6.2cqw/1.15 var(--f-head); text-transform: uppercase; letter-spacing: .03em; font-variant: small-caps; }
+.cc-k-varmala .cc-title.ix-title { font-size: clamp(24px, 10cqw, 56px); }
+.cc-k-varmala .cc-couple { height: 54%; bottom: 0; }
+.cc-k-ghar .cc-words { left: 8%; right: 8%; top: 7.5%; height: 15%; gap: .4cqw; }
+.cc-k-ghar .cc-line { color: var(--text); text-shadow: 0 0 8px #fff; font-size: 4.4cqw; }
+.cc-k-ghar .cc-title.ix-title { font-size: clamp(24px, 11cqw, 60px); color: var(--accent); text-shadow: 0 2px 0 #fff, 0 0 14px rgba(255,255,255,.95); }
+.cc-k-ghar .cc-sub { color: var(--text); text-shadow: 0 0 8px #fff; }
+.cc-k-ghar .cc-couple { height: 42%; bottom: 8%; }
+
+/* ---------- movement ---------- */
+.cc-hero svg g, .pm-mini svg g { transform-box: view-box; }
+.cc-sway, .cc-head, .cc-arm-a, .cc-arm-b, .cc-dance-a, .cc-dance-b, .cc-jump-a, .cc-jump-b, .cc-ride, .cc-joined, .cc-bird, .cc-wing, .cc-lamp, .cc-vine, .cc-tail, .cc-kalgi, .cc-mala { transform-origin: 0 0; }
+.cc-wheel { transform-box: fill-box; transform-origin: 50% 50%; }
+
+.cc-k-dance .cc-dance-a, .cc-k-ghar .cc-dance-a { animation: ccStep 1.1s ease-in-out infinite alternate; }
+.cc-k-dance .cc-dance-b, .cc-k-ghar .cc-dance-b { animation: ccStep 1.1s ease-in-out infinite alternate-reverse; }
+.cc-k-dance .cc-sway { animation: ccSway 1.1s ease-in-out infinite alternate; }
+.cc-k-dance .cc-bride .cc-sway { animation-direction: alternate-reverse; }
+.cc-head { animation: ccTilt 2.2s ease-in-out infinite alternate; }
+.cc-bride .cc-head { animation-delay: -1.1s; }
+.cc-k-dance .cc-groom .cc-arm-a, .cc-k-ghar .cc-groom .cc-arm-a, .cc-k-ghar .cc-bride .cc-arm-b { animation: ccWave .55s ease-in-out infinite alternate; }
+.cc-k-dance .cc-bride .cc-arm-b { animation: ccWave .55s ease-in-out infinite alternate-reverse; }
+.cc-k-dance .cc-groom .cc-arm-b, .cc-k-dance .cc-bride .cc-arm-a { animation: ccTwirl 1.1s ease-in-out infinite alternate; }
+.cc-k-scooter .cc-ride { animation: ccBob .45s ease-in-out infinite alternate; }
+.cc-k-scooter .cc-wheel, .cc-k-ghar .cc-wheel { animation: ccSpin .6s linear infinite; }
+.cc-k-scooter .cc-bride .cc-arm-b { animation: ccWave .7s ease-in-out infinite alternate; }
+.cc-k-varmala .cc-jump-a { animation: ccJump 1.4s ease-in-out infinite; }
+.cc-k-varmala .cc-jump-b { animation: ccJump 1.4s ease-in-out infinite .1s; }
+.cc-k-varmala .cc-groom .cc-arm-b, .cc-k-varmala .cc-bride .cc-arm-a, .cc-k-varmala .cc-joined { animation: ccJump 1.4s ease-in-out infinite; }
+.cc-gem { animation: ccTwinkle 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -.35s); }
+.cc-clouds { animation: ccDrift 18s ease-in-out infinite alternate; }
+.cc-flock { animation: ccFly 14s linear infinite; }
+.cc-flap { animation: ccFlap .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; animation-delay: calc(var(--i) * -.13s); }
+.cc-bird { animation: ccHop 2.6s ease-in-out infinite; }
+.cc-wing { animation: ccWing .35s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 100% 100%; }
+.cc-lamp { animation: ccLamp 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; animation-delay: calc(var(--i) * -1.4s); }
+.cc-vine { animation: ccLamp 5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+.cc-tail { animation: ccTail 3.2s ease-in-out infinite alternate; }
+.cc-kalgi { animation: ccTilt 1.2s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+.cc-road { animation: ccRoad .6s linear infinite; }
+.cc-taxi { animation: ccTaxi 9s linear infinite; }
+.cc-couple img.cc-photo { animation: ccPhoto 1.1s ease-in-out infinite alternate; }
+.cc-k-scooter .cc-couple img.cc-photo { animation: ccBobImg .45s ease-in-out infinite alternate; }
+.cc-k-varmala .cc-couple img.cc-photo { animation: ccJumpImg 1.4s ease-in-out infinite; }
+
+/* entrances, once the guest opens the invitation */
+.ix-page.opened .cc-k-scooter .cc-couple { animation: ccRideIn 1.6s cubic-bezier(.2,.8,.2,1) both; }
+.ix-page.opened .cc-words { animation: ccPop .9s cubic-bezier(.2,1.4,.4,1) both .25s; }
+.ix-page.opened .cc-k-varmala .cc-couple, .ix-page.opened .cc-k-dance .cc-couple, .ix-page.opened .cc-k-ghar .cc-couple { animation: ccRise 1s cubic-bezier(.2,.8,.2,1) both; }
+
+@keyframes ccStep { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+@keyframes ccSway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes ccTilt { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+@keyframes ccWave { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+@keyframes ccTwirl { from { transform: rotate(-8deg); } to { transform: rotate(6deg); } }
+@keyframes ccBob { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+@keyframes ccSpin { to { transform: rotate(360deg); } }
+@keyframes ccJump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } 60% { transform: translateY(-4px); } }
+@keyframes ccTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes ccDrift { from { transform: translateX(-14px); } to { transform: translateX(14px); } }
+@keyframes ccFly { from { transform: translateX(-260px); } to { transform: translateX(300px); } }
+@keyframes ccFlap { from { transform: scaleY(1); } to { transform: scaleY(-.6); } }
+@keyframes ccHop { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-6px); } 90% { transform: translateY(0); } }
+@keyframes ccWing { from { transform: rotate(0); } to { transform: rotate(-24deg); } }
+@keyframes ccLamp { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes ccTail { from { transform: rotate(-4deg) scale(.96); } to { transform: rotate(3deg) scale(1.04); } }
+@keyframes ccRoad { to { stroke-dashoffset: 48; } }
+@keyframes ccTaxi { from { transform: translateX(-160px); } 55%, to { transform: translateX(380px); } }
+@keyframes ccPhoto { from { transform: rotate(-2.5deg) translateY(0); } to { transform: rotate(2.5deg) translateY(-6px); } }
+@keyframes ccBobImg { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+@keyframes ccJumpImg { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-9px); } }
+@keyframes ccRideIn { from { transform: translateX(-110%); } to { transform: translateX(0); } }
+@keyframes ccPop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes ccRise { from { opacity: 0; transform: translateY(14%); } to { opacity: 1; transform: none; } }
+
+/* still picture: reduced motion, "Animation: none", print, and gallery tiles' finished card */
+@media (prefers-reduced-motion: reduce) { .cc-hero *, .cc-hero { animation: none !important; } }
+.anim-none .cc-hero *, .is-print .cc-hero * { animation: none !important; }
+@media print { .cc-hero * { animation: none !important; } .cc-stage { box-shadow: none; } }
+
+/* gallery tiles and quick look (Motion Engine mini stage) */
+.pm-mini[data-pm-mini^="cc-"] .pm-face-hero { inset: 0; height: auto; opacity: 1; }
+.pm-mini[data-pm-mini^="cc-"] .pm-face-hero svg { width: 100%; height: 100%; }
+.pm-mini[data-pm-mini^="cc-"] .pm-face-txt { margin-bottom: 36cqh; padding: 0 22%; }
+.pm-mini[data-pm-mini^="cc-"] .pm-face-txt small:first-child, .pm-mini[data-pm-mini^="cc-"] .pm-face-div { display: none; }
+.pm-mini[data-pm-mini="cc-ghar"] .pm-face-txt { margin-bottom: 70cqh; }
+
+/* host app: the cartoon couple picker in step 1 */
+.cc-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: .6rem; }
+.cc-tile { display: grid; gap: .35rem; padding: .4rem; border: 2px solid var(--line, #e3e3ea); border-radius: 14px; background: var(--card, #fff); cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.cc-tile.on { border-color: var(--brand, #6d28d9); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand, #6d28d9) 22%, transparent); }
+.cc-tile b { font-size: 13px; line-height: 1.2; }
+.cc-tile small { font-size: 11.5px; color: var(--muted, #666); line-height: 1.25; }
+.cc-thumb { display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 10px; overflow: hidden; background: #eee; }
+.cc-thumb svg { width: 100%; height: 100%; display: block; }
+.cc-look { display: block; width: 100%; aspect-ratio: 330 / 260; border-radius: 10px; overflow: hidden; }
+.cc-look svg { width: 100%; height: 100%; display: block; }
+.cc-look img { width: 100%; height: 100%; object-fit: contain; background: repeating-conic-gradient(#f2f2f5 0 25%, #fff 0 50%) 0 0 / 14px 14px; }
+.cc-own { display: grid; gap: .6rem; padding: .9rem; border: 1.5px dashed var(--line, #d6d6e0); border-radius: 14px; }
+.cc-own .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.cc-steps { display: grid; gap: 1rem; }
+.cc-steps h3 { margin: 0; font-size: 15px; }
+.cc-hero .ix-scroll { position: relative; bottom: auto; left: auto; transform: none; margin: 1rem auto 0; }
