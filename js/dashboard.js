@@ -29,10 +29,25 @@
   };
   let D = null;
 
+  // Only the tabs the host needs right now. A draft has no link yet, so nothing to share or reply to;
+  // Check-in appears from the day before the first event. A tab opened by its own link is always shown.
+  function tabsFor(inv, asked) {
+    const pub = inv.status === 'published';
+    const dates = (inv.events || []).map((e) => e.date).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '')).sort();
+    let today;
+    try { today = new Intl.DateTimeFormat('en-CA', { timeZone: inv.timezone || undefined }).format(new Date()); } catch (e) { today = new Date().toISOString().slice(0, 10); }
+    const eve = dates.length ? new Date(Date.parse(dates[0] + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10) : '';
+    const show = { overview: true, guests: true, responses: pub, share: pub, checkin: pub && (!eve || today >= eve) };
+    return TABS.filter(([k]) => show[k] || k === asked);
+  }
+  // Open a tab even when it is folded away (the route then shows it).
+  const goTab = (k) => { const b = document.querySelector(`[data-tab=${k}]`); if (b) b.click(); else H.go(`#/dash/${D.inv.id}/${k}`); };
+
   H.routes.dash = async (v, id, tab, sub) => {
     const inv = await H.store.getInvitation(id);
     if (!inv) return H.render('<div class="card"><h2>Invitation not found</h2><a class="btn" href="#/">Back</a></div>');
     D = { inv, tab: TABS.some((t) => t[0] === tab) ? tab : 'overview', filter: '', q: '' };
+    const tabs = tabsFor(inv, D.tab);
     // deep links from the home dashboard: #/dash/<id>/responses/yes, #/dash/<id>/guests/pending
     if (D.tab === 'responses' && ['yes', 'no', 'maybe'].includes(sub)) D.filter = sub;
     if (D.tab === 'guests' && ['new', 'pending', 'opened', 'responded'].includes(sub)) D.gf = sub;
@@ -49,7 +64,7 @@
       </div>
       ${inv.status !== 'published' ? `<div class="notice warn" style="margin-bottom:1rem">This invitation is a draft. <a href="#/edit/${esc(inv.id)}/share">Publish it</a> to get a shareable link.</div>` : ''}
       ${IX.isProduction ? '' : '<div class="notice warn no-print" style="margin-bottom:1rem"><b>Demo/Local mode:</b> this dashboard only shows RSVPs submitted in <b>this browser</b>. Responses from guests on other phones are not collected until Production mode is configured.</div>'}
-      <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button class="tab ${k === D.tab ? 'on' : ''}" role="tab" aria-selected="${k === D.tab}" data-tab="${k}">${l}</button>`).join('')}</div>
+      <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button class="tab ${k === D.tab ? 'on' : ''}" role="tab" aria-selected="${k === D.tab}" data-tab="${k}">${l}</button>`).join('')}</div>
       <div id="tabBody"></div>`);
     v.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => {
       D.tab = b.dataset.tab;
@@ -146,15 +161,19 @@
     const maxEv = Math.max(1, ...evs.map(([, e]) => e.heads));
     const foods = Object.entries(s.food);
     const maxFood = Math.max(1, ...foods.map(([, n]) => n));
+    // The four numbers a host asks about; everything else is one tap away under "More numbers".
     body.innerHTML = `
       <div class="kpis">
         ${kpi(s.attendees, 'Confirmed attendees', `${s.adults} adults · ${s.children} children`, true)}
         ${kpi(s.invited, 'Guests on invite list', `${sent} sent via WhatsApp/email`)}
         ${kpi(s.responses, 'Total responses', `${s.responseRate}% response rate`)}
+        ${kpi(s.pending, 'Pending responses', 'Invited guests yet to reply')}
+      </div>
+      <details class="more-nums"${D.moreOpen ? ' open' : ''}><summary>More numbers and charts</summary>
+      <div class="kpis" style="margin-top:.8rem">
         ${kpi(s.yes, 'Attending (Yes)')}
         ${kpi(s.no, 'Declined')}
         ${kpi(s.maybe, 'Maybe', s.maybeHeads ? `${s.maybeHeads} people tentative` : '')}
-        ${kpi(s.pending, 'Pending responses', 'Invited guests yet to reply')}
         ${kpi(s.adults, 'Adults')}
         ${kpi(s.children, 'Children')}
         ${kpi(s.attendanceRate + '%', 'Attendance rate', 'Yes ÷ all responses')}
@@ -166,10 +185,12 @@
         <div class="card"><h2>Event-wise attendance</h2><div class="bars">${evs.length ? evs.map(([, e]) => `<div class="bar-row"><span>${esc(e.name || 'Event')}</span><div class="bar-track" role="img" aria-label="${e.heads} attending"><div class="bar-fill" style="width:${(e.heads / maxEv) * 100}%"></div></div><b>${e.heads}</b></div>`).join('') : '<p class="muted small">No events.</p>'}</div>
           <p class="tiny muted">People attending each event (adults + children) from “Yes” replies.</p></div>
         <div class="card"><h2>Food preferences</h2><div class="bars">${foods.length ? foods.map(([k, n]) => `<div class="bar-row"><span>${esc(FOOD[k] || k)}</span><div class="bar-track"><div class="bar-fill" style="width:${(n / maxFood) * 100}%;background:linear-gradient(90deg,#c9a15a,#a8823d)"></div></div><b>${n}</b></div>`).join('') : '<p class="muted small">No dietary preferences recorded yet.</p>'}</div></div>
-      </div>
+      </div></details>
       <div class="card" style="margin-top:1rem"><div class="row between"><h2 style="margin:0">Latest responses</h2><button class="btn sm" data-goto="responses">View all</button></div>
         ${D.rsvps.length ? `<div class="tbl-wrap" style="margin-top:.6rem">${table(D.rsvps.slice(0, 5), false)}</div>` : '<p class="muted small">Nothing yet.</p>'}</div>`;
-    body.querySelector('[data-goto]').onclick = () => document.querySelector('[data-tab=responses]').click();
+    body.querySelector('[data-goto]').onclick = () => goTab('responses');
+    const mn = body.querySelector('.more-nums');
+    mn.ontoggle = () => { D.moreOpen = mn.open; };
   }
 
   /* ---------- Responses ---------- */
@@ -536,7 +557,7 @@
           <p class="tiny muted">In the print dialog choose “Save as PDF”. Turn on “Background graphics” for full colours.</p>
         </div>
       </div>`;
-    body.querySelector('[data-goto=guests]').onclick = () => document.querySelector('[data-tab=guests]').click();
+    body.querySelector('[data-goto=guests]').onclick = () => goTab('guests');
     wireLangPicker(body, () => shareTools(body));
     body.querySelector('#cpy').onclick = async () => { await IX.copy(body.querySelector('#lnk').value); IX.toast('Link copied', 'ok'); track('copy', 'share'); };
     body.querySelector('#waAll').addEventListener('click', () => track('whatsapp'));
