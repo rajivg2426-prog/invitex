@@ -1364,3 +1364,18 @@ main:has(.ax) { max-width: 1400px; }
 /* once there is an invitation, the simple view keeps the welcome short so it sits above the fold */
 .hx3.simple:has(.hx-latest) .hx-head h1 { display: none; }
 .hx3.simple:has(.hx-latest) .hx-head { padding-top: 1.1rem; padding-bottom: 1.1rem; }
+
+/* Invitation card in the editor: 1. opening line, 2. main message, in the order guests read them */
+.io-box { display: grid; gap: .7rem; padding: .9rem 1rem; border: 1.5px solid color-mix(in srgb, var(--gold) 55%, var(--line)); border-radius: 12px; background: #fffdf8; }
+.io-head { display: grid; gap: .1rem; }
+.io-head b { font: 600 1.15rem/1.2 'Cormorant Garamond', Georgia, serif; color: var(--plum); }
+.io-n { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: var(--plum); color: #fff; font-size: .8em; font-weight: 700; margin-right: .25em; vertical-align: .08em; }
+.io-lbl { font-weight: 600; font-size: 14px; }
+.io-box .field > .btn { justify-self: start; }
+.io-pv { border: 1px dashed var(--line); border-radius: 10px; padding: .7rem .85rem; background: #fff; text-align: center; }
+.io-pv-cap { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: .35rem; }
+.io-pv-h { display: block; font: 600 1.2rem/1.2 'Cormorant Garamond', Georgia, serif; color: var(--plum); margin-bottom: .35rem; }
+.io-pv p { margin: .3rem 0; font-size: 14px; line-height: 1.45; position: relative; }
+.io-pv-1 { font-style: italic; }
+.io-tag { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: color-mix(in srgb, var(--gold) 35%, #fff); color: var(--plum); font: 700 11px/1 system-ui, sans-serif; margin-right: .35em; font-style: normal; vertical-align: .1em; }
+.io-empty { color: var(--muted); font-size: 13px; margin: 0; }
