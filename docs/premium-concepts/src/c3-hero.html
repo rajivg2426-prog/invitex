@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><script src="art.js"></script><script src="scene.js"></script>
+<style>
+body{background:#fbf6ee}
+.k{top:500px;font:600 11px/1 'Cormorant SC';letter-spacing:.34em;color:#7d8f7a}
+.names{top:522px;font:400 58px/1 'Pinyon Script';color:#7a4a4f}
+.names .amp{font:400 46px 'Great Vibes';color:#a9b89a;margin:0 4px}
+.l2{top:606px;font:italic 400 17px/1.4 'Cormorant Garamond';color:#6a5a55}
+.d{top:668px;font:500 15px/1.5 'Cormorant Garamond';color:#4f4441;letter-spacing:.06em}
+.d b{display:block;font:600 12px/1.8 'Cormorant SC';letter-spacing:.3em;color:#9a7a6a}
+.cta{top:752px}.cta .btn{background:#9fb39a;color:#fff;box-shadow:0 8px 20px rgba(120,140,110,.35);letter-spacing:.16em}
+</style></head><body><div class="stage" id="s"></div>
+<script>
+const A=Art,S=Scene;A.reseed(13);
+function rose(x,y,r,c,c2){let s=`<g transform="translate(${x} ${y})" filter="url(#wc)">`;
+ s+=`<circle r="${r}" fill="${c}" opacity="0.55"/>`;
+ for(let i=0;i<5;i++){const a=A.rnd()*6.28;s+=`<ellipse cx="${(Math.cos(a)*r*0.35).toFixed(1)}" cy="${(Math.sin(a)*r*0.35).toFixed(1)}" rx="${(r*0.6).toFixed(1)}" ry="${(r*0.45).toFixed(1)}" transform="rotate(${(a*57).toFixed(0)})" fill="${c}" opacity="0.4"/>`}
+ s+=`<circle r="${(r*0.42).toFixed(1)}" fill="${c2}" opacity="0.55"/><path d="M${-r*0.25} 0 C${-r*0.2} ${-r*0.3} ${r*0.25} ${-r*0.3} ${r*0.2} 0 C${r*0.15} ${r*0.2} ${-r*0.1} ${r*0.2} ${-r*0.05} ${-r*0.05}" stroke="${c2}" stroke-width="${r*0.08}" fill="none" opacity="0.8"/>`;
+ return s+'</g>'}
+function sprig(x,y,rot,len,col){let s=`<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#wc)"><path d="M0 0 Q${len*0.5} ${-len*0.08} ${len} 0" stroke="${col}" stroke-width="1.6" fill="none" opacity="0.8"/>`;
+ for(let i=1;i<7;i++){const t=i/7;s+=A.leaf(len*t,-len*0.04*Math.sin(t*3),-50+A.rnd()*15,len*0.28,col).replace('fill=','opacity="0.6" fill=')+A.leaf(len*t,0,50-A.rnd()*15,len*0.26,col).replace('fill=','opacity="0.55" fill=')}
+ return s+'</g>'}
+function euca(x,y,rot,len){let s=`<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#wc)"><path d="M0 0 L${len} 0" stroke="#8aa293" stroke-width="1.2"/>`;
+ for(let i=1;i<6;i++){s+=`<circle cx="${len*i/6}" cy="${i%2?-7:7}" r="${7-i*0.6}" fill="#a9c1b2" opacity="0.6"/>`}return s+'</g>'}
+const groom={skin:'#dcae8a',skinShade:'#b98a68',hair:'#2a1a12',outfit:'#f6efe2',outfitShade:'#dfd3bd',trim:'#c7a76a',safa:'#e9b9b4',safaShade:'#c98f8c',pants:'#fbf6ec',pantsShade:'#e2d8c6',beard:false,eyes:'soft',stole:'#a9bfa4',shoe:'#c7a76a',mala:true,blush:'#e9a39a',lip:'#a5615a'};
+const bride={skin:'#e8bb98',skinShade:'#c99a78',hair:'#2a1810',lehenga:'#f1c4c2',lehengaShade:'#c98f95',blouse:'#e6a9ab',veil:'#cfe0d3',veilOp:0.7,gold:'#c9a56a',eyes:'soft',lip:'#c0606a'};
+let wreath='';
+const pts=[];for(let i=0;i<=16;i++){const a=Math.PI*(1+i/16);pts.push([195+Math.cos(a)*150,300+Math.sin(a)*205])}
+pts.forEach(([x,y],i)=>{ if(i%2===0) wreath+=sprig(x,y,(i/16)*180-90+A.rnd()*40-20,60,'#8fa98a'); if(i%3===1) wreath+=euca(x,y,(i/16)*180+60,50)});
+[[56,300,30],[90,170,24],[150,108,20],[300,170,26],[334,300,30],[240,104,18],[58,420,22],[334,420,24]].forEach(([x,y,r],i)=>{wreath+=rose(x,y,r,i%2?'#f2b6b2':'#eac0c9',i%2?'#d9787c':'#c98a9c')});
+[[80,250,10],[318,236,12],[196,92,11],[110,380,9],[290,388,9]].forEach(([x,y,r])=>wreath+=rose(x,y,r,'#f6e1b8','#e2b36e'));
+const svg=`<svg viewBox="0 0 390 844"><defs>${A.filters()}${A.patterns()}
+<filter id="wcFig" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="2.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="9" result="p"/><feColorMatrix in="p" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.6 1.15" result="pm"/><feComposite in="d" in2="pm" operator="in"/></filter>
+${A.radial('wash',[[0,'#f4d9d3',0.8],[0.7,'#f4d9d3',0.25],[1,'#f4d9d3',0]])}
+${A.radial('wash2',[[0,'#d8e6da',0.7],[1,'#d8e6da',0]])}
+</defs>
+<rect width="390" height="844" fill="#fbf6ee"/>
+<g filter="url(#wcSoft)"><ellipse cx="195" cy="310" rx="150" ry="190" fill="url(#wash)"/><ellipse cx="120" cy="420" rx="90" ry="60" fill="url(#wash2)"/><ellipse cx="290" cy="200" rx="80" ry="60" fill="url(#wash2)"/></g>
+${wreath}
+<ellipse cx="195" cy="478" rx="100" ry="8" fill="#b9a48f" opacity="0.25" filter="url(#wcSoft)"/>
+<g filter="url(#wcFig)" opacity="0.96">
+<g transform="translate(155 198) scale(0.6)">${A.groomFront(groom)}</g>
+<g transform="translate(237 205) scale(0.58)">${A.brideFront(bride)}</g>
+</g>
+${rose(118,470,22,'#f2b6b2','#d9787c')}${rose(276,472,20,'#eac0c9','#c98a9c')}${sprig(100,480,-170,60,'#8fa98a')}${sprig(292,482,-10,60,'#8fa98a')}
+<g filter="url(#wc)" opacity="0.8">${A.petals(10,[30,120,330,360],['#f2b6b2','#eac0c9','#f6e1b8'],{min:0.5,max:0.9,op:0.8})}</g>
+<path d="M150 650 Q195 640 240 650" stroke="#c9a56a" stroke-width="0.8" fill="none" opacity="0"/>
+<g filter="url(#wc)">${sprig(30,800,-30,70,'#8fa98a')}${rose(40,790,18,'#f2b6b2','#d9787c')}${sprig(360,800,-150,70,'#8fa98a')}${rose(350,792,16,'#eac0c9','#c98a9c')}</g>
+<rect width="390" height="844" fill="#8a6a4a" filter="url(#grain)" opacity="0.5"/>
+</svg>`;
+document.getElementById('s').innerHTML=svg+S.topbar({bg:'rgba(255,255,255,.7)',border:'#d8cbb8',on:'#9fb39a',onText:'#fff',text:'#6a5a55',second:'ਪੰਜਾਬੀ'})+
+`<div class="layer k">TOGETHER WITH THEIR FAMILIES</div>
+<div class="layer names">Meera<span class="amp">&amp;</span>Arjun</div>
+<div class="layer l2">invite you to celebrate their marriage<br>amid roses, laughter and love</div>
+<div class="layer d"><b>SUNDAY · 21 NOVEMBER 2027</b>The Rose Garden Estate, Chandigarh</div>
+<div class="layer cta"><span class="btn">Open invitation</span></div>`;
+</script></body></html>

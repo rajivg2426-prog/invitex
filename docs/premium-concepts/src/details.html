@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"><script src="art.js"></script><script src="scene.js"></script>
+<style>
+.wrap{position:absolute;inset:0;padding:70px 26px 24px;display:flex;flex-direction:column;z-index:10}
+h2{text-align:center;margin:8px 0 4px}
+.sub{text-align:center;margin-bottom:16px}
+.ev{display:flex;gap:14px;align-items:center;padding:14px 16px;margin-bottom:10px}
+.ev .ic{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;font-size:20px}
+.ev .t{flex:1}.ev .t b{display:block}
+.ev .m{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.cd{display:flex;gap:8px;justify-content:center;margin:6px 0 4px}.cd div{width:62px;padding:10px 0;text-align:center}.cd b{display:block;font-size:24px;line-height:1}.cd small{font:600 9px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.dress{text-align:center;margin:10px 0 0}
+.rsvp{margin-top:auto;padding:16px;text-align:center}
+.rsvp .q{margin-bottom:12px}
+.row{display:flex;gap:10px}.row span{flex:1;padding:14px 0;border-radius:999px;font:700 12.5px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.small{margin-top:12px;font:600 11px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;display:flex;justify-content:center;gap:18px}
+</style></head><body><div class="stage" id="s"></div>
+<script>
+const A=Art,S=Scene;const c=+(new URLSearchParams(location.search).get('c')||1);A.reseed(c*7);
+const ev={
+1:[['Mehendi & Sangeet','Fri 12 Feb · 6:00 pm','Sheesh Mahal Lawn','🪷'],['Baraat & Varmala','Sat 13 Feb · 7:00 pm','Rajmahal Gardens','🐘'],['Pheras','Sat 13 Feb · 11:30 pm','The Mandap Court','🔥']],
+2:[['Haldi','Fri 5 Mar · 10:00 am','Poolside Deck','🌼'],['Sangeet Night','Fri 5 Mar · 8:00 pm','The Grand Ballroom','🎬'],['Wedding & Pheras','Sat 6 Mar · 6:30 pm','Lakeside Mandap','✨']],
+3:[['Mehendi Brunch','Sat 20 Nov · 11:00 am','The Orangery','🌿'],['Anand Karaj','Sun 21 Nov · 9:30 am','Gurdwara Sahib, Sector 8','🌸'],['Reception Dinner','Sun 21 Nov · 7:30 pm','The Rose Garden Estate','🥂']],
+4:[['Jaggo Night','Fri 10 Dec · 8:00 pm','Noor’s home, Lawrence Rd','🪔'],['Anand Karaj','Sat 11 Dec · 10:00 am','Gurdwara Sahib','🌼'],['Party Ride','Sat 11 Dec · 7:00 pm','Ranjit Vilas Lawns','🛵']],
+5:[['मेहंदी व संगीत','शनि 23 जन · शाम 6 बजे','शीश महल लॉन','🌿'],['जयमाला','रवि 24 जन · शाम 7 बजे','श्री राम बाग','🌼'],['फेरे','रवि 24 जन · रात 11 बजे','मंडप प्रांगण','🔥']],
+6:[['Nichayathartham','Fri 10 Dec · 6:00 pm','The Banyan Courtyard','—'],['Muhurtham','Sat 11 Dec · 9:15 am','Temple Pavilion','—'],['Reception','Sat 11 Dec · 6:30 pm','The Banyan Courtyard','—']]}[c];
+const T={
+1:{bg:'#3e0a16',ink:'#f7e7c1',mut:'#e3c98f',acc:'#d9ae4e',hf:"600 30px/1 'Cormorant SC'",bf:"600 19px/1.2 'Cormorant Garamond'",card:'background:rgba(255,230,180,.06);border:1px solid rgba(217,174,78,.55);border-radius:4px',ic:'background:#d9ae4e;color:#3e0a16',yes:'background:linear-gradient(180deg,#f0d283,#b98a2e);color:#3e0a16',no:'border:1px solid #d9ae4e;color:#f0d283',title:'The Celebrations',subt:'Three evenings at the palace',q:'Will you grace us with your presence?'},
+2:{bg:'#07161c',ink:'#fff3da',mut:'#cdb991',acc:'#f1c87a',hf:"500 34px/1 'Cormorant Garamond'",bf:"600 19px/1.2 'Cormorant Garamond'",card:'background:rgba(255,240,210,.08);border:1px solid rgba(255,220,160,.28);border-radius:16px;backdrop-filter:blur(10px)',ic:'background:rgba(255,220,160,.18);color:#fff',yes:'background:linear-gradient(180deg,#fff0cf,#e7b464);color:#1a1209',no:'border:1px solid rgba(255,220,160,.5);color:#fff3da',title:'Coming soon to your calendar',subt:'Three scenes · one love story',q:'Reserve your seat for the premiere'},
+3:{bg:'#fbf6ee',ink:'#5a3a3f',mut:'#7d8f7a',acc:'#9fb39a',hf:"400 44px/1 'Pinyon Script'",bf:"600 19px/1.2 'Cormorant Garamond'",card:'background:rgba(255,255,255,.65);border:1px solid #e6d8c6;border-radius:14px',ic:'background:#eef3ea;color:#5a6a56',yes:'background:#9fb39a;color:#fff',no:'border:1px solid #c9b9a6;color:#6a5a55',title:'Wedding weekend',subt:'Chandigarh · 20 & 21 November 2027',q:'Kindly reply by 30 October'},
+4:{bg:'#f3e3c3',ink:'#2a1f1a',mut:'#6b1d2a',acc:'#e5603f',hf:"400 36px/1 'Rozha One'",bf:"400 20px/1.1 'Rozha One'",card:'background:#fbf2dd;border:2px solid #2a1f1a;border-radius:10px;box-shadow:4px 4px 0 #2f7f7a',ic:'background:#2f7f7a;color:#fff',yes:'background:#e5603f;color:#fff;border:2px solid #2a1f1a',no:'background:#fbf2dd;border:2px solid #2a1f1a;color:#2a1f1a',title:'Now Showing',subt:'Three shows · one ticket · Amritsar',q:'Book your seats!'},
+5:{bg:'#3a0820',ink:'#fff1d6',mut:'#f3c58a',acc:'#ffc94a',hf:"400 34px/1.2 'Rozha One'",bf:"400 19px/1.3 'Tiro Devanagari Hindi'",card:'background:rgba(255,200,120,.08);border:1px solid rgba(255,201,74,.5);border-radius:14px',ic:'background:#ffc94a;color:#4a0a1e',yes:'background:linear-gradient(180deg,#ffcf5a,#f08a1c);color:#4a0a1e',no:'border:1px solid #ffc94a;color:#ffd77a',title:'शुभ कार्यक्रम',subt:'आपकी उपस्थिति हमारा सौभाग्य होगी',q:'क्या आप पधारेंगे?',yesT:'हाँ, ज़रूर',noT:'क्षमा करें',dirT:'रास्ता देखें',calT:'कैलेंडर में जोड़ें'},
+6:{bg:'#f6f1e7',ink:'#1c1a17',mut:'#8b7a5c',acc:'#b89650',hf:"500 30px/1 'Cormorant Garamond'",bf:"500 19px/1.2 'Cormorant Garamond'",card:'border-top:1px solid #d9c9a3;border-radius:0',ic:'border:1px solid #c9b07a;color:#b89650;font:500 13px Inter',yes:'background:#1c1a17;color:#f3e3bc',no:'border:1px solid #1c1a17;color:#1c1a17',title:'Order of events',subt:'Chennai · December 2027',q:'Kindly respond by 15 November'}}[c];
+document.body.style.background=T.bg;
+let art='';
+if(c===1){art=`<rect width="390" height="844" fill="url(#jaali)" opacity="0.3"/><rect x="10" y="10" width="370" height="824" fill="none" stroke="#d9ae4e"/><rect x="15" y="15" width="360" height="814" fill="none" stroke="#d9ae4e" stroke-width="0.6"/><g transform="translate(195 62)">${A.paisley(-30,0,0.7,'#d9ae4e')}<g transform="scale(-1 1)">${A.paisley(-30,0,0.7,'#d9ae4e')}</g><circle r="4" fill="#d9ae4e"/></g>`}
+if(c===2){art=`<rect width="390" height="844" fill="url(#bg2)"/><g filter="url(#blur8)">${A.bokeh(30,[0,0,390,844],['#ffd08a','#ffb36b','#ffe7b8'],8,26,0.5)}</g><rect width="390" height="8" fill="#000"/><rect y="836" width="390" height="8" fill="#000"/>`}
+if(c===3){const r=(x,y,R,col)=>`<g filter="url(#wc)"><circle cx="${x}" cy="${y}" r="${R}" fill="${col}" opacity="0.6"/><circle cx="${x}" cy="${y}" r="${R*0.45}" fill="#d9787c" opacity="0.5"/></g>`;art=`${r(30,90,30,'#f2b6b2')}${r(70,60,18,'#eac0c9')}${r(360,800,34,'#f2b6b2')}${r(320,826,20,'#f6e1b8')}<g filter="url(#wc)">${A.leaf(10,130,-40,60,'#8fa98a')}${A.leaf(90,40,-10,50,'#a9c1b2')}${A.leaf(380,760,210,60,'#8fa98a')}</g><rect width="390" height="844" fill="#8a6a4a" filter="url(#grain)" opacity="0.5"/>`}
+if(c===4){let rays='';for(let i=0;i<24;i++){const a=i/24*6.283,a2=(i+0.5)/24*6.283;rays+=`<path d="M195 -60 L${195+Math.cos(a)*900} ${-60+Math.sin(a)*900} L${195+Math.cos(a2)*900} ${-60+Math.sin(a2)*900}Z" fill="${i%2?'#f3e3c3':'#f0d59a'}"/>`}art=rays+`<rect width="390" height="844" fill="#fff" filter="url(#halftone)" opacity="0.8"/><rect width="390" height="844" fill="#5a3a1a" filter="url(#grain)" opacity="0.6"/><rect x="8" y="8" width="374" height="828" rx="6" fill="none" stroke="#2a1f1a" stroke-width="2"/>`}
+if(c===5){let st='';for(let i=0;i<14;i++)st+=A.strand(10+i*28.5,-4,30+((i*37)%4)*10,6);art=`<rect width="390" height="844" fill="url(#bg5)"/>${st}${A.petals(24,[0,60,390,780],['#ff4d6d','#ffb21a','#ffd84a'],{min:0.5,max:1,op:0.6})}`}
+if(c===6){art=`<rect width="390" height="844" fill="#7a6a4a" filter="url(#grain)" opacity="0.35"/><rect x="18" y="18" width="354" height="808" fill="none" stroke="#c9b07a" stroke-width="0.6"/><g transform="translate(195 64)" fill="none" stroke="#b89650"><circle r="18"/><text y="5" text-anchor="middle" font-family="Cormorant Garamond" font-size="15" fill="#b89650" stroke="none">A · S</text></g>`}
+const svg=`<svg viewBox="0 0 390 844"><defs>${A.filters()}${A.patterns()}${A.radial('mgShade',[[0.6,'#000',0],[1,'#7a2c00',0.4]])}${A.linear('bg2',[[0,'#06141b'],[0.6,'#123038'],[1,'#2a1a12']])}${A.linear('bg5',[[0,'#5a0a2c'],[1,'#2a0618']])}</defs>${art}</svg>`;
+const hi=c===5;const num=(k)=>hi?['१','२','३'][k]:['I','II','III'][k];
+const dress={1:'Dress code · Rajputana royals, jewel tones',2:'Dress code · Black tie with a desi twist',3:'Dress code · Garden pastels',4:'Dress code · Retro Bollywood',5:'ड्रेस कोड · पारंपरिक, चटकीले रंग',6:'Dress code · Ivory, gold or black'}[c];
+const cdl=hi?['दिन','घंटे','मिनट','सेकंड']:['Days','Hours','Mins','Secs'];
+const topB=S.topbar({bg:'transparent',border:T.acc,on:T.acc,onText:T.bg,text:T.ink,second:c===3||c===4?'ਪੰਜਾਬੀ':c===6?'தமிழ்':'हिन्दी'});
+document.getElementById('s').innerHTML=svg+topB+`<div class="wrap" style="color:${T.ink}">
+<h2 style="font:${T.hf};color:${c===4?'#e5603f':T.ink};${c===4?'text-shadow:2px 2px 0 #6b1d2a':''}">${T.title}</h2>
+<div class="sub" style="font:italic 500 15px/1.3 ${hi?"'Tiro Devanagari Hindi'":"'Cormorant Garamond'"};color:${T.mut}">${T.subt}</div>
+${ev.map(([n,w,v,i],k)=>`<div class="ev" style="${T.card}"><div class="ic" style="${T.ic};font:600 ${hi?17:15}px/1 ${hi?"'Tiro Devanagari Hindi'":"'Cormorant Garamond'"}">${num(k)}</div><div class="t"><b style="font:${T.bf}">${n}</b><span style="font:500 13px/1.6 ${hi?"'Tiro Devanagari Hindi'":'Inter,sans-serif'};color:${T.mut}">${w}<br>${v}</span></div><div class="m" style="color:${T.acc}">${hi?'मैप ›':'Map ›'}</div></div>`).join('')}
+<div class="cd">${[68,14,32,9].map((n,k)=>`<div style="${T.card}"><b style="font-family:${c===4?"Rozha One":"Cormorant Garamond"};color:${T.ink}">${n}</b><small style="color:${T.mut};${hi?"font:600 11px Tiro Devanagari Hindi;letter-spacing:0":""}">${cdl[k]}</small></div>`).join('')}</div>
+<div class="dress" style="font:italic 500 15px/1.3 ${hi?"'Tiro Devanagari Hindi'":"'Cormorant Garamond'"};color:${T.mut}">${dress}</div>
+<div class="rsvp" style="${T.card}"><div class="q" style="font:${c===3?"400 28px/1.1 'Pinyon Script'":T.bf};color:${T.ink}">${T.q}</div>
+<div class="row"><span style="${T.yes};${hi?"font:700 15px/1 'Tiro Devanagari Hindi'":''}">${T.yesT||'Yes, attending'}</span><span style="${T.no};${hi?"font:700 15px/1 'Tiro Devanagari Hindi'":''}">${T.noT||'Can’t make it'}</span></div>
+<div class="small" style="color:${T.acc};${hi?"font:600 13px/1 'Tiro Devanagari Hindi';letter-spacing:0":''}"><span>${T.calT||'Add to calendar'}</span><span>${T.dirT||'Directions'}</span></div></div>
+</div>`;
+</script></body></html>
