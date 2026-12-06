@@ -31,13 +31,18 @@ It uses the same AI key and free-tries table as *Design with AI* ([AI_DESIGNS_SE
 3. Paste all of [`supabase/functions/make-caricature/index.ts`](../supabase/functions/make-caricature/index.ts) and click **Deploy function**.
 4. In the function's settings, turn **off** "Enforce JWT verification" (the function checks the sign-in itself), and save.
 
-Until it is deployed, hosts see "not switched on yet" and can still pick a ready couple or upload a cartoon they already have.
+5. Test it on **staging** first (deploy the same function to the staging Supabase project, sign in on a staging preview address and make one cartoon from a consented photo).
+6. When it works, set `AI_IMAGES: true` for that project in [`js/config.js`](../js/config.js) (`STAGING` or `PRODUCTION`) and publish the site.
 
-Optional secrets: `AI_CARICATURE_MODEL` (default `gemini-2.5-flash-image` with a Google key, `gpt-image-2` with an OpenAI key), `AI_CARICATURE_IMAGES` (1–3 cartoons per try, default 2).
+While `AI_IMAGES` is `false` (the default), hosts are not offered "Make our cartoon": they pick a ready couple or upload a cartoon they already have. The same switch controls *Design with AI*, so switch it on only when both `make-caricature` and `generate-card-art` are deployed on that project.
+
+Recommended secrets: `ALLOWED_ORIGIN` = `https://invitex.pages.dev` in production. Use a **paid-tier** Gemini key: on unpaid keys Google may use the photos to improve its products.
+
+Optional secrets: `AI_TIMEOUT_MS` (how long to wait for the image AI, default 90000; a try that times out is refunded), `AI_CARICATURE_MODEL` (default `gemini-2.5-flash-image` with a Google key, `gpt-image-2` with an OpenAI key), `AI_CARICATURE_IMAGES` (1–3 cartoons per try, default 2).
 
 Cost: about one or two image generations per try (roughly ₹3–10 per try, depending on the provider and model; check current prices at https://ai.google.dev/pricing or https://openai.com/api/pricing).
 
-**Privacy:** the photo is sent only to the image AI for that one request and is never stored. Only the finished cartoons are saved, in the host's own folder (`invite-media/<user-id>/cartoon/`). The host must confirm that everyone in the photo agrees.
+**Privacy:** the photo is sent only to the image AI provider (Google Gemini or OpenAI) for that one request and is never stored by InviteX; the consent checkbox says so. Only the finished cartoons are saved, in the host's own folder (`invite-media/<user-id>/cartoon/`). The host must confirm that everyone in the photo agrees.
 
 ## For developers
 

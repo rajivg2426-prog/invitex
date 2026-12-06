@@ -42,7 +42,11 @@ This creates the allowance table (every user gets **3 free tries**) and a log of
 4. Click **Deploy function**.
 5. Open the function's **Details / Settings** and turn **off** "Enforce JWT verification" (also called "Verify JWT"), then save. The function checks that the user is signed in by itself; Supabase's own check can wrongly reject the new-style keys this site uses.
 
-## Step 5. Try it
+## Step 5. Switch the option on
+
+In [`js/config.js`](../js/config.js) set `AI_IMAGES: true` for the project where the function is deployed (`STAGING` first, `PRODUCTION` once it works there), and publish the site. While it is `false`, hosts are not shown *Design with AI* or *Make our cartoon* at all, so nobody meets a feature that is not ready. The switch covers both features: deploy `make-caricature` too ([CARTOON_COUPLE.md](CARTOON_COUPLE.md)).
+
+## Step 6. Try it
 
 Open the site, sign in, start a new invitation and look for **✨ Or let AI paint your card** in step 1. Choose a style and tap **Paint 4 designs**. The first try takes about 20–40 seconds.
 

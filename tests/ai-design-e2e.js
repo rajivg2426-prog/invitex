@@ -17,7 +17,7 @@ const ok = (t, c, n = '') => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   await p.goto(BASE + 'index.html');
   await p.click('text=Create new invitation');
   await p.waitForSelector('#designCard');
-  ok('step 1 offers four ways: ready designs, your own design, AI, calligraphy', (await p.locator('[data-way]').count()) === 4);
+  ok('step 1 offers five ways: ready designs, cartoon couple, your own design, AI, calligraphy', (await p.locator('[data-way]').count()) === 5);
   await p.selectOption('#galOcc', 'all');
   ok('ready designs show as a gallery of small cards', (await p.locator('.design-pick .mini').count()) >= 14);
   await p.click('[data-way=ai]');
@@ -86,6 +86,21 @@ const ok = (t, c, n = '') => { if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   ok('fits a phone screen (no sideways scroll)', !overflow);
   await p.screenshot({ path: OUT + '/ai-3-phone.png', fullPage: false });
+  // Online, but AI pictures not switched on yet (js/config.js AI_IMAGES false): no AI option is offered
+  {
+    const c2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await c2.route(/js\/config\.js/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.INVITEX_CONFIG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAULT_TIMEZONE:'Asia/Kolkata'};" }));
+    const q = await c2.newPage(); q.on('pageerror', (e) => errs.push(e.message));
+    await q.goto(BASE + 'index.html#/new/wedding'); await q.waitForSelector('#designCard');
+    await q.evaluate(() => { Object.defineProperty(H.store, 'aiSwitchedOff', { value: true, configurable: true }); Object.defineProperty(H.store, 'aiAvailable', { value: false, configurable: true }); H.route(); });
+    await q.waitForSelector('#designCard'); await q.waitForTimeout(400);
+    ok('AI switched off: "Design with AI" is not offered', (await q.locator('[data-way=ai]').count()) === 0 && (await q.locator('[data-way]').count()) === 4);
+    await q.fill('#descIn', 'royal maroon and gold'); await q.click('#descGo'); await q.waitForTimeout(500);
+    ok('AI switched off: no "Paint with AI" after describing a card', (await q.locator('.describe-out, .describe-row').count()) > 0 && (await q.locator('#descAi').count()) === 0);
+    await q.click('[data-way=cartoon]'); await q.waitForTimeout(300); await q.click('[data-cc-scene]'); await q.waitForTimeout(400);
+    ok('AI switched off: Cartoon couple offers upload, not "Make our cartoon"', (await q.locator('#ccMake').count()) === 0 && (await q.locator('#ccOwnIn').count()) === 1);
+    await c2.close();
+  }
   ok('no page errors', errs.length === 0, errs.join(' | '));
   await browser.close();
   console.log(fails ? `\n${fails} failed` : '\nall passed'); process.exit(fails ? 1 : 0);

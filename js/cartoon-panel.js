@@ -24,6 +24,7 @@
     const lineNow = (inv.text[lang] && inv.text[lang].coupleLine) || '';
     const lineDefault = cur ? C().SCENES[cur].line[lang] || C().SCENES[cur].line.en : '';
     const can = !!(store && store.aiAvailable);
+    const off = !!(store && store.aiSwitchedOff); // online, but AI pictures are not switched on yet
     const ownOn = look === 'own' && inv.media.couple;
     const p = cur ? pal(inv, cur) : C().SCENES.dance.palettes[0];
     return `<div class="cc-steps">
@@ -37,11 +38,11 @@
           ${C().LOOKS.map((l) => `<button type="button" role="radio" aria-checked="${!ownOn && l.id === look}" class="cc-tile ${!ownOn && l.id === look ? 'on' : ''}" data-cc-look="${l.id}"><span class="cc-look">${C().lookThumb(l.id, p)}</span><b>${esc(l.name)}</b></button>`).join('')}
         </div>
         <div class="cc-own">
-          <b>✨ Make the two of you into cartoons</b>
-          ${can ? `<p class="small muted" style="margin:0">Choose a clear photo of the couple, both faces visible. AI draws you as cartoons in this scene. It takes about half a minute and uses one of your free AI tries.</p>
+          ${off ? '<b>Your own cartoon</b>' : '<b>✨ Make the two of you into cartoons</b>'}
+          ${off ? '' : can ? `<p class="small muted" style="margin:0">Choose a clear photo of the couple, both faces visible. AI draws you as cartoons in this scene. It takes about half a minute and uses one of your free AI tries.</p>
             <div class="row"><label class="btn">${state.photoUrl ? '⇄ Change photo' : '📷 Choose your photo'}<input type="file" hidden accept="image/jpeg,image/png,image/webp" id="ccPhoto"></label>
               ${state.photoUrl ? `<img src="${esc(state.photoUrl)}" alt="Your photo" style="height:56px;border-radius:8px">` : ''}</div>
-            <label class="row small" style="gap:.4rem;align-items:flex-start"><input type="checkbox" id="ccConsent" ${state.consent ? 'checked' : ''}> <span>Everyone in this photo is happy for it to be turned into a cartoon. The photo is only used to draw the cartoon; it is not saved.</span></label>
+            <label class="row small" style="gap:.4rem;align-items:flex-start"><input type="checkbox" id="ccConsent" ${state.consent ? 'checked' : ''}> <span>Everyone in this photo agrees to it being turned into a cartoon. To draw it, the photo is sent to our AI image provider (Google Gemini or OpenAI). InviteX does not save the photo; only the cartoons are saved, in your account.</span></label>
             <div class="row"><button type="button" class="btn primary" id="ccMake" ${state.busy || !state.photo || !state.consent ? 'disabled' : ''}>${state.busy ? 'Drawing your cartoon…' : '✨ Make our cartoon'}</button></div>`
           : '<p class="small muted" style="margin:0">Making cartoons from your photo works in the online version once you are signed in.</p>'}
           ${state.busy ? '<p class="small muted" style="margin:0" aria-live="polite">🎨 Drawing… please keep this page open.</p>' : ''}

@@ -23,12 +23,17 @@
     SUPABASE_URL: 'https://elevbhlcxqnqgfsqplrk.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_pAu9_dgaoDzj2DyvA7sGug_sEe5kWF8',
     PUBLIC_BASE_URL: 'https://invitex.pages.dev/',
+    // AI pictures ("Design with AI" and "Make our cartoon"). Keep false until the
+    // generate-card-art and make-caricature Edge Functions are deployed AND tested on this
+    // project; while false, hosts never see an AI option that would only answer "not switched on".
+    AI_IMAGES: false,
   };
 
   var STAGING = {
     SUPABASE_URL: 'https://xkviizlddngtffomjyxn.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_ZxCklulXU8-Yufs4uv_tFQ_sYQ2-r8v',
     PUBLIC_BASE_URL: '',
+    AI_IMAGES: false, // see PRODUCTION
   };
 
   var host = (typeof location !== 'undefined' && location.hostname) || '';
@@ -36,7 +41,7 @@
   var pick = isProd ? PRODUCTION : STAGING;
   // Safety net: staging must never be pointed at the production project.
   if (!isProd && pick.SUPABASE_URL && pick.SUPABASE_URL.replace(/\/$/, '') === PRODUCTION.SUPABASE_URL) {
-    pick = { SUPABASE_URL: '', SUPABASE_ANON_KEY: '', PUBLIC_BASE_URL: '' };
+    pick = { SUPABASE_URL: '', SUPABASE_ANON_KEY: '', PUBLIC_BASE_URL: '', AI_IMAGES: false };
     if (typeof console !== 'undefined') console.error('InviteX: staging was set to the production database. Using Demo/Local mode instead.');
   }
 
@@ -47,6 +52,7 @@
     MEDIA_BUCKET: 'invite-media',
     // Absolute public URL where invite.html is hosted. Empty: the current site address.
     PUBLIC_BASE_URL: pick.PUBLIC_BASE_URL,
+    AI_IMAGES: !!pick.AI_IMAGES,
     DEFAULT_TIMEZONE: 'Asia/Kolkata',
   };
 })();

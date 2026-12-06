@@ -4,11 +4,13 @@ name: Staging regression
 # and browser tests in Chromium and WebKit (Safari's engine) on desktop and phone sizes.
 # Everything runs in Demo/Local mode with a throwaway PostgreSQL and fake payment providers:
 # it never touches the production Supabase project, Razorpay or Cloudflare.
+# Also runs on every pull request to main and every push to main, so a change that breaks any
+# suite (not only the six in playwright.yml) shows a red check before it is merged.
 on:
   push:
-    branches: ['staging/**']
+    branches: ['staging/**', main]
   pull_request:
-    branches: ['staging/**']
+    branches: ['staging/**', main]
   workflow_dispatch:
     inputs:
       hosts:
