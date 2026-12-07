@@ -141,7 +141,8 @@ jobs:
           HOSTS: ${{ inputs.hosts }}
           REPORT_ONLY: ${{ inputs.report_only_hosts }}
         run: |
-          files=$(git ls-files index.html invite.html css js img/*.svg | grep -vE '\.(png|jpe?g|webp|mp3|mp4|woff2?)$')
+          # web files, plus the premium artwork pictures (so a stale picture shows up too)
+          files=$( (git ls-files index.html invite.html css js img/*.svg | grep -vE '\.(png|jpe?g|webp|mp3|mp4|woff2?)$'; git ls-files img/premium) )
           total=$(echo "$files" | wc -l)
           echo "Commit: $(git rev-parse --short HEAD) · $total web files compared per address"
           bad=""
