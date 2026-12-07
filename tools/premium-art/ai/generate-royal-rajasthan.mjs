@@ -4,15 +4,18 @@
  * total could pass the cap. Spend (priced from the API's usage report when it gives one,
  * otherwise at the worst case) is written to out/spend.json.
  *
- * Needs OPENAI_API_KEY in the environment (never in the code or the chat).
+ * Key: OPENAI_API_KEY, or a network secret for api.openai.com added by the cloud proxy
+ * (never in the code or the chat).
  * Usage: node tools/premium-art/ai/generate-royal-rajasthan.mjs [draft|final] [background|couple|both]
  * Output: tools/premium-art/ai/out/*.png (raw pictures).
  * All pictures are text-free: names, dates and venue stay editable text in InviteX. */
 import fs from 'node:fs';
 import path from 'node:path';
 
-const KEY = process.env.OPENAI_API_KEY;
-if (!KEY) { console.error('OPENAI_API_KEY is not set'); process.exit(2); }
+// In the InviteX cloud environment the real key is a network secret: the egress proxy adds it to
+// requests to api.openai.com, so no key is in the environment and a placeholder is sent (the proxy
+// replaces the Authorization header). Elsewhere, set OPENAI_API_KEY.
+const KEY = process.env.OPENAI_API_KEY || 'proxy-injected';
 const CAP = Number(process.env.IX_AI_CAP_USD || 5);
 const MODEL = process.env.IX_AI_MODEL || 'gpt-image-2.6-sunburst';
 // documented transparent-background support (used for the couple layer)
