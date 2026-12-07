@@ -156,8 +156,16 @@ const show = (p, o) => p.evaluate((o) => {
   const q = await rm.newPage(); q.on('pageerror', (e) => errs.push('reduced: ' + e.message));
   await q.goto(BASE + 'invite.html?preview=1'); await q.waitForFunction(() => !!window.IXHeritage && !!window.IXStore);
   await show(q, { lang: 'en', words: WORDS.en });
-  await q.waitForSelector('#openBtn'); const t0 = Date.now(); await q.click('#openBtn');
-  await q.waitForSelector('#opener', { state: 'detached', timeout: 3000 }); const waited = Date.now() - t0;
+  // Let the closed card finish its first paint (like a guest looking at the doors), then time the tap
+  // inside the page: from the tap to the doors being gone, without the test tool's own delays.
+  await q.waitForSelector('#openBtn'); await q.waitForTimeout(800);
+  await q.evaluate(() => { const ob = document.getElementById('openBtn'); window.__tap = 0; window.__gone = 0;
+    ob.addEventListener('pointerdown', () => { window.__tap = performance.now(); }, { once: true });
+    ob.addEventListener('click', () => { if (!window.__tap) window.__tap = performance.now(); }, { once: true, capture: true });
+    new MutationObserver((m, o) => { if (!document.getElementById('opener')) { window.__gone = performance.now(); o.disconnect(); } }).observe(document.body, { childList: true, subtree: true }); });
+  await q.click('#openBtn');
+  await q.waitForSelector('#opener', { state: 'detached', timeout: 3000 });
+  const waited = Math.round(await q.evaluate(() => window.__gone - window.__tap));
   await q.waitForTimeout(400);
   // ongoing motion = a running animation or transition that has not finished within the next second
   await q.waitForTimeout(1000);
