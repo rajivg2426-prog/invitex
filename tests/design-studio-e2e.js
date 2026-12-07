@@ -56,7 +56,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   ok('occasion menu lists every occasion', (await p.locator('#galOcc option').count()) >= 15);
   await p.selectOption('#galOcc', 'all'); await p.waitForTimeout(200);
   ok('All shows the 31 ready designs (14 classic + 12 premium animated + 4 cartoon couple + 1 premium artistic)', (await p.locator('.design-tile').count()) === 31 && /31 designs/.test(await p.innerText('.gal-sum')));
-  ok('each card has a name, description, favourite, quick look and compare', (await p.locator('.design-tile .dp-desc').count()) === 31 && (await p.locator('.design-tile [data-fav]').count()) === 30 && (await p.locator('.design-tile [data-quick]').count()) === 30 && (await p.locator('.design-tile [data-cmp]').count()) === 30);
+  ok('each card has a name, description, favourite, quick look and compare', (await p.locator('.design-tile .dp-desc').count()) === 31 && (await p.locator('.design-tile [data-fav]').count()) === 31 && (await p.locator('.design-tile [data-quick]').count()) === 31 && (await p.locator('.design-tile [data-cmp]').count()) === 31);
   ok('the chosen design shows a Selected badge', (await p.locator('.design-tile.on .dp-badge').innerText()).includes('Selected'));
   await p.click('[data-gstyle=modern]'); await p.waitForTimeout(200);
   const modern = await p.locator('.design-pick').evaluateAll((els) => els.map((e) => e.dataset.themePick));
@@ -88,7 +88,7 @@ const saved = (p) => p.evaluate(async () => { const id = location.hash.split('/'
   ok('recently viewed lists it', (await p.locator('.recent-chip[data-quick="golden-anniversary"]').count()) === 1);
   // compare
   await p.check('[data-cmp="royal-maroon"]'); await p.check('[data-cmp="blush-rings"]'); await p.check('[data-cmp="minimal-ivory"]');
-  ok('compare allows up to three', (await p.locator('[data-cmp]:disabled').count()) === 27 && /3<\/b> of 3|3 of 3/.test(await p.innerText('.cmp-tray')));
+  ok('compare allows up to three', (await p.locator('[data-cmp]:disabled').count()) === 28 && /3<\/b> of 3|3 of 3/.test(await p.innerText('.cmp-tray')));
   await p.click('#cmpGo'); await p.waitForSelector('.cmp-modal');
   ok('compare shows three designs with colours, fonts and style', (await p.locator('.cmp-col').count()) === 3 && (await p.locator('.cmp-col .ql-facts').first().innerText()).includes('Fonts'));
   await p.screenshot({ path: OUT + '/4-compare.png' });
