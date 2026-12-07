@@ -344,8 +344,8 @@
       const logo = url(inv.media.logo);
       const dateBlock = ev ? (() => {
         const d = IX.zonedToUtc(ev.date, ev.start || '12:00', tz);
-        const f = (o) => new Intl.DateTimeFormat(IX.locale(S.lang), { ...o, timeZone: tz }).format(d);
-        return `<div class="ix-datebar"><span>${esc(f({ weekday: 'long' }))}</span><span class="ix-datebig"><small>${esc(f({ month: 'short' }))}</small><b>${esc(f({ day: 'numeric' }))}</b><small>${esc(f({ year: 'numeric' }))}</small></span><span>${esc(ev.start ? IX.fmtTime(ev.date, ev.start, tz, S.lang) : '')}</span></div>`;
+        const f = (kind) => IX.dateBit(d, S.lang, tz, kind);
+        return `<div class="ix-datebar"><span>${esc(f('weekday'))}</span><span class="ix-datebig"><small>${esc(f('month'))}</small><b>${esc(f('day'))}</b><small>${esc(f('year'))}</small></span><span>${esc(ev.start ? IX.fmtTime(ev.date, ev.start, tz, S.lang) : '')}</span></div>`;
       })() : '';
       const mk = inv.design && inv.design.market && inv.design.market.image ? inv.design.market : null;
       if (mk) return marketCard(ctx, mk, ev);
@@ -720,7 +720,7 @@
     let when = '';
     if (ev) {
       const d = IX.zonedToUtc(ev.date, ev.start || '12:00', tz);
-      when = new Intl.DateTimeFormat(IX.locale(S.lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz }).format(d)
+      when = IX.fmtDate(d, tz, S.lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz })
         + (ev.start ? '\n' + IX.fmtTime(ev.date, ev.start, tz, S.lang) : '');
     }
     const TXT = {

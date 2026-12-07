@@ -16,12 +16,12 @@ Layered, illustrated wedding invitations. The pilot is **Royal Rajasthan Heritag
 
 | Layer | File | Notes |
 |---|---|---|
-| Sky, stars, sun glow | `img/premium/royal-rajasthan/sky.webp` | 930×1410, 7 KB |
-| Palace, lake and reflection, cypress trees | `…/palace.webp` | see-through, 21 KB |
-| Terrace, balustrade, tiled floor | `…/terrace.webp` | see-through, 25 KB |
-| Bride and groom | `…/couple.webp` | see-through, 72 KB |
+| Lapis-to-saffron dusk sky, curled cloud bands, crescent moon, gold-leaf stars, paper grain | `img/premium/royal-rajasthan/sky.webp` | 930×1410, 47 KB |
+| Lake palace (three storeys of lit jharokhas, bangaldar pavilions, chhatris, domed darbar hall, kangura battlements, ghats), Aravalli hills, lake with reflection and lotus pads, miniature-style trees | `…/palace.webp` | see-through, 45 KB |
+| Marble terrace with jaali balustrade, pietra-dura inlaid floor, gold-bordered rug, brass urns of marigolds, diyas | `…/terrace.webp` | see-through, 55 KB |
+| Bride and groom in profile (varmala moment): safa with sarpech and kalgi, angarkha jama with gota hem, patka, talwar, pearl strings; lehenga with three gota bands, sheer odhni, nath, maang tikka, jhumkas, chooda | `…/couple.webp` | see-through, 97 KB |
 | Lanterns, stars, lake shimmer | drawn in SVG by `js/motion/heritage.js` | animated with CSS |
-| Carved jharokha frame and pillars | SVG, in the palette colours | recolours with the palette and the host's accent |
+| Carved jharokha frame: gold vine scrolls in the spandrels, pearl-beaded arch, carved pillars with chevron shafts, lotus capitals and gem inlays | SVG, in the palette colours | recolours with the palette and the host's accent |
 | Words | HTML text | editable and translatable, long names are fitted by `js/fit-names.js` |
 | Small all-in-one picture | `js/motion/heritage-thumbs.js` (embedded WebP) | for gallery tiles, the WhatsApp card and print, so it works offline |
 | Link preview | `…/og.jpg` | 1200×630 |
@@ -33,7 +33,7 @@ Layered, illustrated wedding invitations. The pilot is **Royal Rajasthan Heritag
 
 ### Re-making the artwork
 
-The artwork is original InviteX vector art, drawn in code in `tools/premium-art/` (`art.js` holds the figures, `scene.js` the palace pieces, `royal-rajasthan.html` the layers). To re-render every layer, the thumbnail and the preview picture:
+The artwork is original InviteX vector art, drawn in code in `tools/premium-art/` (`miniature.js` draws the sky, palace, terrace and the couple in Rajput miniature style; `royal-rajasthan.html` picks a layer). To re-render every layer, the thumbnail and the preview picture:
 
 ```bash
 bash tools/premium-art/build.sh   # needs Node + Playwright (Chromium) and Python 3 with Pillow
@@ -61,3 +61,12 @@ It runs in `tests/run-regression.sh browser chromium|webkit` and so in the *Stag
 - The figures are stylised illustration in a miniature-painting style, not painted or photo-real art, and faces are simple by design. A likeness made from the couple's photos needs an image model; the 3.2 concept notes estimate the cost.
 - There is one illustrated couple. Choosing skin tone, beard, glasses and outfit colours (the character studio) is planned for after the pilot. It needs the couple layer drawn per option, or an AI step.
 - The scene colours (dusk sky, palace) stay the same in every colourway. Only the frame, page and text colours change.
+- On short phone screens the arch shrinks (it keeps about 15rem for the words) so the blessing and the names are on the first screen. The date may need a short scroll on screens under about 720 px tall.
+
+## Revision 2 (after the first visual review)
+
+- New artwork in a Rajput miniature style (`tools/premium-art/miniature.js`), replacing the first, simpler drawings.
+- Richer gold frame (vine scrolls, beaded arch, carved pillars, gem inlays) and a soft vignette for depth.
+- Phone cover: names on the first screen (checked at 360×640, 390×664, 412×780 and 390×844 by `tests/heritage-cover-shots.js`).
+- Quick look and compare now name each premium design's own opening (for example *Palace doors*) instead of falling back to *Gentle fade*.
+- Punjabi dates use Gurmukhi month and weekday names when the browser has no Punjabi date names (`IX.dateBit` in `js/util.js`).

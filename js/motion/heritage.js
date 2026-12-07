@@ -97,28 +97,60 @@
         .map(([x, y], i) => `<circle class="rr-star" style="--i:${i}" cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff"/>`).join('');
       const shimmer = [340, 350, 362, 374].map((y, i) => `<line x1="${150 + i * 12}" y1="${y}" x2="${300 - i * 14}" y2="${y}"/>`).join('');
       const lantern = (x, side) => `<g class="rr-lantern rr-lantern-${side}" style="transform-origin:${x}px 110px"><line x1="${x}" y1="110" x2="${x}" y2="200" stroke="${g}" stroke-width="0.8"/>
-        <circle class="rr-glow" cx="${x}" cy="210" r="18" fill="#ffd27a" opacity="0.22"/><path d="M${x - 7} 200 L${x + 7} 200 L${x + 5} 216 L${x - 5} 216Z" fill="${g}"/><ellipse class="rr-flame" cx="${x}" cy="210" rx="5" ry="6" fill="#ffd98a"/></g>`;
+        <circle class="rr-glow" cx="${x}" cy="210" r="20" fill="url(#${uid}-lamp)"/><path d="M${x - 7} 200 L${x + 7} 200 L${x + 5} 216 L${x - 5} 216Z" fill="${g}"/><ellipse class="rr-flame" cx="${x}" cy="210" rx="5" ry="6" fill="#ffd98a"/></g>`;
       scene = `${img('sky')}<g class="rr-stars" aria-hidden="true">${stars}</g>${img('palace')}
         <g class="rr-shimmer" stroke="#ffe2a8" stroke-width="1" opacity="0.55" aria-hidden="true">${shimmer}</g>
         ${img('terrace')}${img('couple')}<g aria-hidden="true">${lantern(96, 'l')}${lantern(294, 'r')}</g>`;
     }
-    const fa = shade(g, 0.45), fb = shade(g, -0.18);
+    const fa = shade(g, 0.45), fb = shade(g, -0.18), fd = shade(g, -0.45), gem = p.accent2 || '#6e1424';
+    // gold vine scroll for the spandrels (left side; mirrored for the right)
+    const vine = `<g fill="none" stroke="url(#${uid}-fr)" stroke-width="1.3" stroke-linecap="round">
+        <path d="M24 214 C24 170 40 132 70 104 C92 84 120 70 150 62"/>
+        <path d="M44 160 C30 150 30 132 44 128 C54 126 58 138 50 142"/><path d="M66 112 C56 96 64 82 78 86 C88 90 84 102 76 100"/>
+        <path d="M104 78 C100 64 112 56 122 62 C130 68 122 78 116 74"/><path d="M34 196 C22 186 26 172 36 172"/></g>
+      <g fill="url(#${uid}-fr)">${[[44, 160, -30], [66, 112, -50], [104, 78, -70], [138, 64, -80], [30, 190, -10]].map(([x, y, r]) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0 C3 -6 9 -7 12 -4 C9 -1 4 1 0 0Z"/>`).join('')}
+        ${[[50, 142], [76, 100], [116, 74], [36, 172]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/><circle cx="${x}" cy="${y}" r="1.1" fill="${gem}"/>`).join('')}</g>`;
+    const pillar = (x) => `<g><rect x="${x}" y="232" width="22" height="292" fill="url(#${uid}-frv)"/>
+        <rect x="${x + 3}" y="250" width="16" height="256" fill="url(#${uid}-chev)" opacity="0.9"/>
+        <rect x="${x + 3}" y="250" width="16" height="256" fill="none" stroke="${fd}" stroke-width="0.6"/>
+        <path d="M${x - 6} 232 H${x + 28} L${x + 24} 224 C${x + 20} 214 ${x + 2} 214 ${x - 2} 224Z" fill="url(#${uid}-fr)"/>
+        <path d="M${x - 2} 224 C${x + 2} 216 ${x + 20} 216 ${x + 24} 224" fill="none" stroke="${fd}" stroke-width="0.7"/>
+        ${[0, 1, 2, 3, 4].map((i) => `<path d="M${x + 1 + i * 5} 224 q2.5 -6 5 0" fill="none" stroke="${fd}" stroke-width="0.5"/>`).join('')}
+        <rect x="${x - 6}" y="230" width="34" height="4" fill="${fa}"/>
+        <ellipse cx="${x + 11}" cy="241" rx="4" ry="5.4" fill="${gem}" stroke="${fa}" stroke-width="1"/>
+        <path d="M${x - 6} 524 H${x + 28} L${x + 30} 536 H${x - 8}Z" fill="url(#${uid}-fr)"/><rect x="${x - 4}" y="518" width="30" height="6" fill="${fb}"/>
+        <ellipse cx="${x + 11}" cy="512" rx="3.4" ry="4.4" fill="${gem}" stroke="${fa}" stroke-width="0.8"/></g>`;
+    let beads = '';
+    { const bz = (t, a, b, c, d) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+      const x0 = 40, x1 = 350, ys = 232, yt = 66, cx = 195, w = x1 - x0;
+      for (let side = 0; side < 2; side++) for (let i = 0; i <= 34; i++) {
+        const t = i / 34, xs = side ? [x1, x1, cx + w * 0.18, cx] : [x0, x0, cx - w * 0.18, cx], yv = [ys, ys - (ys - yt) * 0.62, yt + 18, yt];
+        beads += `<circle cx="${f1(bz(t, ...xs))}" cy="${f1(bz(t, ...yv))}" r="${i % 2 ? 0.9 : 1.5}" fill="${i % 2 ? '#fff6e0' : fa}"/>`;
+      } }
     return `<svg class="rr-art" viewBox="0 30 390 520" preserveAspectRatio="xMidYMid meet" ${X} role="img" aria-label="${esc(o.photo ? 'Your photo in a carved gold arch' : t.alt)}">
       <defs>
-        <linearGradient id="${uid}-fr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${fa}"/><stop offset=".5" stop-color="${fb}"/><stop offset="1" stop-color="${shade(g, 0.3)}"/></linearGradient>
+        <linearGradient id="${uid}-fr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${fa}"/><stop offset=".35" stop-color="${g}"/><stop offset=".55" stop-color="${fb}"/><stop offset=".8" stop-color="${shade(g, 0.35)}"/><stop offset="1" stop-color="${fb}"/></linearGradient>
+        <linearGradient id="${uid}-frv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${fd}"/><stop offset=".3" stop-color="${fa}"/><stop offset=".55" stop-color="${g}"/><stop offset="1" stop-color="${fd}"/></linearGradient>
+        <pattern id="${uid}-chev" width="16" height="10" patternUnits="userSpaceOnUse"><path d="M0 8 L8 2 L16 8" fill="none" stroke="${fd}" stroke-width="1"/><circle cx="8" cy="7" r="1" fill="${shade(g, 0.55)}"/></pattern>
         <pattern id="${uid}-jl" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M8 0 L16 8 L8 16 L0 8Z" fill="none" stroke="${g}" stroke-width="0.6" opacity="0.35"/><circle cx="8" cy="8" r="1.3" fill="${g}" opacity="0.3"/></pattern>
+        <radialGradient id="${uid}-lamp"><stop offset="0" stop-color="#fff1c0" stop-opacity=".95"/><stop offset=".35" stop-color="#ffcf6e" stop-opacity=".5"/><stop offset="1" stop-color="#ff9b3a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="${uid}-vg" cx=".5" cy=".55" r=".62"><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></radialGradient>
         <clipPath id="${uid}-cl"><path d="${arch}"/></clipPath>
       </defs>
-      <rect x="0" y="30" width="390" height="520" fill="${p.bg}"/><rect x="0" y="30" width="390" height="520" fill="url(#${uid}-jl)"/>
-      <g clip-path="url(#${uid}-cl)"><rect x="40" y="60" width="310" height="470" fill="#2a1c3e"/>${scene}</g>
-      <path d="${arch}" fill="none" stroke="url(#${uid}-fr)" stroke-width="10"/>
-      ${cusps(46, 344, 230, 74, 6, p.bg, 15)}
-      <path d="${arch}" fill="none" stroke="${fa}" stroke-width="1.2"/>
-      <path d="${archPath(34, 356, 232, 58, 530)}" fill="none" stroke="${g}" stroke-width="1.4"/>
-      <g fill="url(#${uid}-fr)"><rect x="26" y="230" width="22" height="300"/><rect x="342" y="230" width="22" height="300"/>
-        <rect x="20" y="222" width="34" height="10" rx="2"/><rect x="336" y="222" width="34" height="10" rx="2"/><rect x="20" y="524" width="34" height="12" rx="2"/><rect x="336" y="524" width="34" height="12" rx="2"/></g>
-      <g fill="${p.bg}" opacity="0.55">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="31" y="${246 + i * 40}" width="12" height="26" rx="6"/><rect x="347" y="${246 + i * 40}" width="12" height="26" rx="6"/>`).join('')}</g>
-      <g transform="translate(195 50)" fill="${g}"><path d="M0 -12 C6 -4 6 4 0 10 C-6 4 -6 -4 0 -12Z"/><circle cy="-16" r="3"/>${paisley(-24, 0, 0.6, g)}<g transform="scale(-1 1)">${paisley(-24, 0, 0.6, g)}</g></g>
+      ${live ? '' : `<rect x="0" y="30" width="390" height="520" fill="${p.bg}"/><rect x="0" y="30" width="390" height="520" fill="url(#${uid}-jl)"/>`}
+      <rect x="10" y="38" width="370" height="504" fill="none" stroke="${g}" stroke-width="1.4"/><rect x="15" y="43" width="360" height="494" fill="none" stroke="${g}" stroke-width="0.6" opacity="0.8"/>
+      ${vine}<g transform="translate(390 0) scale(-1 1)">${vine}</g>
+      <g clip-path="url(#${uid}-cl)"><rect x="40" y="60" width="310" height="470" fill="#2a1c3e"/>${scene}<rect x="40" y="60" width="310" height="470" fill="url(#${uid}-vg)"/></g>
+      <path d="${archPath(40, 350, 232, 66, 524)}" fill="none" stroke="url(#${uid}-fr)" stroke-width="12"/>
+      ${beads}
+      <path d="${arch}" fill="none" stroke="url(#${uid}-fr)" stroke-width="4"/>
+      ${cusps(46, 344, 230, 74, 5, p.bg, 17)}
+      <path d="${arch}" fill="none" stroke="${fa}" stroke-width="1"/>
+      <path d="${archPath(31, 359, 234, 54, 530)}" fill="none" stroke="${g}" stroke-width="1.4"/>
+      ${pillar(24)}${pillar(344)}
+      <g transform="translate(195 46)"><path d="M0 -14 C7 -5 7 5 0 12 C-7 5 -7 -5 0 -14Z" fill="url(#${uid}-fr)"/><circle cy="-18" r="3" fill="${g}"/><ellipse cy="0" rx="2.4" ry="3.6" fill="${gem}"/>
+        <g fill="${g}">${paisley(-24, 0, 0.6, g)}<g transform="scale(-1 1)">${paisley(-24, 0, 0.6, g)}</g></g>
+        <path d="M-60 14 C-40 4 -20 10 -8 14 M60 14 C40 4 20 10 8 14" stroke="${g}" stroke-width="1" fill="none"/></g>
     </svg>`;
   }
 

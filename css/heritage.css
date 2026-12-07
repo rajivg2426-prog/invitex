@@ -13,15 +13,19 @@
 .lang-hi .rr-hero { --rr-display: 'IX Tiro Devanagari', 'Tiro Devanagari Hindi', var(--f-head); }
 .lang-pa .rr-hero { --rr-display: 'IX Tiro Gurmukhi', 'Noto Sans Gurmukhi', var(--f-head); }
 
-.rr-hero.ix-hero { min-height: auto; padding: 3.4rem 0 5rem; justify-content: flex-start; }
+.rr-hero.ix-hero { min-height: auto; padding: 3.1rem 0 5rem; justify-content: flex-start; }
 .rr-amp { font: 400 1.15em/0 'Great Vibes', var(--f-script); color: var(--gold); letter-spacing: 0; margin: 0 .12em; }
 .lang-hi .rr-amp, .lang-pa .rr-amp { font-family: inherit; font-size: 1em; }
-.rr-stage { position: relative; width: min(100%, 460px); margin: 0 auto; aspect-ratio: 390 / 520; container-type: inline-size; isolation: isolate; }
+/* Phone cover: the arch shrinks on short screens so the blessing, the names and the date
+   are on the first screen without scrolling (about 15rem is kept for the words). */
+.rr-stage { position: relative; width: min(100%, 460px, calc((100vh - 15rem) * 390 / 520)); margin: 0 auto; aspect-ratio: 390 / 520; container-type: inline-size; isolation: isolate; }
+@supports (height: 100svh) { .rr-stage { width: min(100%, 460px, calc((100svh - 15rem) * 390 / 520)); } }
+.is-print .rr-stage { width: min(100%, 460px); }
 .rr-stage .rr-art { display: block; width: 100%; height: 100%; }
 @media (min-width: 560px) { .rr-hero.ix-hero { padding-top: 4.6rem; } }
 
-.rr-words { position: relative; z-index: 2; width: min(100% - 2.4rem, 26rem); margin: -.4rem auto 0; text-align: center; }
-.rr-line { margin: 0 0 .5rem; font: 400 1.18rem/1.3 'IX Tiro Devanagari', 'Tiro Devanagari Hindi', 'IX Tiro Gurmukhi', var(--f-head); color: var(--gold); letter-spacing: .04em; }
+.rr-words { position: relative; z-index: 2; width: min(100% - 2.4rem, 26rem); margin: .15rem auto 0; text-align: center; }
+.rr-line { margin: 0 0 .3rem; font: 400 1.18rem/1.3 'IX Tiro Devanagari', 'Tiro Devanagari Hindi', 'IX Tiro Gurmukhi', var(--f-head); color: var(--gold); letter-spacing: .04em; }
 .rr-title.ix-title { margin: 0 0 .5rem; font: 600 calc(clamp(2rem, 9.6vw, 2.9rem) * var(--scale))/1.12 var(--rr-display); letter-spacing: .05em; color: var(--text); text-shadow: 0 2px 14px color-mix(in srgb, var(--bg) 60%, transparent); overflow-wrap: normal; word-break: normal; }
 .lang-hi .rr-title.ix-title, .lang-pa .rr-title.ix-title { font-weight: 400; letter-spacing: 0; line-height: 1.3; }
 .rr-sub { margin: 0 auto .9rem; max-width: 22rem; font: italic 400 1.08rem/1.4 var(--f-head); color: var(--muted); }
@@ -58,7 +62,7 @@ body.locked .rr-hero * { animation-play-state: paused; }
 @keyframes rr-terrace { from { transform: translateY(14px) scale(1.04); } to { transform: none; } }
 @keyframes rr-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes rr-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
-@keyframes rr-flicker { 0%, 100% { opacity: .18; } 45% { opacity: .32; } 60% { opacity: .22; } }
+@keyframes rr-flicker { 0%, 100% { opacity: .7; } 45% { opacity: 1; } 60% { opacity: .8; } }
 @keyframes rr-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 @keyframes rr-shimmer { from { transform: translateX(-6px); opacity: .25; } to { transform: translateX(6px); opacity: .7; } }
 @keyframes rr-fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

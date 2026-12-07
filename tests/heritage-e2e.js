@@ -88,6 +88,8 @@ const show = (p, o) => p.evaluate((o) => {
         wide: document.documentElement.scrollWidth > innerWidth + 1,
         alt: (document.querySelector('.rr-art') || {}).getAttribute && document.querySelector('.rr-art').getAttribute('aria-label'),
         bodyClass: document.body.classList.contains('pm-d-pa-royal-rajasthan'),
+        dateText: (document.querySelector('.rr-details .ix-datebar') || {}).textContent || '',
+        namesBottom: t ? t.getBoundingClientRect().bottom + scrollY : 9999,
       };
     }, WORDS[lang]);
     await p.screenshot({ path: `${OUT}/${lang}-3-card.png` });
@@ -97,6 +99,19 @@ const show = (p, o) => p.evaluate((o) => {
     ok(`${lang}: the scene moves gently (camera, couple, lanterns, stars, lake)`, r.moving >= 10, r.moving + ' running animations');
     ok(`${lang}: fits the phone (no sideways scrolling), artwork has a text alternative`, !r.wide && /bride and groom/.test(r.alt || ''));
     ok(`${lang}: the rest of the card uses the royal style`, r.bodyClass);
+    ok(`${lang}: the date is written in this language (no "M02" month)`, !/M\d\d/.test(r.dateText) && (lang !== 'pa' || /ਫ਼ਰਵਰੀ|ਫ਼ਰ/.test(r.dateText)) && (lang !== 'hi' || /फ़र/.test(r.dateText)), r.dateText.replace(/\s+/g, ' ').trim());
+    ok(`${lang}: the couple's names are on the first screen without scrolling`, r.namesBottom <= (PROFILE.viewport.height), Math.round(r.namesBottom) + ' of ' + PROFILE.viewport.height + ' px');
+  }
+
+  // 2b. a short phone screen (390 x 664, a phone with its browser bars showing): names still on the first screen
+  {
+    const sc = await browser.newContext({ ...PROFILE, viewport: { width: 390, height: 664 } }); await serve(sc);
+    const q = await sc.newPage(); await q.goto(BASE + 'invite.html?preview=1'); await q.waitForFunction(() => !!window.IXHeritage && !!window.IXStore);
+    await show(q, { lang: 'en', opened: true, words: WORDS.en }); await q.waitForSelector('.rr-title'); await q.waitForTimeout(2600);
+    const nb = await q.evaluate(() => document.querySelector('.rr-title').getBoundingClientRect().bottom);
+    await q.screenshot({ path: `${OUT}/short-phone-cover.png` });
+    ok('short phone (390 × 664): names are on the first screen, with room to spare', nb <= 664 - 60, Math.round(nb) + ' px');
+    await sc.close();
   }
 
   // 3. long names
@@ -161,6 +176,13 @@ const show = (p, o) => p.evaluate((o) => {
   await ed.fill('#galSearch', 'rajasthan heritage'); await ed.waitForTimeout(600);
   const found = await ed.locator('.design-tile [data-theme-pick]:not([data-pal-pick])').evaluateAll((els) => els.map((e) => e.dataset.themePick));
   ok('gallery search "rajasthan heritage" finds the new design', found.includes(ID), found.join());
+  // quick look names the real opening (Palace doors), the same as the gallery badge, not "Gentle fade"
+  if (await ed.locator(`[data-quick="${ID}"]`).count()) {
+    await ed.locator(`[data-quick="${ID}"]`).first().click(); await ed.waitForSelector('.ql-modal .ql-facts');
+    const facts = await ed.locator('.ql-modal .ql-facts').innerText();
+    ok('quick look describes the opening as "Palace doors", matching the gallery badge', /Opening\s*Palace doors/i.test(facts) && !/Gentle fade/i.test(facts), facts.replace(/\s+/g, ' '));
+    await ed.keyboard.press('Escape'); await ed.waitForTimeout(300);
+  } else ok('quick look describes the opening as "Palace doors", matching the gallery badge', false, 'no quick look button');
   await ed.locator(`.design-tile [data-theme-pick="${ID}"]:not([data-pal-pick])`).first().scrollIntoViewIfNeeded();
   await ed.screenshot({ path: `${OUT}/editor-1-gallery-search.png` });
   await ed.fill('#galSearch', ''); await ed.waitForTimeout(400);
