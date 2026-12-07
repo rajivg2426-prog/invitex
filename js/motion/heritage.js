@@ -181,8 +181,16 @@
 
   /* The opening section of the guest page. `o` comes from invite.js (same shape as the
    * Cartoon Couple hero): words are HTML text, so they stay editable and translatable. */
+  // Decode the four big layers while the guest still sees the closed doors, so the scene is
+  // ready the moment the doors open (WebKit otherwise decodes them all at that moment).
+  const warmed = {};
+  function warm(t) {
+    if (warmed[t.key] || typeof Image === 'undefined') return; warmed[t.key] = true;
+    t.layers.forEach((n) => { const im = new Image(); im.src = layerURL(t, n); if (im.decode) im.decode().catch(() => {}); });
+  }
   function heroHTML(o) {
     const t = templateOf(o.themeId); if (!t) return '';
+    if (!o.photo) setTimeout(() => warm(t), 0);
     const p = o.palette;
     const line = o.line || t.line[o.lang] || t.line.en;
     return `<section class="ix-hero rr-hero rr-k-${t.key}${o.photo ? ' rr-has-photo' : ''}" id="sec-opening" aria-label="${esc(o.title)}">
