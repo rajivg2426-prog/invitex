@@ -223,8 +223,13 @@ const show = (p, o) => p.evaluate((o) => {
   await ed.screenshot({ path: `${OUT}/editor-2-personalise-preview.png` });
   ok('live preview shows the chosen colourway, blessing and names as typed', pv && /Meher/.test(pvText.t) && /Ganeshaya/.test(pvText.l) && pvText.pal === '#0d2e27', JSON.stringify(pvText));
 
-  // 8. publish, open the guest link, RSVP, reference and check-in QR (isolated local data)
-  const info = await ed.evaluate(async (id) => {
+  // 8. publish, open the guest link, RSVP, reference and check-in QR (isolated local data).
+  // A fresh host page does the publishing: the editor page may still be saving the draft,
+  // and WebKit can close its database connection while it does.
+  await ed.close();
+  const hp = await ctx.newPage(); hp.on('pageerror', (e) => errs.push('host: ' + e.message));
+  await hp.goto(BASE + 'index.html#/'); await hp.waitForFunction(() => !!window.H && !!H.store);
+  const info = await hp.evaluate(async (id) => {
     const inv = IX.model.newInvitation('wedding', id);
     inv.text.en = Object.assign(inv.text.en || {}, { title: 'Aanya & Vihaan', subtitle: 'request the honour of your presence', familyName: 'The Rathore & Singh families' });
     inv.contact = { name: 'Rathore family', phone: '+91 98111 22233' };
@@ -241,7 +246,7 @@ const show = (p, o) => p.evaluate((o) => {
   await g.fill('#r-name', 'Pooja Nair'); await g.fill('#r-phone', '9123456780'); await g.click('.ix-yes');
   await g.waitForSelector('#thanks', { timeout: 8000 }).catch(async () => { await g.locator('#sec-rsvp').screenshot({ path: OUT + '/x-rsvp-failed.png' }); console.log('rsvp error:', await g.locator('#rsvpErr').innerText().catch(() => '?')); });
   await g.waitForTimeout(600);
-  const rs = await ed.evaluate(async (id) => (await H.store.listRsvps(id)).map((r) => [r.name, r.status, r.ref]), info.id);
+  const rs = await hp.evaluate(async (id) => (await H.store.listRsvps(id)).map((r) => [r.name, r.status, r.ref]), info.id);
   const qr = await g.locator('#thanks .ix-qr svg, .ix-qr svg').count();
   await g.locator('#sec-rsvp').screenshot({ path: `${OUT}/rsvp-thanks-qr.png` });
   ok('RSVP saved once, with a reference and a check-in QR code', rs.length === 1 && rs[0][1] === 'yes' && !!rs[0][2] && qr >= 1, JSON.stringify(rs));
