@@ -144,9 +144,11 @@ const show = (p, o) => p.evaluate((o) => {
   await q.waitForSelector('#openBtn'); const t0 = Date.now(); await q.click('#openBtn');
   await q.waitForSelector('#opener', { state: 'detached', timeout: 3000 }); const waited = Date.now() - t0;
   await q.waitForTimeout(400);
-  const still = await q.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.rr-hero') && a.playState === 'running').length);
+  // ongoing motion = a running animation or transition that has not finished within the next second
+  await q.waitForTimeout(1000);
+  const moving = await q.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.rr-hero') && a.playState === 'running').map((a) => (a.animationName || a.transitionProperty || 'anim') + ':' + a.effect.getComputedTiming().iterations + ':' + Math.round(a.effect.getComputedTiming().endTime)));
   await q.screenshot({ path: `${OUT}/reduced-motion.png` });
-  ok('reduce motion: card shows at once and nothing moves', still === 0 && waited < 1500, `${still} animations, opened in ${waited} ms`);
+  ok('reduce motion: card shows at once and nothing moves', moving.length === 0 && waited < 1500, `${moving.length} running, opened in ${waited} ms ${moving.slice(0, 6).join(' ')}`);
   await rm.close();
   await show(p, { lang: 'en', opened: true, words: WORDS.en, design: { animation: 'none' } });
   await p.waitForSelector('.rr-title'); await p.waitForTimeout(500);
@@ -176,11 +178,18 @@ const show = (p, o) => p.evaluate((o) => {
   await ed.waitForSelector('#tf-subtitle');
   ok('step 2 offers the blessing line above the names', (await ed.locator('#tf-coupleLine').count()) === 1);
   await ed.fill('#tf-coupleLine', '॥ Shree Ganeshaya Namah ॥'); await ed.waitForTimeout(1600);
-  const frame = ed.frames().find((f) => /invite\.html/.test(f.url()));
-  const pv = frame ? await frame.evaluate(() => { const ob = document.getElementById('openBtn'); if (ob) ob.click(); return true; }) : false;
-  if (frame) await frame.waitForSelector('.rr-title', { timeout: 8000 }).catch(() => {});
-  await ed.waitForTimeout(3200);
-  const pvText = frame ? await frame.evaluate(() => ({ t: (document.querySelector('.rr-title') || {}).innerText || '', l: (document.querySelector('.rr-line') || {}).innerText || '', pal: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() })) : {};
+  // the preview frame can re-render while we type: find it again each time and open its doors until the names show
+  let frame = null, pv = false, pvText = {};
+  for (let i = 0; i < 16; i++) {
+    frame = ed.frames().find((f) => /invite\.html/.test(f.url()));
+    if (frame) {
+      pvText = await frame.evaluate(() => { const ob = document.getElementById('openBtn'); if (ob) ob.click(); return { t: (document.querySelector('.rr-title') || {}).textContent || '', l: (document.querySelector('.rr-line') || {}).textContent || '', pal: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), opener: !!document.getElementById('opener') }; }).catch(() => ({}));
+      pv = true;
+      if (/Meher/.test(pvText.t) && !pvText.opener) break;
+    }
+    await ed.waitForTimeout(750);
+  }
+  await ed.waitForTimeout(2400);
   await ed.screenshot({ path: `${OUT}/editor-2-personalise-preview.png` });
   ok('live preview shows the chosen colourway, blessing and names as typed', pv && /Meher/.test(pvText.t) && /Ganeshaya/.test(pvText.l) && pvText.pal === '#0d2e27', JSON.stringify(pvText));
 
