@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Royal Rajasthan: before and after (review page)</title>
+<!-- Review page for the painted sample. Not linked from the app. Each phone is the real guest page
+     (invite.html in host-preview mode) with the same sample words; the left one adds &art=vector to show the old artwork. -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4efe6;font:15px/1.5 system-ui,sans-serif;color:#1c1a17;padding:20px}
+h1{font-size:22px;text-align:center;margin:0 0 4px}p.k{text-align:center;color:#6b6152;margin:0 0 14px}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:18px}
+.bar button,.bar select{font:inherit;padding:8px 14px;border-radius:99px;border:1px solid #c9bda6;background:#fff;cursor:pointer}
+.row{display:flex;gap:28px;justify-content:center;flex-wrap:wrap}.col{text-align:center}
+.tag{display:inline-block;font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:6px 12px;border-radius:99px;margin-bottom:10px;background:#ddd5c6}
+.col.new .tag{background:#1c1a17;color:#f3e3bc}
+iframe{width:390px;height:844px;border:8px solid #1c1a17;border-radius:34px;background:#3e0a16;display:block}
+</style></head><body>
+<h1>Royal Rajasthan Heritage: before (vector, revision 2) and after (painted, revision 3)</h1>
+<p class="k">Both phones run the real guest page. All words are live text. Tap a phone to open the palace doors.</p>
+<div class="bar"><select id="lang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="pa">ਪੰਜਾਬੀ</option></select>
+<select id="pal"><option value="0">Maroon &amp; Gold</option><option value="1">Emerald Durbar</option><option value="2">Ivory Haveli</option></select>
+<button id="doors">Replay doors</button><button id="open">Show opened</button></div>
+<div class="row"><div class="col"><span class="tag">Before · vector (rev 2)</span><iframe id="a" title="Vector version" src="../invite.html?preview=1&amp;art=vector"></iframe></div>
+<div class="col new"><span class="tag">After · painted (rev 3)</span><iframe id="b" title="Painted version" src="../invite.html?preview=1"></iframe></div></div>
+<script>
+const WORDS = {
+  en: { title: 'Aanya & Vihaan', subtitle: 'Together with their families, request the honour of your presence at their wedding', familyName: 'The Rathore & Singh families' },
+  hi: { title: 'आन्या & विहान', subtitle: 'आपको हमारे विवाह में सादर आमंत्रित करते हैं', familyName: 'राठौड़ एवं सिंह परिवार' },
+  pa: { title: 'ਆਨਿਆ ਅਤੇ ਵਿਹਾਨ', subtitle: 'ਤੁਹਾਨੂੰ ਸਾਡੇ ਵਿਆਹ ਵਿੱਚ ਸਤਿਕਾਰ ਸਹਿਤ ਸੱਦਾ ਦਿੰਦੇ ਹਾਂ', familyName: 'ਰਾਠੌਰ ਅਤੇ ਸਿੰਘ ਪਰਿਵਾਰ' },
+};
+const frames = [document.getElementById('a'), document.getElementById('b')];
+function send(opened) {
+  const lang = document.getElementById('lang').value, pal = +document.getElementById('pal').value;
+  frames.forEach((f) => {
+    const w = f.contentWindow; if (!w || !w.IX || !w.IX.model) return setTimeout(() => send(opened), 200);
+    const inv = w.IX.model.newInvitation('wedding', 'pa-royal-rajasthan');
+    inv.id = 'compare'; inv.languages = ['en', 'hi', 'pa']; inv.defaultLang = lang; inv.paletteIndex = pal;
+    inv.text[lang] = Object.assign(inv.text[lang] || {}, WORDS[lang]);
+    Object.assign(inv.events[0], { date: '2027-02-13', start: '19:00', venue: 'Rajmahal Gardens', city: 'Jaipur' });
+    w.postMessage({ type: 'ix-preview', inv, opened, lang }, location.origin);
+  });
+}
+let loaded = 0; frames.forEach((f) => f.addEventListener('load', () => { if (++loaded === 2) send(false); }));
+document.getElementById('doors').onclick = () => send(false);
+document.getElementById('open').onclick = () => send(true);
+document.getElementById('lang').onchange = document.getElementById('pal').onchange = () => send(true);
+</script>
+</body></html>

@@ -42,6 +42,7 @@
 .rr-sky { transform-origin: 195px 300px; animation: rr-push 16s cubic-bezier(.25,.6,.3,1) both, rr-drift 28s 16s ease-in-out infinite alternate; }
 .rr-palace { transform-origin: 195px 330px; animation: rr-palace 14s cubic-bezier(.25,.6,.3,1) both; }
 .rr-terrace { transform-origin: 195px 460px; animation: rr-terrace 12s cubic-bezier(.25,.6,.3,1) both; }
+.rr-scene { transform-origin: 195px 300px; animation: rr-push 16s cubic-bezier(.25,.6,.3,1) both, rr-drift 28s 16s ease-in-out infinite alternate; }
 .rr-couple { transform-origin: 195px 520px; animation: rr-rise 1.8s .5s cubic-bezier(.2,.7,.2,1) both; }
 .rr-photo { transform-origin: 195px 300px; animation: rr-push 14s cubic-bezier(.25,.6,.3,1) both; }
 .rr-lantern { animation: rr-sway 6s ease-in-out infinite alternate; }

@@ -33,7 +33,9 @@ Layered, illustrated wedding invitations. The pilot is **Royal Rajasthan Heritag
 
 ### Re-making the artwork
 
-The artwork is original InviteX vector art, drawn in code in `tools/premium-art/` (`miniature.js` draws the sky, palace, terrace and the couple in Rajput miniature style; `royal-rajasthan.html` picks a layer). To re-render every layer, the thumbnail and the preview picture:
+**Revision 3 (current):** the scene is a painted background and a see-through couple made with OpenAI image generation (`tools/premium-art/ai/generate-royal-rajasthan.mjs`, text-free prompts, hard spend cap, ledger in `tools/premium-art/ai/spend-log.json`). `tools/premium-art/ai/build-painted.sh <background.png> <couple.png>` turns the chosen pictures into `img/premium/royal-rajasthan-painted/{scene,couple,thumb}.webp`, the gallery/share/print picture in `js/motion/heritage-thumbs.js` and the link-preview `og.jpg`. The API key is never in the code or the browser: the generator runs on a server or in the cloud, where the network proxy adds it. Run it with `NODE_USE_ENV_PROXY=1` behind a proxy. The review page `preview/royal-rajasthan-compare.html` shows the old and new artwork side by side on two live phones.
+
+**Revision 2 (kept for comparison, host preview with `&art=vector` only):** original InviteX vector art, drawn in code in `tools/premium-art/` (`miniature.js` draws the sky, palace, terrace and the couple in Rajput miniature style; `royal-rajasthan.html` picks a layer). To re-render every layer, the thumbnail and the preview picture:
 
 ```bash
 bash tools/premium-art/build.sh   # needs Node + Playwright (Chromium) and Python 3 with Pillow
@@ -41,7 +43,7 @@ bash tools/premium-art/build.sh   # needs Node + Playwright (Chromium) and Pytho
 
 ### Swapping in better artwork later (for example AI-made or commissioned)
 
-Each layer is a separate, see-through WebP picture of a fixed size (930×1410, the 310×470 scene box at 3×). A new background or a new bride-and-groom picture of the same size can replace a file without any code change. The words, frame, motion, gallery and sharing stay the same. No paid AI was used for this pilot.
+Each layer is a separate, see-through WebP picture of a fixed size (930×1410, the 310×470 scene box at 3×). A new background or a new bride-and-groom picture of the same size can replace a file without any code change. The words, frame, motion, gallery and sharing stay the same. Revision 3 replaced the scene this way: one painted background in place of the sky, palace and terrace layers, and a painted couple layer.
 
 ## Tests
 

@@ -1,0 +1,109 @@
+{
+ "capUSD": 10,
+ "calls": [
+  {
+   "at": "2026-12-07T14:30:50.898Z",
+   "name": "background",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "background-medium-1796653850881-0.png",
+    "background-medium-1796653850890-1.png"
+   ],
+   "usage": {
+    "input_tokens": 508,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 508
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2772
+   },
+   "usd": 0.0705,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-07T14:31:12.144Z",
+   "name": "couple",
+   "quality": "medium",
+   "model": "gpt-image-2.5-sunburst",
+   "n": 2,
+   "files": [
+    "couple-medium-1796653872137-0.png",
+    "couple-medium-1796653872141-1.png"
+   ],
+   "usage": {
+    "input_tokens": 590,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 590
+    },
+    "output_tokens": 686,
+    "output_tokens_details": {
+     "image_tokens": 686,
+     "text_tokens": 0
+    },
+    "total_tokens": 1276
+   },
+   "usd": 0.0235,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-07T14:32:05.032Z",
+   "name": "background",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 1,
+   "files": [
+    "background-high-1796653925025-0.png"
+   ],
+   "usage": {
+    "input_tokens": 254,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 254
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 1626
+   },
+   "usd": 0.0424,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-07T14:32:39.383Z",
+   "name": "couple",
+   "quality": "high",
+   "model": "gpt-image-2.5-sunburst",
+   "n": 1,
+   "files": [
+    "couple-high-1796653959378-0.png"
+   ],
+   "usage": {
+    "input_tokens": 295,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 295
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 1667
+   },
+   "usd": 0.0426,
+   "priced": "from usage"
+  }
+ ],
+ "note": "All successful calls on 2026-12-07; usd priced from the API usage report (image output $30/M tokens, text input $5/M). Chosen: background-high-1796653925025-0.png and couple-high-1796653959378-0.png.",
+ "totalUSD": 0.179
+}

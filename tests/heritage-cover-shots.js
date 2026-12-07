@@ -1,9 +1,11 @@
 /* Royal Rajasthan phone covers: screenshots at common phone sizes, and where the names and date land.
-   Usage: node tests/heritage-cover-shots.js [outDir]   (BROWSER=webkit for Safari's engine) */
+   Usage: node tests/heritage-cover-shots.js [outDir]   (BROWSER=webkit for Safari's engine,
+   ART=vector for the old vector artwork, which shows only in the host preview with &art=vector) */
 const pw = require('playwright'); const fs = require('fs'); const path = require('path');
 const ROOT = path.resolve(__dirname, '..'); const BASE = 'https://invitex.test/';
 const BROWSER = process.env.BROWSER || 'chromium';
-const OUT = process.argv[2] || __dirname + '/e2e-output/heritage-covers-' + BROWSER; fs.mkdirSync(OUT, { recursive: true });
+const ART = process.env.ART || '';
+const OUT = process.argv[2] || __dirname + '/e2e-output/heritage-covers-' + BROWSER + (ART ? '-' + ART : ''); fs.mkdirSync(OUT, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const WORDS = {
   en: { title: 'Aanya & Vihaan', subtitle: 'Together with their families, request the honour of your presence at their wedding', familyName: 'The Rathore & Singh families' },
@@ -20,7 +22,7 @@ const WORDS = {
     await ctx.route(/fonts\.googleapis\.com|fonts\.gstatic\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
     await ctx.route(/js\/config\.js/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.INVITEX_CONFIG={SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAULT_TIMEZONE:'Asia/Kolkata'};" }));
     const p = await ctx.newPage();
-    await p.goto(BASE + 'invite.html?preview=1'); await p.waitForFunction(() => !!window.IXHeritage && !!window.IXStore);
+    await p.goto(BASE + 'invite.html?preview=1' + (ART ? '&art=' + ART : '')); await p.waitForFunction(() => !!window.IXHeritage && !!window.IXStore);
     await p.evaluate((o) => {
       const inv = IX.model.newInvitation('wedding', 'pa-royal-rajasthan');
       inv.id = 'cover'; inv.languages = ['en', 'hi', 'pa']; inv.defaultLang = o.lang; inv.paletteIndex = o.pal;
@@ -29,6 +31,7 @@ const WORDS = {
       window.postMessage({ type: 'ix-preview', inv, opened: true, lang: o.lang }, location.origin);
     }, { lang, pal, words: WORDS[lang] });
     await p.waitForSelector('.rr-title'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(4200);
+    if (!ART && !(await p.$('.rr-painted image[href*="royal-rajasthan-painted/scene"]'))) throw new Error('painted layers not shown');
     const m = await p.evaluate(() => { const r = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().bottom) : null; }; return { names: r('.rr-title'), date: r('.rr-details .ix-datebar'), month: (document.querySelector('.ix-datebig small') || {}).textContent }; });
     const file = `cover-${size}-${lang}-${pal}.png`; await p.screenshot({ path: path.join(OUT, file) });
     if (size === '390x664' && pal === 0) await p.locator('.rr-words').screenshot({ path: path.join(OUT, `words-${lang}.png`) });

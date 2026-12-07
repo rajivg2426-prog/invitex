@@ -12,8 +12,12 @@
  * search, filters, live previews, the editor, the opening animation, the share card,
  * WhatsApp previews and print keep working without knowing about layers.
  *
- * Pilot: "Royal Rajasthan Heritage" (pa-royal-rajasthan). Artwork is original InviteX
- * artwork, drawn in code (tools/premium-art/) and rendered to WebP. No AI was used.
+ * Pilot: "Royal Rajasthan Heritage" (pa-royal-rajasthan). Artwork (revision 3): a painted
+ * palace background and a see-through couple layer, made with OpenAI image generation
+ * (tools/premium-art/ai/, text-free) and saved as WebP in img/premium/royal-rajasthan-painted/.
+ * It is used everywhere: gallery tile, editor preview, guest page, share card, print.
+ * The earlier vector artwork (revision 2, drawn in code in tools/premium-art/) stays in
+ * img/premium/royal-rajasthan/ and shows only in the host preview with &art=vector, for comparison.
  */
 (function () {
   'use strict';
@@ -55,7 +59,7 @@
       id: 'pa-royal-rajasthan', key: 'royal-rajasthan', name: 'Royal Rajasthan Heritage',
       style: 'Premium artistic', styles: ['royal', 'traditional', 'luxury'],
       occasions: ['wedding', 'engagement', 'reception', 'anniversary'],
-      description: 'A bride and groom in Rajput miniature style on a palace terrace at dusk, seen through a carved gold jharokha.',
+      description: 'A painted Rajput bride and groom exchanging garlands on a marble palace terrace by a lake at dusk, seen through a carved gold jharokha.',
       tags: 'premium artistic illustrated royal rajasthan rajasthani heritage rajput miniature painting palace jharokha arch dusk lake jaipur udaipur haveli lanterns maroon gold emerald ivory bride groom safa lehenga ghagra odhni wedding shubh vivah',
       line: { en: '॥ Shubh Vivah ॥', hi: '॥ शुभ विवाह ॥', pa: '॥ ਸ਼ੁਭ ਵਿਆਹ ॥' },
       fonts: { script: 'Great Vibes', head: 'Cormorant Garamond', body: 'Lora' },
@@ -65,18 +69,22 @@
         { name: 'Ivory Haveli', bg: '#f6eddc', bg2: '#ead9b8', text: '#4a0d1a', muted: '#6e3f2a', accent: '#8e1b2b', accent2: '#7a1424', gold: '#b8892e', onAccent: '#fff' },
       ],
       layers: ['sky', 'palace', 'terrace', 'couple'],
-      alt: 'Illustration: a bride and groom in Rajasthani wedding dress face each other on a palace terrace at dusk, seen through a carved gold arch.',
+      alt: 'Painting: a bride and groom in Rajasthani wedding dress exchange marigold garlands on a marble palace terrace by a lake at dusk, seen through a carved gold arch.',
       opener: { scene: 'palace-doors', duration: 2800 },
       ambient: { kind: 'petals', density: 8, colors: ['gold', 'accent2'] },
       music: 'shehnai-welcome',
+      // painted artwork (the default): one painted background (palace, lake, terrace) + a see-through couple
+      painted: { dir: 'royal-rajasthan-painted', layers: ['scene', 'couple'], shimmerY: [272, 280, 288, 296] },
     },
   };
   const BY_ID = {};
   Object.values(TEMPLATES).forEach((t) => { BY_ID[t.id] = t; });
   const templateOf = (themeId) => BY_ID[themeId] || null;
   const is = (themeId) => !!BY_ID[themeId];
-  const layerURL = (t, name) => BASE + t.key + '/' + name + '.webp';
-  const thumbURL = (t) => (window.IXHeritageThumbs && IXHeritageThumbs[t.key]) || layerURL(t, 'thumb');
+  const layerURL = (t, name, painted) => BASE + (painted && t.painted ? t.painted.dir : t.key) + '/' + name + '.webp';
+  // The old vector artwork only shows in the host preview with &art=vector in the address (for comparison).
+  const VECTOR_PREVIEW = (() => { try { const q = new URLSearchParams(location.search); return q.get('preview') === '1' && q.get('art') === 'vector'; } catch (e) { return false; } })();
+  const thumbURL = (t) => (window.IXHeritageThumbs && IXHeritageThumbs[t.key]) || layerURL(t, 'thumb', true);
 
   /* The artwork as one responsive SVG.
    * mode 'live'  (guest page): separate WebP layers + animated SVG pieces.
@@ -87,20 +95,24 @@
     const base = t.palettes.find((x) => x.name === p.name);
     const g = base && p.accent !== base.accent ? p.accent : (p.gold || p.accent), uid = (o.uid || 'rr');
     const arch = archPath(46, 344, 230, 74, 522);
-    const live = o.mode === 'live';
-    const img = (name, cls) => `<g class="rr-l rr-${name}${cls ? ' ' + cls : ''}"><image href="${esc(layerURL(t, name))}" x="40" y="60" width="310" height="470" preserveAspectRatio="none"${name === 'couple' ? '' : ' aria-hidden="true"'}/></g>`;
+    const live = o.mode === 'live', pv = live && o.painted !== false && t.painted ? t.painted : null;
+    const img = (name, cls) => `<g class="rr-l rr-${name}${cls ? ' ' + cls : ''}"><image href="${esc(layerURL(t, name, !!pv))}" x="40" y="60" width="310" height="470" preserveAspectRatio="none"${name === 'couple' ? '' : ' aria-hidden="true"'}/></g>`;
     let scene;
     if (o.photo) scene = `<image class="rr-photo" href="${esc(o.photo)}" x="40" y="60" width="310" height="470" preserveAspectRatio="xMidYMid slice"/>`;
     else if (!live) scene = `<image href="${esc(thumbURL(t))}" x="40" y="60" width="310" height="470" preserveAspectRatio="none"/>`;
     else {
       const stars = [[92, 104], [140, 92], [214, 98], [268, 122], [306, 104], [118, 140], [176, 128], [238, 150], [292, 160], [158, 170]]
         .map(([x, y], i) => `<circle class="rr-star" style="--i:${i}" cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff"/>`).join('');
-      const shimmer = [340, 350, 362, 374].map((y, i) => `<line x1="${150 + i * 12}" y1="${y}" x2="${300 - i * 14}" y2="${y}"/>`).join('');
+      const shimmer = (pv ? pv.shimmerY : [340, 350, 362, 374]).map((y, i) => `<line x1="${150 + i * 12}" y1="${y}" x2="${300 - i * 14}" y2="${y}"/>`).join('');
       const lantern = (x, side) => `<g class="rr-lantern rr-lantern-${side}" style="transform-origin:${x}px 110px"><line x1="${x}" y1="110" x2="${x}" y2="200" stroke="${g}" stroke-width="0.8"/>
         <circle class="rr-glow" cx="${x}" cy="210" r="20" fill="url(#${uid}-lamp)"/><path d="M${x - 7} 200 L${x + 7} 200 L${x + 5} 216 L${x - 5} 216Z" fill="${g}"/><ellipse class="rr-flame" cx="${x}" cy="210" rx="5" ry="6" fill="#ffd98a"/></g>`;
-      scene = `${img('sky')}<g class="rr-stars" aria-hidden="true">${stars}</g>${img('palace')}
-        <g class="rr-shimmer" stroke="#ffe2a8" stroke-width="1" opacity="0.55" aria-hidden="true">${shimmer}</g>
-        ${img('terrace')}${img('couple')}<g aria-hidden="true">${lantern(96, 'l')}${lantern(294, 'r')}</g>`;
+      const shim = `<g class="rr-shimmer" stroke="#ffe2a8" stroke-width="1" opacity="0.55" aria-hidden="true">${shimmer}</g>`;
+      const lanterns = `<g aria-hidden="true">${lantern(96, 'l')}${lantern(294, 'r')}</g>`;
+      scene = pv
+        ? `${img('scene')}<g class="rr-stars" aria-hidden="true">${stars}</g>${shim}${img('couple')}${lanterns}`
+        : `${img('sky')}<g class="rr-stars" aria-hidden="true">${stars}</g>${img('palace')}
+        ${shim}
+        ${img('terrace')}${img('couple')}${lanterns}`;
     }
     const fa = shade(g, 0.45), fb = shade(g, -0.18), fd = shade(g, -0.45), gem = p.accent2 || '#6e1424';
     // gold vine scroll for the spandrels (left side; mirrored for the right)
@@ -184,17 +196,19 @@
   // Decode the four big layers while the guest still sees the closed doors, so the scene is
   // ready the moment the doors open (WebKit otherwise decodes them all at that moment).
   const warmed = {};
-  function warm(t) {
-    if (warmed[t.key] || typeof Image === 'undefined') return; warmed[t.key] = true;
-    t.layers.forEach((n) => { const im = new Image(); im.src = layerURL(t, n); if (im.decode) im.decode().catch(() => {}); });
+  function warm(t, painted) {
+    const k = t.key + (painted ? ':painted' : '');
+    if (warmed[k] || typeof Image === 'undefined') return; warmed[k] = true;
+    (painted ? t.painted.layers : t.layers).forEach((n) => { const im = new Image(); im.src = layerURL(t, n, painted); if (im.decode) im.decode().catch(() => {}); });
   }
   function heroHTML(o) {
     const t = templateOf(o.themeId); if (!t) return '';
-    if (!o.photo) setTimeout(() => warm(t), 0);
+    const painted = !o.photo && !!t.painted && (o.painted !== undefined ? !!o.painted : !VECTOR_PREVIEW);
+    if (!o.photo) setTimeout(() => warm(t, painted), 0);
     const p = o.palette;
     const line = o.line || t.line[o.lang] || t.line.en;
-    return `<section class="ix-hero rr-hero rr-k-${t.key}${o.photo ? ' rr-has-photo' : ''}" id="sec-opening" aria-label="${esc(o.title)}">
-      <div class="rr-stage">${artSVG(t, p, { mode: 'live', photo: o.photo, uid: 'rrh' })}</div>
+    return `<section class="ix-hero rr-hero rr-k-${t.key}${o.photo ? ' rr-has-photo' : ''}${painted ? ' rr-painted' : ''}" id="sec-opening" aria-label="${esc(o.title)}">
+      <div class="rr-stage">${artSVG(t, p, { mode: 'live', photo: o.photo, uid: 'rrh', painted })}</div>
       <div class="rr-words">
         ${o.greet || ''}
         <p class="rr-line"${o.edLine || ''}>${esc(line)}</p>
@@ -223,5 +237,5 @@
     });
   }
 
-  window.IXHeritage = { TEMPLATES, is, templateOf, artSVG, heroHTML, layerURL, shade };
+  window.IXHeritage = { TEMPLATES, is, templateOf, artSVG, heroHTML, layerURL, shade, VECTOR_PREVIEW };
 })();

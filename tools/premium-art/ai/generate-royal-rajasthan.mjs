@@ -16,7 +16,7 @@ import path from 'node:path';
 // requests to api.openai.com, so no key is in the environment and a placeholder is sent (the proxy
 // replaces the Authorization header). Elsewhere, set OPENAI_API_KEY.
 const KEY = process.env.OPENAI_API_KEY || 'proxy-injected';
-const CAP = Number(process.env.IX_AI_CAP_USD || 5);
+const CAP = Number(process.env.IX_AI_CAP_USD || 10); // owner's limit: $10 in total (2026-12-07)
 const MODEL = process.env.IX_AI_MODEL || 'gpt-image-2.6-sunburst';
 // documented transparent-background support (used for the couple layer)
 const MODEL_TRANSPARENT = process.env.IX_AI_MODEL_TRANSPARENT || 'gpt-image-2.5-sunburst';

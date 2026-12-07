@@ -63,8 +63,8 @@ const show = (p, o) => p.evaluate((o) => {
   ok('gallery meta: wedding occasions and search words', reg.meta && reg.meta.occ.includes('wedding') && /rajasthan/.test(reg.meta.tags) && /palace doors/i.test(reg.meta.tags));
   ok('names are escaped (no HTML injection)', await p.evaluate((id) => !IXHeritage.heroHTML({ themeId: id, palette: IXT.THEMES[id].palettes[0], title: '<img src=x onerror=alert(1)>', lang: 'en' }).includes('<img src=x'), ID));
   ok('a designer cannot send door code', await p.evaluate(() => { const s = JSON.parse(JSON.stringify(IXMotion.get('palace-gold'))); s.id = 'd-test-doors'; s.author = { type: 'designer', id: 'x', name: 'x' }; s.art = { hero: '<svg viewBox="0 0 10 10"></svg>', door: '<svg></svg>' }; return !IXMotion.validate(s).ok; }));
-  const layers = await p.evaluate(async () => Promise.all(['sky', 'palace', 'terrace', 'couple'].map(async (n) => { const r = await fetch('img/premium/royal-rajasthan/' + n + '.webp'); const b = await r.blob(); const im = await createImageBitmap(b); return [n, r.status, b.type, Math.round(b.size / 1024), im.width, im.height]; })));
-  ok('the 4 artwork layers are optimised WebP pictures (≥ 900 px wide, under 120 KB each)', layers.every((l) => l[1] === 200 && l[4] >= 900 && l[3] < 120), JSON.stringify(layers));
+  const layers = await p.evaluate(async () => Promise.all(['scene', 'couple', 'thumb'].map(async (n) => { const r = await fetch('img/premium/royal-rajasthan-painted/' + n + '.webp'); const b = await r.blob(); const im = await createImageBitmap(b); return [n, r.status, b.type, Math.round(b.size / 1024), im.width, im.height]; })));
+  ok('the painted artwork layers are optimised WebP pictures (layers ≥ 900 px wide and under 350 KB, tile picture under 80 KB)', layers.every((l) => l[1] === 200 && (l[0] === 'thumb' ? l[3] < 80 : l[4] >= 900 && l[3] < 350)), JSON.stringify(layers));
 
   // 2. guest page in three languages and three colourways
   for (const [lang, pal] of [['en', 0], ['hi', 1], ['pa', 2]]) {
@@ -79,7 +79,7 @@ const show = (p, o) => p.evaluate((o) => {
       const imgs = [...document.querySelectorAll('.rr-stage image')].map((i) => i.getAttribute('href'));
       const t = document.querySelector('.rr-title');
       return {
-        imgs: imgs.length, layered: ['sky', 'palace', 'terrace', 'couple'].every((n) => imgs.some((h) => h.endsWith(n + '.webp'))),
+        imgs: imgs.length, layered: ['scene', 'couple'].every((n) => imgs.some((h) => h.endsWith('royal-rajasthan-painted/' + n + '.webp'))),
         title: t && t.innerText.replace(/\s+/g, ' ').trim() === w.title.replace(/\s+/g, ' '),
         line: (document.querySelector('.rr-line') || {}).textContent || '',
         textIsText: !!t && t.tagName === 'H1',
@@ -94,7 +94,7 @@ const show = (p, o) => p.evaluate((o) => {
     }, WORDS[lang]);
     await p.screenshot({ path: `${OUT}/${lang}-3-card.png` });
     await p.screenshot({ path: `${OUT}/${lang}-4-full-page.png`, fullPage: true });
-    ok(`${lang}: carved palace doors open onto the layered scene`, doors === 2 && r.imgs === 4 && r.layered, JSON.stringify({ doors, imgs: r.imgs }));
+    ok(`${lang}: carved palace doors open onto the painted scene`, doors === 2 && r.imgs === 2 && r.layered, JSON.stringify({ doors, imgs: r.imgs }));
     ok(`${lang}: names, blessing (in this language), date and venue are editable text, not baked into the picture`, r.title && r.textIsText && r.line.trim() === { en: '॥ Shubh Vivah ॥', hi: '॥ शुभ विवाह ॥', pa: '॥ ਸ਼ੁਭ ਵਿਆਹ ॥' }[lang] && r.date && r.venue, r.line);
     ok(`${lang}: the scene moves gently (camera, couple, lanterns, stars, lake)`, r.moving >= 10, r.moving + ' running animations');
     ok(`${lang}: fits the phone (no sideways scrolling), artwork has a text alternative`, !r.wide && /bride and groom/.test(r.alt || ''));
@@ -261,6 +261,25 @@ const show = (p, o) => p.evaluate((o) => {
       execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', vp, '-vf', 'fps=12,scale=300:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer', OUT + '/royal-rajasthan-opening.gif']);
       ok('recording saved (MP4 and GIF)', fs.existsSync(OUT + '/royal-rajasthan-opening.mp4'));
     } catch (e) { console.log('ffmpeg not available, kept', vp); }
+  }
+
+  // 10. the painted artwork is the real artwork everywhere; the old vector art only with &art=vector in the host preview
+  {
+    const pp = await ctx.newPage(); pp.on('pageerror', (e) => errs.push(e.message));
+    await pp.goto(BASE + 'invite.html?preview=1'); await pp.waitForFunction(() => !!window.IXHeritage && !!window.IXStore);
+    await show(pp, { lang: 'en', words: WORDS.en, opened: true }); await pp.waitForSelector('.rr-title'); await pp.waitForTimeout(800);
+    const r = await pp.evaluate(() => ({ imgs: [...document.querySelectorAll('.rr-stage image')].map((i) => i.getAttribute('href')), title: document.querySelector('.rr-title').textContent, lanterns: document.querySelectorAll('.rr-lantern').length, stars: document.querySelectorAll('.rr-star').length }));
+    ok('painted artwork: painted background + couple layers, names still text, motion pieces kept', r.imgs.join() === 'img/premium/royal-rajasthan-painted/scene.webp,img/premium/royal-rajasthan-painted/couple.webp' && /Aanya/.test(r.title) && r.lanterns === 2 && r.stars === 10, JSON.stringify(r));
+    const tile = await pp.evaluate(() => { const t = IXHeritage.TEMPLATES['royal-rajasthan']; const svg = IXHeritage.artSVG(t, t.palettes[0], { mode: 'thumb' }); return { painted: svg.includes(IXHeritageThumbs['royal-rajasthan'].slice(0, 200)), old: svg.includes('royal-rajasthan/sky') }; });
+    ok('gallery tile / share card / print use the painted picture', tile.painted && !tile.old, JSON.stringify(tile));
+    await pp.close();
+    const q = await ctx.newPage(); await q.goto(BASE + 'invite.html?preview=1&art=vector'); await q.waitForFunction(() => !!window.IXHeritage && !!window.IXStore);
+    await show(q, { lang: 'en', words: WORDS.en, opened: true }); await q.waitForSelector('.rr-title');
+    ok('the old vector artwork shows only in the host preview with &art=vector (for comparison)', await q.evaluate(() => document.querySelectorAll('.rr-stage image[href*="royal-rajasthan/sky"]').length === 1));
+    await q.close();
+    const g = await ctx.newPage(); await g.goto(BASE + 'invite.html?art=vector'); await g.waitForFunction(() => !!window.IXHeritage);
+    ok('a guest link with &art=vector still gets the painted artwork', await g.evaluate(() => IXHeritage.VECTOR_PREVIEW === false));
+    await g.close();
   }
 
   ok('no page errors', !errs.length, errs.slice(0, 5).join(' | '));
