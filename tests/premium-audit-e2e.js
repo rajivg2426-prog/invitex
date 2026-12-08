@@ -27,7 +27,7 @@ const WORDS = {
     const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#8a5a44'); gr.addColorStop(1, '#e9c9a8'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, h / 2, Math.min(w, h) * 0.3, 0, 7); g.fill(); return c.toDataURL('image/jpeg', 0.8); }, [w, h]);
   const show = (p, id, lang, cover) => p.evaluate(([id, lang, words, cover]) => {
-    const inv = IX.model.newInvitation('wedding', id);
+    const inv = IX.model.newInvitation('wedding', id); inv.design.artVersion = 3; // the artwork published before InviteX 4.0, which existing invitations keep; the painted 4.0 artwork is covered by tests/v4-design-e2e.js
     inv.id = 'audit-' + id; inv.languages = ['en', 'hi', 'pa']; inv.defaultLang = 'en';
     for (const l of ['en', 'hi', 'pa']) inv.text[l] = Object.assign({}, inv.text.en, words[l]);
     inv.media.cover = cover; inv.design.photoShape = 'arch';
@@ -35,8 +35,11 @@ const WORDS = {
     window.postMessage({ type: 'ix-preview', inv, opened: false, lang }, location.origin);
   }, [id, lang, WORDS, cover]);
   // everything on the page that sticks out past the right edge (decorations that are hidden or clipped don't count)
-  const overflow = (p) => p.evaluate(() => {
-    const W = document.documentElement.clientWidth, bad = [];
+  // Measured against the phone's real width (the viewport the test asked for), not the page's own
+  // width: a page that is wider than the phone makes the phone zoom out, so its own width grows too
+  // and the old check (clientWidth) could never see the problem (design audit, 8 Dec 2026).
+  const overflow = (p) => p.evaluate((vw) => {
+    const W = vw, bad = [];
     if (document.documentElement.scrollWidth > W + 1) bad.push('page scrolls sideways (' + document.documentElement.scrollWidth + ' > ' + W + ')');
     document.querySelectorAll('main h1, main h2, main p, main .ix-title, main .ix-btn, main img, #opener .pm-title, #opener h1, #opener .ix-op-btn').forEach((el) => {
       const r = el.getBoundingClientRect(); if (!r.width || getComputedStyle(el).visibility === 'hidden') return;
@@ -44,7 +47,7 @@ const WORDS = {
       if (/^H\d$/.test(el.tagName) || el.classList.contains('ix-title')) if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible') bad.push(`${el.tagName.toLowerCase()} text is cut off`);
     });
     return bad.slice(0, 4);
-  });
+  }, p.viewportSize().width);
   const ids = await (async () => { const c = await browser.newContext(); await c.route(/js\/config\.js/, stub); const p = await c.newPage(); await p.goto(BASE + 'invite.html?preview=1'); await p.waitForFunction(() => !!window.IXMotion); const l = await p.evaluate(() => IXMotion.list().filter((d) => !/^cc-/.test(d.id)).map((d) => d.id)); await c.close(); return l; })();
   ok('12 premium designs to audit', ids.length === 12, ids.join(', '));
   for (const [w, h, mobile] of WIDTHS) {

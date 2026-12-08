@@ -127,6 +127,29 @@ jobs:
             /tmp/invitex-server.log
           retention-days: 14
 
+  firefox:
+    name: Browser tests (firefox, guest page designs)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install Playwright and Firefox
+        run: |
+          npm install --no-save --package-lock=false playwright@${PLAYWRIGHT_VERSION}
+          npx playwright install --with-deps firefox
+      - name: InviteX 4.0 design regression in Firefox
+        run: bash tests/run-regression.sh firefox
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: invitex-staging-firefox
+          path: tests/e2e-output/
+          retention-days: 14
+
   deployed-build:
     # Manual run only (read-only): checks that each address serves exactly the files of this commit,
     # which features it has, and the public sign-in settings of the Supabase projects in js/config.js.

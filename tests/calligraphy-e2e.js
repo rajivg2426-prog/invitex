@@ -185,8 +185,9 @@ const watch = (p) => { p.on('pageerror', (e) => errs.push(e.message)); p.on('con
   await p.goto(BASE + `index.html#/edit/${invId}/1`);
   await p.waitForSelector('#pvIframe'); await p.waitForTimeout(3000);
   const fr = p.frameLocator('#pvIframe');
-  const guest = { card: await fr.locator('.ix-callig svg').count(), rsvp: await fr.locator('#sec-rsvp').count() };
-  ok('guest page shows the calligraphy card with RSVP below it', guest.card === 1 && guest.rsvp === 1, JSON.stringify(guest));
+  // (the card is the one drawing in .ix-callig-card; InviteX 4.0 adds Reply/Directions/Contact below it, with their own icons)
+  const guest = { card: await fr.locator('.ix-callig .ix-callig-card > svg').count(), quick: await fr.locator('.ix-callig .ix-quick').count(), rsvp: await fr.locator('#sec-rsvp').count() };
+  ok('guest page shows the calligraphy card with quick actions and RSVP below it', guest.card === 1 && guest.quick === 1 && guest.rsvp === 1, JSON.stringify(guest));
   ok('step 1 shows the calligraphy design as the current choice', await p.locator('.callig-on').count() === 1);
   await p.screenshot({ path: OUT + '/5-editor-preview.png' });
 

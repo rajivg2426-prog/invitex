@@ -76,6 +76,7 @@
       const s = C().SCENES[b.dataset.ccScene];
       if (!(await o.pickTheme(s.id))) return;
       inv.design.couple = Object.assign({ look: 'specs' }, inv.design.couple || {});
+      inv.design.artVersion = 3; // the host chose the cartoon couple: keep the cartoon artwork, not the 4.0 painting (Artwork switch in Look & sections)
       // wedding music for the scene, unless the host already chose their own track
       const def = window.IXLibrary && IXLibrary.defaultMusic ? IXLibrary.defaultMusic(inv.category) : '';
       const ours = Object.values(C().SCENES).map((x) => musicRef(x.music));
@@ -86,6 +87,7 @@
     }));
     root.querySelectorAll('[data-cc-look]').forEach((b) => (b.onclick = () => {
       inv.design.couple = Object.assign({}, inv.design.couple || {}, { look: b.dataset.ccLook });
+      inv.design.artVersion = 3;
       o.changed(); rerender();
     }));
     const line = root.querySelector('#ccLine');
@@ -114,7 +116,7 @@
       const ref = await o.store.putMedia(cut.blob, { name: 'cartoon-couple.' + (cut.blob.type === 'image/webp' ? 'webp' : 'png'), invitationId: inv.id });
       if (inv.media.couple && o.discard) o.discard(inv.media.couple);
       inv.media.couple = ref; state.ownRef = ref; state.ownUrl = URL.createObjectURL(cut.blob);
-      inv.design.couple = Object.assign({}, inv.design.couple || {}, { look: 'own' });
+      inv.design.couple = Object.assign({}, inv.design.couple || {}, { look: 'own' }); inv.design.artVersion = 3;
       o.changed(); rerender();
       window.IX && IX.toast(label, 'ok', 3500);
     };

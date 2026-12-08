@@ -1,0 +1,116 @@
+/* InviteX 4.0 painted templates (js/motion/v4.js). Mobile first.
+ * The stage is the 2:3 painting; words are live text placed in its text-safe zone, sized in
+ * container units (cqw) so they keep their place on a 320 px phone, a tablet and a computer.
+ * Words use ink colours chosen for the painting (--ink, --ink-text, --ink-soft), checked at 4.5:1. */
+
+.v4-hero.ix-hero { min-height: auto; padding: 0 0 2.2rem; justify-content: flex-start; overflow: visible; }
+.v4-stage { position: relative; width: min(100%, 480px, calc((100svh - 150px) * 2 / 3)); min-width: min(100%, 320px); aspect-ratio: 2 / 3; margin: 0 auto; overflow: hidden; container-type: inline-size; isolation: isolate; background: var(--bg2); }
+@media (min-width: 560px) { .v4-stage { width: min(460px, calc((100svh - 300px) * 2 / 3)); margin-top: 3.6rem; border-radius: 6px; box-shadow: 0 24px 60px rgba(30, 20, 10, .22), 0 2px 6px rgba(30, 20, 10, .12); } }
+@media (max-width: 559px) { .v4-stage { width: 100%; } }
+.v4-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; z-index: 0; }
+.v4-fg { position: absolute; z-index: 2; width: auto; transform: translate(var(--tx, 0), var(--ty, 0)); pointer-events: none; filter: drop-shadow(0 6px 10px rgba(30, 20, 10, .18)); }
+.v4-words { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw; text-align: center; color: var(--ink-text); }
+.v4-words > * { margin: 0; max-width: 100%; }
+.v4-kicker { font: 500 3.4cqw/1.35 var(--f-head); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+.lang-hi .v4-kicker, .lang-pa .v4-kicker { letter-spacing: .02em; text-transform: none; font-size: 3.9cqw; }
+.v4-line { font: 600 3.6cqw/1.25 var(--f-head); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.v4-title.ix-title { margin: .4cqw 0; font: 400 13cqw/1.08 var(--f-script); color: var(--ink); text-shadow: none; text-wrap: balance; overflow-wrap: normal; }
+.v4-title.v4-long { font-size: 10.5cqw; } .v4-title.v4-xlong { font-size: 8.6cqw; }
+.v4-amp { display: inline-block; font-size: .82em; }
+.v4-sub { font: italic 400 4.1cqw/1.35 var(--f-head); color: var(--ink-text); text-wrap: balance; }
+.v4-words .ix-greet { font: 500 3.8cqw/1.3 var(--f-body); color: var(--ink-soft); }
+.v4-date { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .2em .7em; font: 600 max(16px, 4.3cqw)/1.3 var(--f-head); color: var(--ink-text); }
+.v4-date .v4-dm b { font-size: 1.35em; font-weight: 600; color: var(--ink); }
+.v4-date .v4-wd, .v4-date .v4-tm { font-weight: 500; letter-spacing: .04em; }
+.v4-venue { display: flex; flex-direction: column; font: 600 max(16px, 4cqw)/1.3 var(--f-head); letter-spacing: .03em; color: var(--ink); }
+.v4-venue small { font: 400 max(14px, 3.6cqw)/1.35 var(--f-body); letter-spacing: 0; color: var(--ink-soft); }
+.v4-details-in { gap: 1.6cqw; }
+.v4-details-in::before { content: ''; width: 22cqw; height: 1px; background: currentColor; opacity: .45; margin-bottom: .6cqw; }
+
+/* under the painting: the line, date, venue (when not on the painting) and quick actions */
+.v4-band { width: min(100%, 480px); margin: 0 auto; padding: 1.1rem 1.25rem 0; display: grid; justify-items: center; gap: .45rem; text-align: center; }
+.v4-band > * { margin: 0; }
+.v4-band .v4-sub { font-size: 1.05rem; color: var(--muted-text, var(--muted)); }
+.v4-band .v4-date { font-size: 1.05rem; color: var(--text); }
+.v4-band .v4-date .v4-dm b { color: var(--accent-text, var(--accent)); }
+.v4-band .v4-venue { font-size: 1.05rem; color: var(--accent-text, var(--accent)); }
+.v4-band .v4-venue small { font-size: .95rem; color: var(--muted-text, var(--muted)); }
+.v4-band .ix-quick { margin-top: .7rem; }
+.v4-hero .ix-scroll { position: relative; bottom: auto; left: auto; transform: none; margin: 1rem auto 0; }
+
+/* scrims: a soft wash behind the words only where a painting needs it */
+.v4-scrim-soft .v4-words:not(.v4-details-in)::before { content: ''; position: absolute; inset: -6% -8%; z-index: -1; background: radial-gradient(closest-side, rgba(255, 246, 236, .82), rgba(255, 246, 236, .55) 60%, rgba(255, 246, 236, 0)); }
+.v4-scrim-glass .v4-words:not(.v4-details-in)::before { content: ''; position: absolute; inset: -2% 0; z-index: -1; border-radius: 6cqw; background: rgba(255, 248, 252, .62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2cqw 6cqw rgba(120, 60, 100, .12), inset 0 0 0 1px rgba(255, 255, 255, .7); }
+.v4-scrim-dark .v4-words:not(.v4-details-in)::before { content: ''; position: absolute; inset: -4% -4%; z-index: -1; background: radial-gradient(closest-side, rgba(8, 14, 32, .62), rgba(8, 14, 32, .3) 70%, rgba(8, 14, 32, 0)); }
+
+/* the host's own photo */
+.v4-photo { position: absolute; z-index: 2; overflow: hidden; background: var(--bg2); }
+.v4-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v4-photo-oval { border-radius: 50%; box-shadow: 0 0 0 1.2cqw #fbf7ee, 0 0 0 1.6cqw #b38c35, 0 2cqw 5cqw rgba(60, 40, 10, .2); }
+.v4-photo-arch { border-radius: 50% 50% 2cqw 2cqw / 30% 30% 2cqw 2cqw; box-shadow: 0 0 0 1.4cqw #f6ead2, 0 0 0 2cqw #c9a14a, 0 3cqw 8cqw rgba(60, 10, 20, .3); }
+.v4-photo-polaroid { padding: 2cqw 2cqw 7cqw; background: #fff; border-radius: 1.4cqw; transform: rotate(-3deg); box-shadow: 0 3cqw 7cqw rgba(110, 50, 90, .25); }
+.v4-photo-polaroid img { border-radius: .8cqw; }
+.v4-photo-rect { border-radius: 1cqw; box-shadow: 0 0 0 .5cqw rgba(240, 215, 155, .8), 0 3cqw 8cqw rgba(0, 0, 0, .4); }
+
+/* per template */
+.v4-k-cc-varmala .v4-title.ix-title { font-size: 12cqw; }
+.v4-k-cc-varmala .v4-fg { filter: drop-shadow(0 8px 14px rgba(60, 10, 20, .28)); }
+.v4-k-candy-celebration .v4-title.ix-title { font: 700 11cqw/1.05 var(--f-head); letter-spacing: -.01em; }
+.v4-k-candy-celebration .v4-title.v4-long { font-size: 9cqw; } .v4-k-candy-celebration .v4-title.v4-xlong { font-size: 7.4cqw; }
+.v4-k-candy-celebration .v4-fg { animation: v4Bob 4.5s ease-in-out infinite alternate; }
+.v4-k-executive-reveal .v4-title.ix-title { font: 600 10.5cqw/1.08 var(--f-head); letter-spacing: .01em; }
+.v4-k-executive-reveal .v4-title.v4-long { font-size: 8.6cqw; } .v4-k-executive-reveal .v4-title.v4-xlong { font-size: 7cqw; }
+.v4-k-executive-reveal .v4-kicker { color: #f0d79b; }
+.v4-k-executive-reveal .v4-stage::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(6, 12, 30, .35), rgba(6, 12, 30, 0) 52%); pointer-events: none; }
+.v4-k-ivory-heirloom .v4-title.ix-title { font-size: 12.5cqw; }
+
+/* the painted templates carry their own decoration: no old toran or corner ornaments over the painting */
+.v4-design .ix-toran { display: none; }
+
+/* sections below: matching cards for each template */
+.v4-design .ix-card, .v4-design .ix-event-body { border-radius: var(--v4-radius, 16px); }
+.v4-d-ivory-heirloom { --v4-radius: 6px; }
+.v4-d-ivory-heirloom .ix-card { background: color-mix(in srgb, #fffdf7 88%, var(--bg)); box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 10px 30px rgba(90, 70, 30, .08); }
+.v4-d-cc-varmala { --v4-radius: 18px; }
+.v4-d-candy-celebration { --v4-radius: 24px; }
+.v4-d-candy-celebration .ix-card, .v4-d-candy-celebration .ix-event-body { background: rgba(255, 255, 255, .62); box-shadow: 0 10px 30px rgba(150, 60, 110, .10), inset 0 0 0 1px rgba(255, 255, 255, .8); }
+.v4-d-executive-reveal { --v4-radius: 14px; }
+
+/* ---------- the opening ---------- */
+.v4-opener { background: var(--bg2); }
+.v4-op-stage { position: absolute; inset: 0; overflow: hidden; }
+.v4-op-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); filter: blur(1.5px) saturate(.92) brightness(.96); transition: transform var(--v4-dur) cubic-bezier(.2, .7, .2, 1), filter calc(var(--v4-dur) * .7) ease; }
+.v4-op-veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .28)); transition: opacity calc(var(--v4-dur) * .6) ease; }
+.v4-op-fg { position: absolute; z-index: 1; pointer-events: none; transition: transform var(--v4-dur) cubic-bezier(.3, .6, .2, 1), opacity var(--v4-dur) ease; }
+.v4-cta { position: absolute; left: 50%; bottom: max(4vh, 18px); transform: translateX(-50%); width: min(92vw, 380px); max-height: calc(100svh - 24px); overflow: auto; padding: 1.1rem 1.1rem 1rem; z-index: 5; text-align: center; border-radius: 22px; background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 14px 40px rgba(0, 0, 0, .22); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); transition: opacity .35s; }
+.v4-cta .pm-kicker { margin: 0; font: 500 .8rem/1.4 var(--f-head); letter-spacing: .14em; text-transform: uppercase; color: var(--muted-text, var(--muted)); }
+.v4-cta .ix-op-hint { margin: .5rem 0 0; }
+.v4-opener.opening { pointer-events: auto; cursor: pointer; }
+.v4-opener.opening .v4-cta { opacity: 0; pointer-events: none; }
+.v4-opener.opening .v4-op-scene { transform: scale(1); filter: none; }
+.v4-opener.opening .v4-op-veil { opacity: 0; }
+.v4-opener.opening { animation: v4Out .5s ease calc(var(--v4-dur) - .4s) both; }
+/* foregrounds: where they wait on the closed screen, and how they move when the guest taps Open */
+.v4-op-paper .v4-op-fg { left: 50%; bottom: -2%; width: min(110%, 620px); transform: translate(-50%, 36%); opacity: .9; }
+.v4-op-paper.opening .v4-op-fg { transform: translate(-50%, 0); opacity: 1; }
+.v4-op-stage .v4-fg-bottom { left: 50%; bottom: 3%; height: 58%; max-width: 70%; transform: translate(-50%, 12%); opacity: 0; }
+.v4-op-stage.opening .v4-fg-bottom, .opening .v4-op-stage .v4-fg-bottom { transform: translate(-50%, 0); opacity: 1; }
+.v4-op-paper .v4-op-stage .v4-op-fg { height: auto; max-width: none; }
+/* Varmala: the stage lights come up and the couple steps forward */
+.v4-op-stage .v4-op-fg.v4-fg-top { top: 8%; left: 50%; height: 62%; transform: translate(-50%, 0) scale(1.15); opacity: 1; }
+.v4-op-float.opening .v4-op-fg { transform: translate(-50%, -130%) scale(.9); opacity: 0; }
+/* Candy: a big bunch of balloons floats up and away */
+/* Executive: the camera moves through the brass portal */
+.v4-op-stage .v4-op-fg.v4-fg-center { top: 50%; left: 50%; height: 96%; transform: translate(-50%, -50%) scale(1); opacity: 1; }
+.v4-op-portal.opening .v4-op-fg { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+.v4-op-portal .v4-op-scene { transform: scale(1.2); }
+.v4-op-portal.opening .v4-op-scene { transform: scale(1); }
+
+@keyframes v4Out { to { opacity: 0; } }
+@keyframes v4Bob { from { transform: translate(0, 0) rotate(-1.5deg); } to { transform: translate(0, -2.2%) rotate(1.5deg); } }
+
+/* still card: reduced motion, "Animation: none", print */
+.v4-reduced .v4-op-scene, .v4-reduced .v4-op-fg, .v4-reduced .v4-cta, .v4-reduced.v4-opener { transition: none !important; animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .v4-hero *, .v4-opener * { animation: none !important; transition: none !important; } }
+.anim-none .v4-hero * { animation: none !important; }
+@media print { .v4-stage { box-shadow: none; margin-top: 0; } .v4-hero * { animation: none !important; } }
