@@ -697,6 +697,8 @@
     c.fillStyle = g; c.fillRect(0, 0, W, Hh);
     const loadSvg = (svg) => IX.loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="440" height="440" ')));
     const motif = IXT.motif(IXT.THEMES[inv.theme].motif, p);
+    // Royal Rajasthan: the share card shows the painting style the host chose
+    if (window.IXHeritage && IXHeritage.is(inv.theme)) motif.hero = IXHeritage.heroFor(IXHeritage.templateOf(inv.theme), p, inv.design.card || '', 'rrs', { words: ' ' });
     if (motif.hero && !inv.media.cover) { try { const im = await loadSvg(motif.hero.replace('<svg ', '<svg preserveAspectRatio="xMidYMax slice" ')); c.globalAlpha = 0.9; c.drawImage(im, 0, Hh - 560, W, 560); c.globalAlpha = 1; } catch (e) { /* skip */ } }
     if (motif.corner && inv.design.decorations) {
       try {

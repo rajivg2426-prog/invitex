@@ -81,3 +81,10 @@ Two card formats from the owner's reference cards, each one text-free painting (
 - **Maroon arch** (`card: 'arch'`): scalloped gold arch with lanterns, the couple in profile at either side, peonies, paisleys and diyas; all words in the arch.
 
 A host's invitation uses a card when `inv.design.card` is `floral` or `arch`; in the host preview `&card=floral|arch` shows it. Doors, glowing lanterns, the slow push-in, petals, the three languages, long-name fitting, sharing and RSVP work the same. The card's own ink colours are used for its words; the colourway still colours the rest of the invitation. Generate with `node tools/premium-art/ai/generate-royal-rajasthan.mjs draft|final cards`.
+
+### Style picker and painted gate (8 Dec 2026)
+
+- Step 1 of the editor shows **Painting style** for Royal Rajasthan: Floral portrait (first, and the default for new invitations), Maroon arch, Palace arch scene. Saved as `design.card` (`floral`, `arch`, `scene`). Invitations made before this keep the palace arch scene.
+- Gallery tiles show the floral card. The share card and the WhatsApp link preview follow the host's style (`og-floral.jpg`, `og-arch.jpg`, `og.jpg`); print uses the chosen card.
+- The opening gate is an AI-painted pair of palace doors (maroon and gilded, elephants, peacocks, mirror work, marigold toran), split down the centre: `img/premium/royal-rajasthan-gate/{left,right}.webp` (`tools/premium-art/ai/build-gate.sh`). The swing animation is unchanged.
+- Rebuild the small pictures with `tools/premium-art/ai/build-cards.sh` and `set-thumb.py`.

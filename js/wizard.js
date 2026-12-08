@@ -481,6 +481,7 @@
     </div>
     <div class="card stack">
       <h2>3. Colours &amp; shape</h2>
+      ${styleChooser(inv)}
       <div class="swatches" role="radiogroup" aria-label="Colour theme">${th.palettes.map((p, i) => `<button type="button" class="swatch ${i === inv.paletteIndex ? 'on' : ''}" role="radio" aria-checked="${i === inv.paletteIndex}" data-pal="${i}"><i style="background:linear-gradient(135deg,${p.bg} 50%,${p.accent} 50%)"></i>${esc(p.name)}</button>`).join('')}</div>
       <div class="seg" role="radiogroup" aria-label="Card shape">${[['portrait', 'Tall (best for phones)'], ['landscape', 'Wide'], ['square', 'Square']].map(([l, n]) => `<label><input type="radio" name="layout" value="${l}" ${inv.layout === l ? 'checked' : ''}>${n}</label>`).join('')}</div>
       <div class="row between" style="gap:.5rem"><p class="tiny muted" style="margin:0">You can fine-tune fonts and colours in step 2, under Look &amp; sections.</p>
@@ -537,6 +538,7 @@
     };
     wireDescribe(body);
     if (W.way === 'callig' || (W.way === 'ready' && (W.galTab === 'calligraphy' || W.gal.styles.includes('calligraphy')))) wireCallig(body);
+    body.querySelectorAll('[data-rr-card]').forEach((b) => (b.onclick = () => { inv.design.card = b.dataset.rrCard; changed(); step1(body); }));
     body.querySelectorAll('[data-pal]').forEach((b) => (b.onclick = () => { inv.paletteIndex = +b.dataset.pal; Object.assign(inv.design, { textColor: '', bgColor: '', accentColor: '' }); changed(); step1(body); }));
     body.querySelectorAll('input[name=layout]').forEach((r) => (r.onchange = () => { inv.layout = r.value; changed(); }));
     renderAi(body);
@@ -564,6 +566,7 @@
     const inv = IX.deepClone(W.inv), t = IXT.THEMES[themeId];
     inv.theme = themeId; inv.paletteIndex = pal || 0; inv.design.fonts = { ...t.fonts };
     Object.assign(inv.design, { textColor: '', bgColor: '', accentColor: '', aiArt: '' });
+    if (window.IXHeritage && IXHeritage.is(themeId) && IXHeritage.templateOf(themeId).cards && !inv.design.card) inv.design.card = IXHeritage.CARD_STYLES[0];
     inv.media.background = ''; if (inv.calligraphy) inv.calligraphy.active = false;
     withSamples(inv, inv.defaultLang);
     return inv;
@@ -1096,9 +1099,21 @@
       if (i >= 0) { W.inv.paletteIndex = i; Object.assign(W.inv.design, { textColor: '', bgColor: '', accentColor: '' }); if (redraw) { changed(); if (W.step === 1) step1(document.getElementById('stepBody')); } }
     } catch (e) { /* keep the current colours */ }
   }
+  // Royal Rajasthan painting styles: floral card, maroon arch card, painted arch scene (new invitations start on the first).
+  const RR_STYLE_NAMES = { floral: 'Floral portrait', arch: 'Maroon arch', scene: 'Palace arch scene' };
+  function styleChooser(inv) {
+    if (!window.IXHeritage || !IXHeritage.is(inv.theme) || inv.media.background) return '';
+    const t = IXHeritage.templateOf(inv.theme); if (!t.cards) return '';
+    const cur = inv.design.card || 'scene', thumbs = window.IXHeritageThumbs || {};
+    return `<div class="field"><span class="lbl">Painting style</span><div class="rr-styles" role="radiogroup" aria-label="Painting style">${IXHeritage.CARD_STYLES.map((k) => {
+      const src = thumbs[t.key + (k === 'scene' ? '' : ':' + k)] || '';
+      return `<button type="button" class="rr-style ${cur === k ? 'on' : ''}" role="radio" aria-checked="${cur === k}" data-rr-card="${k}">${src ? `<img src="${src}" alt="" loading="lazy">` : ''}<span>${RR_STYLE_NAMES[k]}</span></button>`;
+    }).join('')}</div></div>`;
+  }
   function setTheme(id) {
     const t = IXT.THEMES[id];
     W.inv.theme = id; W.inv.paletteIndex = 0;
+    if (window.IXHeritage && IXHeritage.is(id) && IXHeritage.templateOf(id).cards && !W.inv.design.card) W.inv.design.card = IXHeritage.CARD_STYLES[0];
     W.inv.design.fonts = { ...t.fonts };
     Object.assign(W.inv.design, { textColor: '', bgColor: '', accentColor: '' });
   }

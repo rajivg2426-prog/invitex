@@ -22,6 +22,9 @@ const BOT = /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbo
 const DEFAULT_IMAGE = 'img/og-invite.jpg';
 // Premium artistic templates have their own 1200×630 preview picture (used when the host has no photo or share card)
 const THEME_IMAGES = { 'pa-royal-rajasthan': 'img/premium/royal-rajasthan/og.jpg' };
+// Royal Rajasthan painted card styles (revision 4) have their own preview pictures.
+const CARD_IMAGES = { 'pa-royal-rajasthan': { floral: 'img/premium/royal-rajasthan/og-floral.jpg', arch: 'img/premium/royal-rajasthan/og-arch.jpg' } };
+const themeImage = (inv) => { const c = CARD_IMAGES[inv.theme], k = inv.design && inv.design.card; return (c && c[k]) || THEME_IMAGES[inv.theme] || ''; };
 const SITE = 'InviteX';
 
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,7 +77,7 @@ export function buildMeta(result, pageUrl) {
     const pic = pictureOf(inv);
     const isCard = !!(pic && inv.shareCard && pic === inv.shareCard.url);
     return { ...base, title, description: clip(desc + (desc.endsWith('.') ? '' : '.') + ' Tap to open and RSVP.', 200),
-      image: pic || (THEME_IMAGES[inv.theme] ? u.origin + '/' + THEME_IMAGES[inv.theme] : base.image),
+      image: pic || (themeImage(inv) ? u.origin + '/' + themeImage(inv) : base.image),
       imageAlt: pic ? 'Invitation card: ' + title : THEME_IMAGES[inv.theme] ? 'Wedding invitation: a bride and groom on a palace terrace in a carved gold arch' : base.imageAlt, hasOwnImage: !!pic && !isCard };
   }
   if (st === 'password_required' || st === 'wrong_password') return { ...base, title: "You're invited", description: 'A private invitation. Open it with the password the host gave you.' };

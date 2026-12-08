@@ -184,6 +184,23 @@
     </svg>`;
   }
 
+  /* Still picture of one style, for gallery tiles, the share card, print and link previews:
+   * a painted card ('floral' | 'arch') on the colourway's background, or the arch scene ('' / 'scene'). */
+  const CARD_STYLES = ['floral', 'arch', 'scene'];
+  function heroFor(t, p, card, uid, o) {
+    const c = t.cards && t.cards[card];
+    if (!c) return artSVG(t, p, { mode: 'thumb', uid: uid || 'rrt' });
+    const src = (window.IXHeritageThumbs && IXHeritageThumbs[t.key + ':' + card]) || BASE + c.file;
+    const g = p.gold || p.accent;
+    return `<svg class="rr-art" viewBox="0 30 390 520" preserveAspectRatio="xMidYMid meet" ${X} role="img" aria-label="${esc(c.alt)}">
+      <rect x="0" y="30" width="390" height="520" fill="${p.bg}"/>
+      <rect x="10" y="38" width="370" height="504" fill="none" stroke="${g}" stroke-width="1.4"/>
+      <image href="${esc(src)}" x="31" y="40" width="333" height="500" preserveAspectRatio="xMidYMid slice"/>
+      <rect x="31" y="40" width="333" height="500" fill="none" stroke="${g}" stroke-width="1"/>
+      <text x="${f1(31 + 333 * (c.names[2] + c.names[3]) / 200)}" y="${f1(40 + 500 * (c.names[0] + c.names[1]) / 200)}" text-anchor="middle" dominant-baseline="middle" font-family="'IX Great Vibes','Great Vibes',cursive" font-size="${card === 'arch' ? 27 : 34}" fill="${c.ink}">${esc(o && o.words || "You're invited")}</text>
+    </svg>`;
+  }
+
   // Section divider and corner ornaments in the template's colours
   const dividerSVG = (p) => { const g = p.gold || p.accent; return `<svg viewBox="0 0 200 26" ${X} aria-hidden="true"><path d="M0 13 H70 M130 13 H200" stroke="${g}" stroke-width="0.8"/><g transform="translate(100 13)" fill="${g}">${paisley(-18, -6, 0.5, g)}<g transform="scale(-1 1)">${paisley(-18, -6, 0.5, g)}</g><circle r="2.6"/></g></svg>`; };
   const cornerSVG = (p) => { const g = p.gold || p.accent; return `<svg viewBox="0 0 60 60" ${X} aria-hidden="true"><g fill="none" stroke="${g}" stroke-width="1.2"><path d="M4 56 V4 H56"/><path d="M10 50 V10 H50"/></g><path d="M10 10 C24 14 30 26 26 38 C20 30 16 22 10 10Z" fill="${g}" opacity="0.8"/><circle cx="18" cy="18" r="2.4" fill="${g}"/></svg>`; };
@@ -191,6 +208,17 @@
 
   // Carved haveli doors for the opening: lacquered wood in the template colour, brass studs,
   // cusped arch panels, a jaali panel and a ring knocker on the inner edge.
+  // Revision 4b: AI-painted palace gate (maroon and gilded doors with elephants, peacocks, mirror work
+  // and a marigold toran), split down the centre. Each door keeps its seam edge and the top of the arch;
+  // a narrow phone crops the outer pillars. The drawn doors below stay as the fallback for other templates.
+  const GATE = { left: BASE + 'royal-rajasthan-gate/left.webp', right: BASE + 'royal-rajasthan-gate/right.webp' };
+  function gateSVG(p, right) {
+    return `<svg viewBox="0 0 512 1536" preserveAspectRatio="${right ? 'xMinYMin' : 'xMaxYMin'} slice" ${X} aria-hidden="true">
+      <rect width="512" height="1536" fill="${p.accent2 || '#5a1018'}"/>
+      <image href="${esc(right ? GATE.right : GATE.left)}" x="0" y="0" width="512" height="1536" preserveAspectRatio="none"/>
+      <rect x="${right ? 0 : 506}" y="0" width="6" height="1536" fill="#000" opacity=".28"/>
+    </svg>`;
+  }
   function doorSVG(p, right) {
     const g = p.gold || p.accent, w = p.accent2, k = right ? 10 : 70, uid = 'rrd' + (right ? 'r' : 'l');
     const studs = (y0, y1) => { let s = ''; for (let y = y0; y <= y1; y += 14) s += `<circle cx="10" cy="${y}" r="1.6" fill="${g}"/><circle cx="70" cy="${y}" r="1.6" fill="${g}"/>`; return s; };
@@ -273,14 +301,17 @@
         style: t.style, styles: t.styles, occasions: t.occasions, tags: t.tags, description: t.description,
         fonts: t.fonts, palettes: t.palettes,
         art: {
-          hero: (p) => artSVG(t, p, { mode: 'thumb', uid: 'rrt' }),
+          // gallery tiles and the default share picture show the first style (the floral card)
+          hero: (p) => heroFor(t, p, t.cards ? CARD_STYLES[0] : '', 'rrt'),
           scene: (p) => `<svg viewBox="40 60 310 470" preserveAspectRatio="xMidYMid slice" ${X} aria-hidden="true"><rect x="40" y="60" width="310" height="470" fill="${p.bg}"/><image href="${esc(thumbURL(t))}" x="40" y="60" width="310" height="470" preserveAspectRatio="none" opacity="0.92"/></svg>`,
-          divider: dividerSVG, corner: cornerSVG, door: doorSVG,
+          divider: dividerSVG, corner: cornerSVG, door: gateSVG,
         },
         opener: t.opener, ambient: t.ambient, reveal: 'rise', heroPlace: 'center',
       }, { source: 'house' });
     });
   }
 
-  window.IXHeritage = { TEMPLATES, is, templateOf, artSVG, heroHTML, layerURL, shade, VECTOR_PREVIEW, CARD_PREVIEW };
+  window.IXHeritage = { TEMPLATES, is, templateOf, artSVG, heroHTML, layerURL, shade, VECTOR_PREVIEW, CARD_PREVIEW, CARD_STYLES, heroFor, GATE };
+  // fetch the gate early: it is the first thing a guest sees
+  if (typeof Image !== 'undefined' && typeof location !== 'undefined' && /invite/.test(location.pathname)) [GATE.left, GATE.right].forEach((u) => { const im = new Image(); im.src = u; });
 })();

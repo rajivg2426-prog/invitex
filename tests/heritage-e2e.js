@@ -70,7 +70,7 @@ const show = (p, o) => p.evaluate((o) => {
   for (const [lang, pal] of [['en', 0], ['hi', 1], ['pa', 2]]) {
     await show(p, { lang, pal, words: WORDS[lang] });
     await p.waitForSelector(`#opener[data-design="${ID}"]`); await p.waitForTimeout(600);
-    const doors = await p.evaluate(() => document.querySelectorAll('#opener .pm-door svg pattern[id^="rrd"]').length);
+    const doors = await p.evaluate(() => document.querySelectorAll('#opener .pm-door svg image[href*="royal-rajasthan-gate/"]').length);
     await p.screenshot({ path: `${OUT}/${lang}-1-closed.png` });
     await p.click('#openBtn'); await p.waitForTimeout(1100);
     await p.screenshot({ path: `${OUT}/${lang}-2-doors-opening.png` });
@@ -94,7 +94,7 @@ const show = (p, o) => p.evaluate((o) => {
     }, WORDS[lang]);
     await p.screenshot({ path: `${OUT}/${lang}-3-card.png` });
     await p.screenshot({ path: `${OUT}/${lang}-4-full-page.png`, fullPage: true });
-    ok(`${lang}: carved palace doors open onto the painted scene`, doors === 2 && r.imgs === 2 && r.layered, JSON.stringify({ doors, imgs: r.imgs }));
+    ok(`${lang}: painted palace gate opens onto the painted scene`, doors === 2 && r.imgs === 2 && r.layered, JSON.stringify({ doors, imgs: r.imgs }));
     ok(`${lang}: names, blessing (in this language), date and venue are editable text, not baked into the picture`, r.title && r.textIsText && r.line.trim() === { en: '॥ Shubh Vivah ॥', hi: '॥ शुभ विवाह ॥', pa: '॥ ਸ਼ੁਭ ਵਿਆਹ ॥' }[lang] && r.date && r.venue, r.line);
     ok(`${lang}: the scene moves gently (camera, couple, lanterns, stars, lake)`, r.moving >= 10, r.moving + ' running animations');
     ok(`${lang}: fits the phone (no sideways scrolling), artwork has a text alternative`, !r.wide && /bride and groom/.test(r.alt || ''));
@@ -202,6 +202,10 @@ const show = (p, o) => p.evaluate((o) => {
   }
   await ed.fill('#galSearch', 'rajasthan'); await ed.waitForTimeout(500);
   await ed.locator(`.design-tile [data-theme-pick="${ID}"][data-pal-pick="1"]`).first().click(); await ed.waitForTimeout(900);
+  const styles = await ed.locator('[data-rr-card]').evaluateAll((els) => els.map((e) => e.dataset.rrCard + (e.classList.contains('on') ? '*' : '')));
+  ok('step 1 offers the three painting styles, floral card first and chosen', styles.join() === 'floral*,arch,scene', styles.join());
+  await ed.click('[data-rr-card="arch"]'); await ed.waitForTimeout(500);
+  ok('picking the maroon arch style marks it chosen', (await ed.locator('[data-rr-card="arch"].on').count()) === 1);
   await ed.click('#nextBtn'); await ed.waitForSelector('#qk-title');
   await ed.fill('#qk-title', 'Meher & Kabir');
   if (!(await ed.locator('#tf-subtitle').isVisible())) await ed.click('#fpAll > summary');
@@ -213,7 +217,7 @@ const show = (p, o) => p.evaluate((o) => {
   for (let i = 0; i < 16; i++) {
     frame = ed.frames().find((f) => /invite\.html/.test(f.url()));
     if (frame) {
-      pvText = await frame.evaluate(() => { const ob = document.getElementById('openBtn'); if (ob) ob.click(); return { t: (document.querySelector('.rr-title') || {}).textContent || '', l: (document.querySelector('.rr-line') || {}).textContent || '', pal: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), opener: !!document.getElementById('opener') }; }).catch(() => ({}));
+      pvText = await frame.evaluate(() => { const ob = document.getElementById('openBtn'); if (ob) ob.click(); return { card: !!document.querySelector('.rr-card-arch'), t: (document.querySelector('.rr-title') || {}).textContent || '', l: (document.querySelector('.rr-line') || {}).textContent || '', pal: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), opener: !!document.getElementById('opener') }; }).catch(() => ({}));
       pv = true;
       if (/Meher/.test(pvText.t) && !pvText.opener) break;
     }
@@ -221,7 +225,7 @@ const show = (p, o) => p.evaluate((o) => {
   }
   await ed.waitForTimeout(2400);
   await ed.screenshot({ path: `${OUT}/editor-2-personalise-preview.png` });
-  ok('live preview shows the chosen colourway, blessing and names as typed', pv && /Meher/.test(pvText.t) && /Ganeshaya/.test(pvText.l) && pvText.pal === '#0d2e27', JSON.stringify(pvText));
+  ok('live preview shows the chosen colourway, blessing and names as typed', pv && /Meher/.test(pvText.t) && /Ganeshaya/.test(pvText.l) && pvText.pal === '#0d2e27' && pvText.card, JSON.stringify(pvText));
 
   // 8. publish, open the guest link, RSVP, reference and check-in QR (isolated local data).
   // A fresh host page does the publishing: the editor page may still be saving the draft,
@@ -292,7 +296,7 @@ const show = (p, o) => p.evaluate((o) => {
     const cp = await ctx.newPage(); cp.on('pageerror', (e) => errs.push(e.message));
     await cp.goto(BASE + 'invite.html?preview=1&card=' + card); await cp.waitForFunction(() => !!window.IXHeritage && !!window.IXStore);
     await show(cp, { lang: 'en', words: WORDS.en }); await cp.waitForSelector(`#opener[data-design="${ID}"]`); await cp.waitForTimeout(500);
-    const closed = await cp.evaluate(() => document.querySelectorAll('#opener .pm-door svg pattern[id^="rrd"]').length);
+    const closed = await cp.evaluate(() => document.querySelectorAll('#opener .pm-door svg image[href*="royal-rajasthan-gate/"]').length);
     await cp.click('#openBtn'); await cp.waitForSelector('#opener', { state: 'detached', timeout: 8000 }); await cp.waitForTimeout(1600);
     const r = await cp.evaluate((card) => {
       const box = document.querySelector('.rr-card-in').getBoundingClientRect(), img = document.querySelector('.rr-card-art');

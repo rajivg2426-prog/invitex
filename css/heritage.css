@@ -76,6 +76,10 @@
 .rr-cardhero .rr-cz-names > :nth-child(2) { animation-delay: .4s; } .rr-cardhero .rr-cz-words > * { animation-delay: .9s; }
 @keyframes rr-cardpush { from { transform: scale(1.06); } to { transform: none; } }
 
+/* painted palace gate on the opening screen: no drawn arch outline over it */
+#opener[data-design="pa-royal-rajasthan"] .pm-arch { display: none; }
+#opener[data-design="pa-royal-rajasthan"] .pm-door { box-shadow: inset 0 0 4cqmin #0005; }
+
 /* ---- calm motion ---- */
 .rr-l, .rr-lantern, .rr-star, .rr-shimmer, .rr-photo { transform-box: view-box; }
 .rr-sky { transform-origin: 195px 300px; animation: rr-push 16s cubic-bezier(.25,.6,.3,1) both, rr-drift 28s 16s ease-in-out infinite alternate; }

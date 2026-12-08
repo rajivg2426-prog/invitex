@@ -204,8 +204,59 @@
    },
    "usd": 0.0428,
    "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T01:57:34.452Z",
+   "name": "gate",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "gate-medium-1796695054440-0.png",
+    "gate-medium-1796695054446-1.png"
+   ],
+   "usage": {
+    "input_tokens": 480,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 480
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2744
+   },
+   "usd": 0.0703,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T01:58:19.068Z",
+   "name": "gate",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 1,
+   "files": [
+    "gate-high-1796695099061-0.png"
+   ],
+   "usage": {
+    "input_tokens": 240,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 240
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 1612
+   },
+   "usd": 0.0424,
+   "priced": "from usage"
   }
  ],
- "note": "All successful calls. usd priced from the API usage report (image output $30/M tokens, text input $5/M). Rev 3 chosen: background-high-1796653925025-0.png, couple-high-1796653959378-0.png. Rev 4 (8 Dec, owner approved up to $0.50): card-floral-high-1796693828473-0.png, card-arch-high-1796693865276-0.png.",
- "totalUSD": 0.4072
+ "note": "All successful calls. usd priced from the API usage report (image output $30/M tokens, text input $5/M). Rev 3: background-high-1796653925025-0.png, couple-high-1796653959378-0.png. Rev 4 cards (owner approved $0.50): card-floral-high-1796693828473-0.png, card-arch-high-1796693865276-0.png. Rev 4b gate (owner approved $0.25): gate-high-1796695099061-0.png.",
+ "totalUSD": 0.5199
 }
