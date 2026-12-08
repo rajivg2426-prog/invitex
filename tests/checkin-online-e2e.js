@@ -134,8 +134,9 @@ frame(Image.open(sys.argv[2]).convert('RGB')).save(out + '/cam1.png'); frame(Ima
     const t0 = Date.now(); const timeline = [];
     let lastV = '';
     while (Date.now() - t0 < 19000) {
-      const v = (await verdict(host)) || '', n = await host.evaluate(() => { const e = document.querySelector('#cres [data-ci-name]') || document.querySelector('#cres b'); return e ? e.textContent : ''; }).catch(() => '');
-      const k = v + ':' + n; if (k !== lastV) { timeline.push(((Date.now() - t0) / 1000).toFixed(1) + 's ' + k); lastV = k; }
+      // verdict and name read in one step: the app draws them together, and two separate reads could
+      // straddle a redraw and report a name with no verdict
+      const k = await host.evaluate(() => { const r = document.querySelector('#cres [data-result]'), e = document.querySelector('#cres [data-ci-name]') || document.querySelector('#cres b'); return (r ? r.getAttribute('data-result') : '') + ':' + (e ? e.textContent : ''); }).catch(() => ':'); if (k !== lastV) { timeline.push(((Date.now() - t0) / 1000).toFixed(1) + 's ' + k); lastV = k; }
       await host.waitForTimeout(150);
     }
     fake.delay(0);
