@@ -47,8 +47,13 @@
       if (holder && holder.clientHeight) return el.offsetHeight > holder.clientHeight * 0.92;
       if (underLangs()) return true;
       // InviteX 4.0: the words block must fit its text-safe zone on the painting (or the Cartoon Couple box)
+      // (measured from the words themselves: a scrim drawn around the zone must not count as overflow)
       var zoneBox = el.closest('.v4-words, .cc-words');
-      if (zoneBox && zoneBox.clientHeight && zoneBox.scrollHeight > zoneBox.clientHeight + 2) return true;
+      if (zoneBox && zoneBox.clientHeight) {
+        var zr = zoneBox.getBoundingClientRect(), top = Infinity, bottom = -Infinity;
+        for (var k = 0; k < zoneBox.children.length; k++) { var cr = zoneBox.children[k].getBoundingClientRect(); if (!cr.height) continue; top = Math.min(top, cr.top); bottom = Math.max(bottom, cr.bottom); }
+        if (bottom - top > zr.height + 2) return true;
+      }
       if (el.classList.contains('cc-title')) {
         // Cartoon Couple: at most four lines, and the name ends above the couple's faces
         if (el.offsetHeight > lh() * 4 + 2) return true;
