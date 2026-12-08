@@ -311,7 +311,7 @@
       description: 'A jewelled gold arch on teal velvet; the couple in varmala garlands raise their joined hands.',
       tags: 'cartoon caricature couple varmala jaimala garland jewelled gold arch teal velvet animated most awaited wedding family bride groom red lehenga sherwani',
       line: { en: 'The Most Awaited Wedding of the Family', hi: 'परिवार की सबसे प्रतीक्षित शादी', pa: 'ਪਰਿਵਾਰ ਦਾ ਸਭ ਤੋਂ ਉਡੀਕਿਆ ਵਿਆਹ' },
-      fonts: { script: 'Yatra One', head: 'Cormorant Garamond', body: 'Lora' },
+      fonts: { script: 'Great Vibes', head: 'Cormorant Garamond', body: 'Lora' }, // 4.0: the painted Varmala's lettering
       palettes: [
         { name: 'Teal Velvet', bg: '#fbf7f0', bg2: '#efe4d0', text: '#5c0f1c', muted: '#6e5250', accent: '#7a1424', accent2: '#0f5257', gold: '#c9a14a', onAccent: '#fff', lehenga: '#b3172b', blouse: '#9c1426', dupatta: '#c62837', kurta: '#f8f4ea', pants: '#efe8d8', safa: '#f4efe4', velvet: '#0f4c54', velvet2: '#1d6c73', gem: '#3aa6a0', arch: '#fbf7f0' },
         { name: 'Royal Wine', bg: '#fbf5f6', bg2: '#ecd9dd', text: '#4a0d1e', muted: '#6d4b55', accent: '#7d1031', accent2: '#3b1a5a', gold: '#c9a14a', onAccent: '#fff', lehenga: '#e0a526', blouse: '#c98b13', dupatta: '#f0c75e', kurta: '#fdf8ee', pants: '#efe6d3', safa: '#7d1031', velvet: '#3b1030', velvet2: '#5e1d4c', gem: '#e07a9b', arch: '#fdf8f9' },
@@ -333,6 +333,9 @@
 
   /* The opening section of the guest page: scene, big names, couple (cartoon or the
    * host's own picture), then date and place under it. `o` comes from invite.js. */
+  // InviteX 4.0 (audit item 6): inside the Varmala and Palace Arch frames there is only room for the
+  // line and the names, so the "invite you to celebrate" line moves under the picture.
+  const SUB_BELOW = { varmala: true, dance: true };
   function heroHTML(o) {
     const s = sceneOf(o.themeId); if (!s) return '';
     const k = s.key, p = o.palette, d = o.couple || {};
@@ -347,12 +350,12 @@
           ${o.greet || ''}
           <p class="cc-line"${o.edLine || ''}>${esc(line)}</p>
           <h1 class="ix-title cc-title"${o.edTitle || ''}>${esc(o.title)}</h1>
-          ${o.sub ? `<p class="cc-sub"${o.edSub || ''}>${esc(o.sub)}</p>` : ''}
+          ${o.sub && !SUB_BELOW[k] ? `<p class="cc-sub"${o.edSub || ''}>${esc(o.sub)}</p>` : ''}
         </div>
         <div class="cc-couple ${o.photo ? 'is-photo' : ''}">${who}</div>
         ${front(k, p) ? `<div class="cc-front">${front(k, p)}</div>` : ''}
       </div>
-      <div class="ix-hero-text cc-details">${o.details || ''}</div>
+      <div class="ix-hero-text cc-details">${o.sub && SUB_BELOW[k] ? `<p class="ix-sub cc-sub-below"${o.edSub || ''}>${esc(o.sub)}</p>` : ''}${o.details || ''}</div>
       ${o.scroll || ''}
     </section>`;
   }

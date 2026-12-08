@@ -52,7 +52,7 @@ const SAMPLE = {
     const [cat, title, fam] = SAMPLE[id];
     // a fresh invitation in this design, with sample words and one event
     await p.evaluate(([id, cat, title, fam]) => {
-      const inv = IX.model.newInvitation(cat, id);
+      const inv = IX.model.newInvitation(cat, id); inv.design.artVersion = 3; // the artwork published before InviteX 4.0, which existing invitations keep; the painted 4.0 artwork is covered by tests/v4-design-e2e.js
       inv.id = 'pm-' + id; inv.text.en = Object.assign(inv.text.en || {}, { title, familyName: fam, subtitle: 'invite you to celebrate with them', message: 'Your presence will make our day complete.' });
       Object.assign(inv.events[0], { date: '2027-02-14', start: '19:00', venue: 'The Grand Palace', city: 'Jaipur' });
       window.__inv = inv;

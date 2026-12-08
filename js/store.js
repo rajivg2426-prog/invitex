@@ -54,6 +54,7 @@
         sectionOrder: IXT.SECTIONS.map((s) => s.id),
         sections,
         musicAutoplay: true,
+        artVersion: 4, // InviteX 4.0 painted artwork (js/motion/v4.js) where the design has it; older invitations keep theirs
       },
       settings: {
         rsvpEnabled: true,

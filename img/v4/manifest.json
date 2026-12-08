@@ -1,0 +1,70 @@
+{
+ "ivory-heirloom": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": [
+   720,
+   540
+  ],
+  "fgAspect": 1.3333,
+  "bytes": {
+   "scene-640.webp": 40178,
+   "scene-1024.webp": 114730,
+   "fg.webp": 110142,
+   "thumb.webp": 16052
+  }
+ },
+ "cc-varmala": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": [
+   459,
+   720
+  ],
+  "fgAspect": 0.6375,
+  "bytes": {
+   "scene-640.webp": 98486,
+   "scene-1024.webp": 216278,
+   "fg.webp": 116826,
+   "thumb.webp": 40692
+  }
+ },
+ "candy-celebration": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": [
+   446,
+   720
+  ],
+  "fgAspect": 0.6194,
+  "bytes": {
+   "scene-640.webp": 22236,
+   "scene-1024.webp": 42462,
+   "fg.webp": 82702,
+   "thumb.webp": 11514
+  }
+ },
+ "executive-reveal": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": [
+   398,
+   720
+  ],
+  "fgAspect": 0.5528,
+  "bytes": {
+   "scene-640.webp": 32616,
+   "scene-1024.webp": 71968,
+   "fg.webp": 19542,
+   "thumb.webp": 14794
+  }
+ }
+}

@@ -145,7 +145,7 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
       const problems = [];
       for (const [vName, colours] of VARIANTS) {
         await p.evaluate(([id, colours, words, photo]) => {
-          const inv = IX.model.newInvitation('wedding', id); inv.id = 'cust-' + id;
+          const inv = IX.model.newInvitation('wedding', id); inv.design.artVersion = 3; // the artwork published before InviteX 4.0, which existing invitations keep; the painted 4.0 artwork is covered by tests/v4-design-e2e.js inv.id = 'cust-' + id;
           Object.assign(inv.design, { textColor: '', bgColor: '', accentColor: '' }, colours);
           inv.design.fonts = { script: 'Pacifico', head: 'Merriweather', body: 'Nunito' };
           Object.assign(inv.text.en, words); inv.media.cover = photo;

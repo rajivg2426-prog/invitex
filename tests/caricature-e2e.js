@@ -50,7 +50,7 @@ const SAMPLE = {
   for (const id of ids) {
     const [look, lang, title, sub] = SAMPLE[id];
     await p.evaluate(([id, look, lang, title, sub]) => {
-      const inv = IX.model.newInvitation('wedding', id);
+      const inv = IX.model.newInvitation('wedding', id); inv.design.artVersion = 3; // the artwork published before InviteX 4.0, which existing invitations keep; the painted 4.0 artwork is covered by tests/v4-design-e2e.js
       inv.id = 'cc-' + id; inv.languages = ['en', 'hi']; inv.defaultLang = lang;
       inv.text[lang] = Object.assign(inv.text[lang] || {}, { title, subtitle: sub, familyName: lang === 'hi' ? 'शर्मा परिवार' : 'The Sharma family' });
       inv.design.couple = { look };

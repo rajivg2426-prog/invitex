@@ -1,0 +1,214 @@
+{
+ "capUSD": 1.2,
+ "approved": "2026-12-08 by owner (decision card)",
+ "calls": [
+  {
+   "at": "2026-12-08T02:28:22.152Z",
+   "name": "exec-fg",
+   "quality": "medium",
+   "model": "gpt-image-2.5-sunburst",
+   "n": 2,
+   "files": [
+    "exec-fg-medium-0-1796696902149.png",
+    "exec-fg-medium-1-1796696902151.png"
+   ],
+   "usage": {
+    "input_tokens": 180,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 180
+    },
+    "output_tokens": 686,
+    "output_tokens_details": {
+     "image_tokens": 686,
+     "text_tokens": 0
+    },
+    "total_tokens": 866
+   },
+   "usd": 0.0215,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T02:28:27.675Z",
+   "name": "ivory-fg",
+   "quality": "medium",
+   "model": "gpt-image-2.5-sunburst",
+   "n": 2,
+   "files": [
+    "ivory-fg-medium-0-1796696907670.png",
+    "ivory-fg-medium-1-1796696907673.png"
+   ],
+   "usage": {
+    "input_tokens": 236,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 236
+    },
+    "output_tokens": 686,
+    "output_tokens_details": {
+     "image_tokens": 686,
+     "text_tokens": 0
+    },
+    "total_tokens": 922
+   },
+   "usd": 0.0218,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T02:28:28.484Z",
+   "name": "varmala-couple",
+   "quality": "medium",
+   "model": "gpt-image-2.5-sunburst",
+   "n": 2,
+   "files": [
+    "varmala-couple-medium-0-1796696908475.png",
+    "varmala-couple-medium-1-1796696908480.png"
+   ],
+   "usage": {
+    "input_tokens": 382,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 382
+    },
+    "output_tokens": 686,
+    "output_tokens_details": {
+     "image_tokens": 686,
+     "text_tokens": 0
+    },
+    "total_tokens": 1068
+   },
+   "usd": 0.0225,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T02:28:30.187Z",
+   "name": "ivory-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "ivory-scene-medium-0-1796696910179.png",
+    "ivory-scene-medium-1-1796696910184.png"
+   ],
+   "usage": {
+    "input_tokens": 376,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 376
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2640
+   },
+   "usd": 0.0698,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T02:28:30.467Z",
+   "name": "exec-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "exec-scene-medium-0-1796696910464.png",
+    "exec-scene-medium-1-1796696910465.png"
+   ],
+   "usage": {
+    "input_tokens": 286,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 286
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2550
+   },
+   "usd": 0.0694,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T02:28:31.368Z",
+   "name": "candy-fg",
+   "quality": "medium",
+   "model": "gpt-image-2.5-sunburst",
+   "n": 2,
+   "files": [
+    "candy-fg-medium-0-1796696911364.png",
+    "candy-fg-medium-1-1796696911366.png"
+   ],
+   "usage": {
+    "input_tokens": 232,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 232
+    },
+    "output_tokens": 686,
+    "output_tokens_details": {
+     "image_tokens": 686,
+     "text_tokens": 0
+    },
+    "total_tokens": 918
+   },
+   "usd": 0.0217,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T02:28:32.256Z",
+   "name": "candy-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "candy-scene-medium-0-1796696912253.png",
+    "candy-scene-medium-1-1796696912254.png"
+   ],
+   "usage": {
+    "input_tokens": 322,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 322
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2586
+   },
+   "usd": 0.0695,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T02:28:32.511Z",
+   "name": "varmala-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "varmala-scene-medium-0-1796696912503.png",
+    "varmala-scene-medium-1-1796696912509.png"
+   ],
+   "usage": {
+    "input_tokens": 378,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 378
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2642
+   },
+   "usd": 0.0698,
+   "priced": "from usage"
+  }
+ ]
+}

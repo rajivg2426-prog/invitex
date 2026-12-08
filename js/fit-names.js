@@ -17,7 +17,7 @@
   // the visible space: the name's own box, but never wider than the card or screen around it
   function space(el) {
     var box = el.getBoundingClientRect(), l = box.left, r = box.right;
-    var wrap = el.closest('.pm-env-letter, .pm-tri-mid, .pm-paper, .cc-stage, .ix-hero-text, #sec-opening, #opener') || el.parentElement;
+    var wrap = el.closest('.v4-words, .cc-words, .pm-env-letter, .pm-tri-mid, .pm-paper, .cc-stage, .ix-hero-text, #sec-opening, #opener') || el.parentElement;
     if (wrap) { var w = wrap.getBoundingClientRect(), cs = getComputedStyle(wrap); l = Math.max(l, w.left + (parseFloat(cs.paddingLeft) || 0)); r = Math.min(r, w.right - (parseFloat(cs.paddingRight) || 0)); }
     return { left: Math.max(l, 0), right: Math.min(r, document.documentElement.clientWidth) };
   }
@@ -46,6 +46,9 @@
     var tooTall = function () {
       if (holder && holder.clientHeight) return el.offsetHeight > holder.clientHeight * 0.92;
       if (underLangs()) return true;
+      // InviteX 4.0: the words block must fit its text-safe zone on the painting (or the Cartoon Couple box)
+      var zoneBox = el.closest('.v4-words, .cc-words');
+      if (zoneBox && zoneBox.clientHeight && zoneBox.scrollHeight > zoneBox.clientHeight + 2) return true;
       if (el.classList.contains('cc-title')) {
         // Cartoon Couple: at most four lines, and the name ends above the couple's faces
         if (el.offsetHeight > lh() * 4 + 2) return true;

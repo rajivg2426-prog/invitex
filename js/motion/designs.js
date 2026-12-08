@@ -253,7 +253,7 @@
     occasions: ['birthday', 'school', 'family', 'community'],
     tags: 'birthday kids children party cake candles balloons candy lollipop confetti gift bunting fun bright colourful colorful',
     description: 'A gift box wobbles, the lid pops off and confetti bursts out over a birthday cake.',
-    fonts: { script: 'Pacifico', head: 'Baloo 2', body: 'Nunito' },
+    fonts: { script: 'Satisfy', head: 'Poppins', body: 'Nunito' }, // 4.0: names in bold Poppins on the 3D set
     palettes: [
       { name: 'Candy Pop', bg: '#fff5fa', bg2: '#ffe0ef', text: '#3a2350', muted: '#7a6690', accent: '#e64980', accent2: '#15aabf', gold: '#fab005', onAccent: '#fff' },
       { name: 'Mint Sorbet', bg: '#ecfbf6', bg2: '#d3f4e8', text: '#123d34', muted: '#4e7a6f', accent: '#0ca678', accent2: '#f76707', gold: '#fcc419', onAccent: '#fff' },
