@@ -22,6 +22,8 @@ const BOT = /WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbo
 const DEFAULT_IMAGE = 'img/og-invite.jpg';
 // Premium artistic templates have their own 1200×630 preview picture (used when the host has no photo or share card)
 const THEME_IMAGES = { 'pa-royal-rajasthan': 'img/premium/royal-rajasthan/og.jpg' };
+// the Royal collection (painted cards): img/premium/royal-collection/<key>-og.jpg
+['cinematic-3d', 'watercolour-garden', 'vintage-scooter', 'grand-varmala', 'minimalist-luxury'].forEach((k) => { THEME_IMAGES['pa-' + k] = 'img/premium/royal-collection/' + k + '-og.jpg'; });
 // Royal Rajasthan painted card styles (revision 4) have their own preview pictures.
 const CARD_IMAGES = { 'pa-royal-rajasthan': { floral: 'img/premium/royal-rajasthan/og-floral.jpg', arch: 'img/premium/royal-rajasthan/og-arch.jpg' } };
 const themeImage = (inv) => { const c = CARD_IMAGES[inv.theme], k = inv.design && inv.design.card; return (c && c[k]) || THEME_IMAGES[inv.theme] || ''; };
@@ -78,7 +80,7 @@ export function buildMeta(result, pageUrl) {
     const isCard = !!(pic && inv.shareCard && pic === inv.shareCard.url);
     return { ...base, title, description: clip(desc + (desc.endsWith('.') ? '' : '.') + ' Tap to open and RSVP.', 200),
       image: pic || (themeImage(inv) ? u.origin + '/' + themeImage(inv) : base.image),
-      imageAlt: pic ? 'Invitation card: ' + title : THEME_IMAGES[inv.theme] ? 'Wedding invitation: a bride and groom on a palace terrace in a carved gold arch' : base.imageAlt, hasOwnImage: !!pic && !isCard };
+      imageAlt: pic ? 'Invitation card: ' + title : THEME_IMAGES[inv.theme] ? (inv.theme === 'pa-royal-rajasthan' ? 'Wedding invitation: a bride and groom on a palace terrace in a carved gold arch' : 'Wedding invitation: a painted bride and groom') : base.imageAlt, hasOwnImage: !!pic && !isCard };
   }
   if (st === 'password_required' || st === 'wrong_password') return { ...base, title: "You're invited", description: 'A private invitation. Open it with the password the host gave you.' };
   if (st === 'expired') return { ...base, title: clip(result.title, 90) || 'Invitation', description: 'This invitation has ended.' };
