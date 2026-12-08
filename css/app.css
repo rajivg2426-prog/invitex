@@ -1400,3 +1400,11 @@ main:has(.ax) { max-width: 1400px; }
 .v4-tile.v4-scrim-glass .v4-tile-words::before { inset: -2% 0; border-radius: 6cqw; background: rgba(255, 248, 252, .66); }
 .v4-tile.v4-scrim-dark .v4-tile-words::before { background: radial-gradient(closest-side, rgba(8, 14, 32, .66), rgba(8, 14, 32, .3) 70%, rgba(8, 14, 32, 0)); }
 .v4-tile.v4-k-candy-celebration .v4-tile-words b, .v4-tile.v4-k-executive-reveal .v4-tile-words b, .v4-tile.v4-k-stellar-launch .v4-tile-words b { font: 700 9.5cqw/1.05 var(--f-head, system-ui), sans-serif; }
+
+/* Reel video (Share page, js/reel.js) */
+.reel-card .reel-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .6rem; }
+.reel-card .reel-opts .field { margin: 0; }
+.reel-stage { display: flex; justify-content: center; }
+.reel-stage canvas, .reel-stage video { width: 100%; max-width: 240px; aspect-ratio: 9 / 16; border-radius: 16px; box-shadow: var(--sh); background: #111; display: block; }
+.reel-bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.reel-bar-fill { height: 100%; width: 0; background: var(--gold2); transition: width .2s; }
