@@ -83,6 +83,30 @@ Gold and Dancing Couple; one courtyard serves Marigold Welcome and Shaadi ka Gha
 | Optional high-quality finals | 18 | ~$0.043 | ~$0.77 |
 | **Total** | | | **~$0.85 without finals, ~$1.60 with them** |
 
+## Round 2: the other 12 templates (approved 8 December 2026)
+
+The owner approved the four pilots and up to $1.00 for the other 12. Spend: **$0.902** (15 calls, two options each,
+medium quality), logged in `tools/premium-art/v4/spend-log-round2.json`; no high-quality finals.
+
+| Template | Painting | Foreground | Words |
+|---|---|---|---|
+| Vintage Rose Envelope | blush linen flat-lay, antique roses, open envelope, wax seal | none | dark rose on a soft glow |
+| Royal Palace Gold | palace courtyard at night, gold-leaf arch, diyas on water | none | gold on a dark glow |
+| Emerald Vows | Mughal garden through a marble arch, peacock at dusk | none | pale gold on a dark glow |
+| Lavender Love Letter | lilac linen, ribbon-tied letter, lavender and anemones | none | violet on a soft glow |
+| Midnight Gala | velvet ballroom stage, crystal chandelier | none | champagne on a dark glow |
+| Marigold Welcome | carved doorway, marigold toran, diyas, petal rangoli | none | cream on a dark glow |
+| Sacred Light | temple sanctum at dawn, lotus and diya | none | vermilion on a soft glow |
+| Alpine Celebration | Himalayan valley, deodars, pahadi temple | none | deodar green on a soft glow |
+| Stellar Launch | night launch pad, chrome rocket, nebula | none | cyan on a dark glow |
+| Dancing Couple | pink sandstone palace terrace | painted couple dancing | maroon on a soft glow |
+| Scooter Ride | sunny street under a marigold wreath | painted couple on a yellow scooter | rust and navy on a soft glow |
+| Shaadi ka Ghar | turquoise old-city haveli dressed for the wedding | painted couple waving | maroon on a soft glow |
+
+Artwork reuse (Phase F): nine templates use one painting and no foreground; the opening is the shared
+sharpen-and-settle motion. Gallery tiles now show the painting with the names (`IXV4.tileHTML`) for
+invitations on the painted artwork, so a tile is never blank.
+
 ## Rollback
 
 * One invitation: Editor → Look & sections → Artwork → *Classic*, then Update published invitation.
@@ -93,11 +117,12 @@ Gold and Dancing Couple; one courtyard serves Marigold Welcome and Shaadi ka Gha
 
 ## Known limitations (pilot stage)
 
-* Gallery tiles, the WhatsApp share card and link previews still show the classic artwork for the four
-  pilots; the painted thumbnails (`img/v4/<id>/thumb.webp`) are ready for that step after approval.
+* The WhatsApp share card and link previews still show the classic artwork; the painted thumbnails
+  (`img/v4/<id>/thumb.webp`) are ready for that step.
+* Royal Maroon Florals and the other classic (non-animated) themes are not part of the 16 and keep their look.
 * The painted artwork has one colourway per template; the host's palette still colours the pages below,
   and the words on the painting use the painting's own inks.
-* Varmala's painted couple is one fixed couple; the six cartoon couples and the "own cartoon" photo remain
+* The four couple designs have one fixed painted couple each; the six cartoon couples and the "own cartoon" photo remain
   available on the classic artwork.
 * PR 75 (Royal Rajasthan) also edits the opening section in `js/invite.js`; whichever merges second needs a
   small conflict resolution in that function (both add one `if (...) return ...heroHTML(...)` block).

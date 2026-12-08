@@ -15,8 +15,8 @@
  * one the host switches over in the editor). Invitations published earlier keep their artwork.
  * In the host preview, &v4=1 / &v4=0 forces the new / old artwork for side-by-side comparison.
  *
- * Pilot set (waiting for the owner's visual approval): Ivory Heirloom, Varmala, Candy Celebration,
- * Executive Reveal. Artwork specifications: docs/INVITEX_4_DESIGN_SYSTEM.md.
+ * Pilots (approved by the owner 8 Dec 2026): Ivory Heirloom, Varmala, Candy Celebration, Executive Reveal.
+ * The other 12 follow the same approach. Artwork specifications: docs/INVITEX_4_DESIGN_SYSTEM.md.
  */
 (function () {
   'use strict';
@@ -64,6 +64,94 @@
       fg: { pos: 'center', height: 92, width: 86, shows: 'opening' }, ink: { names: '#f0d79b', text: '#ffffff', soft: '#dfe6f2' }, scrim: 'dark',
       opening: 'portal', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'rect',
       section: { card: 'glass-dark', radius: '14px' },
+    },
+    /* ---- the other 12 (round 2, after the owner approved the four pilots) ---- */
+    'rose-envelope': {
+      key: 'rose-envelope', name: 'Vintage Rose Envelope', look: 'Blush linen flat-lay, antique roses, an open scalloped envelope and wax seal',
+      alt: 'Photograph-style picture: an open blush envelope with a rose wax seal, antique roses and a rose-gold silk ribbon on blush linen.',
+      fgAlt: '', names: [13, 52, 14, 86], photo: [12, 34, 30, 70], namesPhoto: [34, 53, 14, 86],
+      fg: null, ink: { names: '#7e2f3e', text: '#4e2229', soft: '#6b3c42' }, scrim: 'soft',
+      opening: 'still', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'oval', section: { card: 'paper', radius: '10px' },
+    },
+    'palace-gold': {
+      key: 'palace-gold', name: 'Royal Palace Gold', look: 'Rajasthani palace courtyard at night, gold-leaf arch, diyas on the water',
+      alt: 'Painting: a Rajasthani palace courtyard at night under a gold-edged arch, domes in the distance and diyas floating on a pool.',
+      fgAlt: '', names: [9, 44, 20, 80], photo: [9, 29, 34, 66], namesPhoto: [29, 46, 20, 80],
+      fg: null, ink: { names: '#f3d79c', text: '#fff6e6', soft: '#f0dfc4' }, scrim: 'dark',
+      opening: 'still', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'arch', section: { card: 'silk', radius: '14px' },
+    },
+    'emerald-vows': {
+      key: 'emerald-vows', name: 'Emerald Vows', look: 'Mughal garden through a marble arch, a peacock at dusk',
+      alt: 'Painting: a Mughal garden at dusk seen through a carved marble arch, cypress trees, a water channel and a peacock.',
+      fgAlt: '', names: [10, 46, 17, 83], photo: [10, 30, 34, 66], namesPhoto: [30, 47, 17, 83],
+      fg: null, ink: { names: '#fbe3a6', text: '#fffaf0', soft: '#f3ead2' }, scrim: 'dark',
+      opening: 'still', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'arch', section: { card: 'silk', radius: '14px' },
+    },
+    'lavender-letter': {
+      key: 'lavender-letter', name: 'Lavender Love Letter', look: 'Lilac linen, a ribbon-tied love letter, lavender, sweet peas and anemones',
+      alt: 'Photograph-style picture: a love letter tied with lilac ribbon, lavender, sweet peas, anemones and a brass key on lilac linen.',
+      fgAlt: '', names: [10, 50, 12, 88], photo: [9, 30, 32, 68], namesPhoto: [30, 50, 12, 88],
+      fg: null, ink: { names: '#5b3a94', text: '#33264f', soft: '#4f4170' }, scrim: 'soft',
+      opening: 'still', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'oval', section: { card: 'paper', radius: '14px' },
+    },
+    'midnight-gala': {
+      key: 'midnight-gala', name: 'Midnight Gala', look: 'Velvet ballroom stage, crystal chandelier, warm spotlight',
+      alt: 'Photograph-style picture: an empty ballroom stage with midnight-blue velvet curtains drawn open under a crystal chandelier.',
+      fgAlt: '', names: [26, 66, 20, 80], photo: [25, 45, 34, 66], namesPhoto: [45, 66, 20, 80],
+      fg: null, ink: { names: '#efd394', text: '#fbf5e6', soft: '#e9e1cc' }, scrim: 'dark',
+      opening: 'still', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'rect', section: { card: 'glass-dark', radius: '14px' },
+    },
+    'marigold-welcome': {
+      key: 'marigold-welcome', name: 'Marigold Welcome', look: 'Carved wooden doorway with a marigold toran, diyas and a petal rangoli',
+      alt: 'Painting: a carved wooden doorway decorated with a marigold and mango-leaf toran, brass diyas and a petal rangoli.',
+      fgAlt: '', names: [24, 66, 26, 74], photo: [24, 43, 35, 65], namesPhoto: [43, 66, 26, 74],
+      fg: null, ink: { names: '#ffe2a8', text: '#fffaf2', soft: '#fffaf2' }, scrim: 'dark',
+      opening: 'still', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'arch', section: { card: 'paper', radius: '12px' },
+    },
+    'sacred-light': {
+      key: 'sacred-light', name: 'Sacred Light', look: 'Temple sanctum at dawn, a lotus and a lit diya in golden rays',
+      alt: 'Painting: a temple sanctum at dawn with carved pillars and brass bells, golden rays and a pink lotus with a lit diya.',
+      fgAlt: '', names: [14, 56, 20, 80], photo: [13, 33, 34, 66], namesPhoto: [33, 56, 20, 80],
+      fg: null, ink: { names: '#8a2a06', text: '#4f1a02', soft: '#6a3412' }, scrim: 'soft',
+      opening: 'still', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'arch', section: { card: 'paper', radius: '14px' },
+    },
+    'alpine-celebration': {
+      key: 'alpine-celebration', name: 'Alpine Celebration', look: 'Himalayan valley in morning mist, deodars and a pahadi temple',
+      alt: 'Painting: snowy Himalayan peaks in mist, tall deodar trees and a small pahadi stone-and-wood temple with a red flag.',
+      fgAlt: '', names: [16, 56, 22, 78], photo: [15, 34, 34, 66], namesPhoto: [34, 56, 22, 78],
+      fg: null, ink: { names: '#2c4a27', text: '#1f331d', soft: '#384b33' }, scrim: 'soft',
+      opening: 'still', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'oval', section: { card: 'paper', radius: '12px' },
+    },
+    'stellar-launch': {
+      key: 'stellar-launch', name: 'Stellar Launch', look: 'Night launch pad, chrome rocket, stars and a violet nebula',
+      alt: '3D picture: a white and chrome rocket on a lit launch pad at night under a starry sky with a violet nebula.',
+      fgAlt: '', names: [6, 44, 8, 92], photo: [6, 26, 34, 66], namesPhoto: [26, 44, 8, 92],
+      fg: null, ink: { names: '#8fe3ff', text: '#f2f6ff', soft: '#d6e2fb' }, scrim: 'dark',
+      opening: 'still', duration: 2400, line: { en: '', hi: '', pa: '' }, photoShape: 'rect', section: { card: 'glass-dark', radius: '16px' },
+    },
+    'cc-dance': {
+      key: 'cc-dance', name: 'Dancing Couple', look: 'Pink sandstone palace terrace, painted bride and groom dancing',
+      alt: 'Painting: a pink sandstone palace terrace with scalloped arches, palms, bougainvillea and peacocks.',
+      fgAlt: 'Painting: the bride and groom dance together, holding hands and laughing.',
+      names: [11, 35, 19, 81], photo: [38, 90, 24, 76], namesPhoto: [11, 36, 19, 81],
+      fg: { pos: 'bottom', height: 58, width: 80, bottom: 2, shows: 'always' }, ink: { names: '#7c1636', text: '#4a1020', soft: '#4a1020' }, scrim: 'soft',
+      opening: 'stage', duration: 2600, line: { en: '', hi: '', pa: '' }, photoShape: 'arch', section: { card: 'silk', radius: '18px' },
+    },
+    'cc-scooter': {
+      key: 'cc-scooter', name: 'Scooter Ride', look: 'Sunny street under a marigold wreath, painted couple on a yellow scooter',
+      alt: 'Painting: a sunny street lined with gulmohar and bougainvillea under a marigold and mango-leaf wreath.',
+      fgAlt: 'Painting: the bride and groom ride in on a yellow vintage scooter, the bride waving.',
+      names: [12, 36, 19, 75], photo: [40, 92, 18, 82], namesPhoto: [12, 37, 19, 75],
+      fg: { pos: 'bottom', height: 50, width: 86, bottom: 3, shows: 'always' }, ink: { names: '#9a2a12', text: '#1a2840', soft: '#1a2840' }, scrim: 'soft',
+      opening: 'stage', duration: 2600, line: { en: '', hi: '', pa: '' }, photoShape: 'rect', section: { card: 'silk', radius: '18px' },
+    },
+    'cc-ghar': {
+      key: 'cc-ghar', name: 'Shaadi ka Ghar', look: 'Old-city haveli dressed for the wedding, painted couple waving at the door',
+      alt: 'Painting: a turquoise old-city haveli with carved balconies, marigold strings, fairy lights, kites and a taxi.',
+      fgAlt: 'Painting: the bride and groom stand at the door, waving.',
+      names: [8, 31, 8, 92], photo: [34, 90, 24, 76], namesPhoto: [8, 32, 8, 92],
+      fg: { pos: 'bottom', height: 56, width: 66, bottom: 1, shows: 'always' }, ink: { names: '#6b1420', text: '#3e1218', soft: '#55302c' }, scrim: 'soft',
+      opening: 'stage', duration: 2600, line: { en: '', hi: '', pa: '' }, photoShape: 'arch', section: { card: 'silk', radius: '18px' },
     },
   };
   const is = (themeId) => !!TEMPLATES[themeId];
@@ -154,5 +242,23 @@
     [w, 'fg.webp'].forEach((f) => { const im = new Image(); im.src = url(t, f); });
   }
 
-  window.IXV4 = { ART_VERSION, TEMPLATES, is, active, heroHTML, openerHTML, play, thumb, warm, url };
+  /* Gallery tile: the painting with the names in its text-safe zone (a still, so a tile is never blank).
+   * Tiles are 3:4 and the paintings 2:3, so the picture is cropped a little at the top and bottom and the
+   * zones are moved to match. */
+  function tileHTML(themeId, o = {}) {
+    const t = TEMPLATES[themeId]; if (!t) return '';
+    const y = (v) => Math.max(0, Math.min(100, (v * 1.5 - 8.333) / 1.3333));
+    const z = t.names, top = y(z[0]), bottom = y(z[1]);
+    const f = t.fg && t.fg.shows === 'always' && t.fg.pos === 'bottom' ? `<img class="v4-tile-fg" src="${url(t, 'fg.webp')}" alt="" loading="lazy" decoding="async" style="height:${Math.min(70, t.fg.height * 1.125)}%;max-width:${t.fg.width}%">` : '';
+    const d = window.IXMotion && IXMotion.get && IXMotion.get(themeId), fs = d && d.fonts ? `;--f-script:'${esc(d.fonts.script)}',cursive;--f-head:'${esc(d.fonts.head)}',serif` : '';
+    return `<span class="v4-tile v4-k-${t.key} v4-scrim-${t.scrim}" data-v4-tile="${esc(t.key)}" aria-hidden="true" style="--ink:${t.ink.names};--ink-text:${t.ink.text};--ink-soft:${t.ink.soft}${fs}">
+      <img class="v4-tile-scene" src="${url(t, 'thumb.webp')}" alt="" loading="lazy" decoding="async">${f}
+      <span class="v4-words v4-tile-words" style="top:${top.toFixed(1)}%;height:${(bottom - top).toFixed(1)}%;left:${z[2]}%;width:${z[3] - z[2]}%">
+        <small>${esc(o.kicker || 'You are invited')}</small><b>${esc(o.title || 'You are invited')}</b><small>${esc(o.date || 'Sat · 14 Feb')}</small>
+      </span>
+      <span class="pm-badge">✦ Painted</span>
+    </span>`;
+  }
+
+  window.IXV4 = { ART_VERSION, TEMPLATES, is, active, heroHTML, openerHTML, play, thumb, tileHTML, warm, url };
 })();

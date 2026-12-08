@@ -1380,3 +1380,16 @@ main:has(.ax) { max-width: 1400px; }
 .io-pv-1 { font-style: italic; }
 .io-tag { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: color-mix(in srgb, var(--gold) 35%, #fff); color: var(--plum); font: 700 11px/1 system-ui, sans-serif; margin-right: .35em; font-style: normal; vertical-align: .1em; }
 .io-empty { color: var(--muted); font-size: 13px; margin: 0; }
+
+/* InviteX 4.0 painted gallery tiles (js/motion/v4.js tileHTML): the painting with the names in its calm area */
+.v4-tile { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 10px; container-type: inline-size; background: #eee; isolation: isolate; }
+.v4-tile-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.v4-tile-fg { position: absolute; left: 50%; bottom: 1%; transform: translateX(-50%); width: auto; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(40, 10, 10, .22)); }
+.v4-tile-words { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw; text-align: center; }
+.v4-tile-words small { font: 600 4.2cqw/1.2 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.v4-tile-words b { font: 400 11cqw/1.05 var(--f-script, 'Great Vibes'), 'Cormorant Garamond', serif; color: var(--ink); overflow-wrap: anywhere; }
+.v4-tile.v4-scrim-soft .v4-tile-words::before, .v4-tile.v4-scrim-dark .v4-tile-words::before, .v4-tile.v4-scrim-glass .v4-tile-words::before { content: ''; position: absolute; inset: -6% -8%; z-index: -1; }
+.v4-tile.v4-scrim-soft .v4-tile-words::before { background: radial-gradient(closest-side, rgba(255, 246, 236, .85), rgba(255, 246, 236, .5) 65%, rgba(255, 246, 236, 0)); }
+.v4-tile.v4-scrim-glass .v4-tile-words::before { inset: -2% 0; border-radius: 6cqw; background: rgba(255, 248, 252, .66); }
+.v4-tile.v4-scrim-dark .v4-tile-words::before { background: radial-gradient(closest-side, rgba(8, 14, 32, .66), rgba(8, 14, 32, .3) 70%, rgba(8, 14, 32, 0)); }
+.v4-tile.v4-k-candy-celebration .v4-tile-words b, .v4-tile.v4-k-executive-reveal .v4-tile-words b, .v4-tile.v4-k-stellar-launch .v4-tile-words b { font: 700 9.5cqw/1.05 var(--f-head, system-ui), sans-serif; }

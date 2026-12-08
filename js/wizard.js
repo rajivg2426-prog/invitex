@@ -595,7 +595,7 @@
       const picked = g.cmp.includes(id), full = g.cmp.length >= 3 && !picked;
       return `<article class="design-tile ${on ? 'on' : ''} ${G.isPremium(id) ? 'premium' : ''}" aria-label="${esc(t.name)} design${G.isPremium(id) ? ', premium animated' : ''}">${G.isPremium(id) ? '<span class="dp-premium">✦ Premium animated</span>' : ''}
         <button type="button" class="design-pick ${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-theme-pick="${id}" ${pal != null ? `data-pal-pick="${pal}"` : ''} aria-describedby="dd-${id}">
-          <span class="dp-visual">${G.isPremium(id) ? IXMotion.miniStage(id, { palette: t.palettes[pal != null ? pal : on ? inv.paletteIndex : 0] || t.palettes[0], title: name }) : miniCard(id, inv, name, pal != null ? pal : on ? inv.paletteIndex : 0)}<span class="dp-visual-hint">Preview card</span></span>
+          <span class="dp-visual">${window.IXV4 && IXV4.is(id) && Number(inv.design && inv.design.artVersion) >= IXV4.ART_VERSION ? IXV4.tileHTML(id, { title: name }) : G.isPremium(id) ? IXMotion.miniStage(id, { palette: t.palettes[pal != null ? pal : on ? inv.paletteIndex : 0] || t.palettes[0], title: name }) : miniCard(id, inv, name, pal != null ? pal : on ? inv.paletteIndex : 0)}<span class="dp-visual-hint">Preview card</span></span>
           <span class="dp-name">${esc(t.name.replace(' (blank)', ''))}<span class="dp-style">${esc(meta.style || '')}</span><span class="dp-desc" id="dd-${id}">${esc(G.DESC[id] || '')}</span>${id === cat.theme ? '<small>Best for ' + esc(cat.name) + '</small>' : ''}</span>
           ${on ? '<span class="dp-badge sel">✓ Selected</span>' : ''}</button>
         <div class="dp-card-actions">

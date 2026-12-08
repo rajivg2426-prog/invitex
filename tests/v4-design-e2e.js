@@ -112,7 +112,7 @@ async function pixelContrast(p, sel) {
     return bad.slice(0, 5);
   }, p.viewportSize().width);
   const ids = await (async () => { const { ctx, p } = await open(390, 844, true); const l = await p.evaluate(() => IXMotion.list().map((d) => d.id).filter((id) => !/^pa-/.test(id))); const v4 = await p.evaluate(() => Object.keys(IXV4.TEMPLATES)); await ctx.close(); return { all: l, v4 }; })();
-  ok('16 animated templates found, 4 with painted 4.0 artwork', ids.all.length === 16 && ids.v4.length === 4, ids.v4.join(', '));
+  ok('16 animated templates found, all 16 with painted 4.0 artwork', ids.all.length === 16 && ids.v4.length === 16, ids.v4.join(', '));
   const evs4 = EVENTS, evs1 = [EVENTS[1]];
 
   /* 1. every template at every width: overflow, clipping, closed screen facts, open/skip, quick actions, contrast */

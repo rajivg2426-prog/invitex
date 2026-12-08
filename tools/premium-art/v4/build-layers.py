@@ -19,6 +19,19 @@ PICKS = {
     'cc-varmala': ('varmala-scene-medium-0', 'varmala-couple-medium-0'),
     'candy-celebration': ('candy-scene-medium-0', 'candy-fg-medium-1'),
     'executive-reveal': ('exec-scene-medium-0', 'exec-fg-medium-0'),
+    # round 2 (approved 8 Dec 2026, up to $1.00): scenes for the other 12, painted couples for the three couple designs
+    'rose-envelope': ('rose-scene-medium-1', None),
+    'palace-gold': ('palace-scene-medium-0', None),
+    'emerald-vows': ('emerald-scene-medium-0', None),
+    'lavender-letter': ('lavender-scene-medium-0', None),
+    'midnight-gala': ('midnight-scene-medium-0', None),
+    'marigold-welcome': ('marigold-scene-medium-1', None),
+    'sacred-light': ('sacred-scene-medium-1', None),
+    'alpine-celebration': ('alpine-scene-medium-0', None),
+    'stellar-launch': ('stellar-scene-medium-0', None),
+    'cc-dance': ('dance-scene-medium-1', 'dance-couple-medium-0'),
+    'cc-scooter': ('scooter-scene-medium-0', 'scooter-couple-medium-0'),
+    'cc-ghar': ('ghar-scene-medium-1', 'ghar-couple-medium-1'),
 }
 # a final (high quality) picture, when there is one, replaces the draft: tools/premium-art/v4/out/<name>.final.png
 def find(prefix):
@@ -34,6 +47,10 @@ for key, (scene, fg) in PICKS.items():
     s = Image.open(find(scene)).convert('RGB')
     s.resize((1024, 1536), Image.LANCZOS).save(f'{d}/scene-1024.webp', 'WEBP', quality=74, method=6)
     s.resize((640, 960), Image.LANCZOS).save(f'{d}/scene-640.webp', 'WEBP', quality=72, method=6)
+    if fg is None:
+        t = s.resize((400, 600), Image.LANCZOS); t.save(f'{d}/thumb.webp', 'WEBP', quality=70, method=6)
+        manifest[key] = {'scene': [1024, 1536], 'fg': None, 'bytes': {n: os.path.getsize(f'{d}/{n}') for n in ['scene-640.webp', 'scene-1024.webp', 'thumb.webp']}}
+        print(key, manifest[key]); continue
     f = Image.open(find(fg)).convert('RGBA')
     a = f.split()[-1].point(lambda v: 255 if v > 10 else 0)
     box = a.getbbox(); c = f.crop(box)

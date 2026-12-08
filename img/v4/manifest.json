@@ -66,5 +66,164 @@
    "fg.webp": 19542,
    "thumb.webp": 14794
   }
+ },
+ "rose-envelope": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": null,
+  "bytes": {
+   "scene-640.webp": 30182,
+   "scene-1024.webp": 114100,
+   "thumb.webp": 13030
+  }
+ },
+ "palace-gold": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": null,
+  "bytes": {
+   "scene-640.webp": 81358,
+   "scene-1024.webp": 179450,
+   "thumb.webp": 34068
+  }
+ },
+ "emerald-vows": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": null,
+  "bytes": {
+   "scene-640.webp": 78004,
+   "scene-1024.webp": 173216,
+   "thumb.webp": 33248
+  }
+ },
+ "lavender-letter": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": null,
+  "bytes": {
+   "scene-640.webp": 27574,
+   "scene-1024.webp": 69512,
+   "thumb.webp": 12324
+  }
+ },
+ "midnight-gala": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": null,
+  "bytes": {
+   "scene-640.webp": 50894,
+   "scene-1024.webp": 111998,
+   "thumb.webp": 21918
+  }
+ },
+ "marigold-welcome": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": null,
+  "bytes": {
+   "scene-640.webp": 72284,
+   "scene-1024.webp": 156986,
+   "thumb.webp": 31080
+  }
+ },
+ "sacred-light": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": null,
+  "bytes": {
+   "scene-640.webp": 65348,
+   "scene-1024.webp": 147044,
+   "thumb.webp": 26488
+  }
+ },
+ "alpine-celebration": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": null,
+  "bytes": {
+   "scene-640.webp": 74658,
+   "scene-1024.webp": 163360,
+   "thumb.webp": 32774
+  }
+ },
+ "stellar-launch": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": null,
+  "bytes": {
+   "scene-640.webp": 24044,
+   "scene-1024.webp": 51594,
+   "thumb.webp": 11458
+  }
+ },
+ "cc-dance": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": [
+   523,
+   720
+  ],
+  "fgAspect": 0.7264,
+  "bytes": {
+   "scene-640.webp": 88376,
+   "scene-1024.webp": 195290,
+   "fg.webp": 123784,
+   "thumb.webp": 37280
+  }
+ },
+ "cc-scooter": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": [
+   581,
+   720
+  ],
+  "fgAspect": 0.8069,
+  "bytes": {
+   "scene-640.webp": 129256,
+   "scene-1024.webp": 279318,
+   "fg.webp": 110472,
+   "thumb.webp": 57106
+  }
+ },
+ "cc-ghar": {
+  "scene": [
+   1024,
+   1536
+  ],
+  "fg": [
+   471,
+   720
+  ],
+  "fgAspect": 0.6542,
+  "bytes": {
+   "scene-640.webp": 84194,
+   "scene-1024.webp": 190262,
+   "fg.webp": 109588,
+   "thumb.webp": 34226
+  }
  }
 }
