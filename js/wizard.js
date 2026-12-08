@@ -600,7 +600,7 @@
           ${on ? '<span class="dp-badge sel">✓ Selected</span>' : ''}</button>
         <div class="dp-card-actions">
           <button type="button" class="dp-fav ${fav ? 'on' : ''}" data-fav="${id}" aria-pressed="${fav}" aria-label="${fav ? 'Remove from' : 'Save to'} favourites: ${esc(t.name)}" title="${fav ? 'In your favourites' : 'Save to favourites'}">${fav ? '♥' : '♡'}</button>
-          <button type="button" class="btn sm ghost dp-preview-btn" data-quick="${id}" ${pal != null ? `data-quick-pal="${pal}"` : ''} aria-label="Preview ${esc(t.name)}">◉ Preview design</button>
+          <button type="button" class="btn sm ghost dp-preview-btn" data-quick="${id}" ${pal != null ? `data-quick-pal="${pal}"` : ''} aria-label="Preview ${esc(t.name)}"><svg class="dp-eye" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
           <label class="dp-cmp ${full ? 'off' : ''}" title="${full ? 'You can compare up to 3 designs' : 'Tick 2 or 3 designs to compare them'}"><input type="checkbox" data-cmp="${id}" ${picked ? 'checked' : ''} ${full ? 'disabled' : ''}> Compare</label>
         </div>
         <div class="dp-pals" role="group" aria-label="${esc(t.name)} colours">${t.palettes.map((p, i) => `<button type="button" class="dp-pal ${on && i === inv.paletteIndex ? 'on' : ''}" data-theme-pick="${id}" data-pal-pick="${i}" title="${esc(p.name)}" aria-label="${esc(t.name)}, ${esc(p.name)}"><i style="background:linear-gradient(135deg,${p.bg} 50%,${p.accent} 50%)"></i></button>`).join('')}</div></article>`;

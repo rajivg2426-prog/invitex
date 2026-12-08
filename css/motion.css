@@ -44,6 +44,10 @@
 .pm-hp-top .pm-face-txt { margin-top: 22cqh; }
 .pm-hp-badge .pm-face-txt { margin-top: 20cqh; }
 .pm-mini.pm-done .pm-stage { opacity: 0; visibility: hidden; }
+/* InviteX 4.0: a gallery tile is never blank. The card fades in through the light while the doors,
+   curtains or envelope are still opening, instead of after an empty glow. */
+.pm-mini.opening:not(.pm-done) .pm-stage { animation-name: pm-mini-out; }
+@keyframes pm-mini-out { 0%, 34% { opacity: 1; } 66%, 100% { opacity: 0; } }
 .pm-badge { position: absolute; z-index: 4; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 7px; border-radius: 999px; font: 600 10px/1.5 system-ui, sans-serif; color: #fff; background: rgba(20, 14, 10, .62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pm-mini > .pm-amb { z-index: 3; }
 
