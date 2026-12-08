@@ -30,6 +30,14 @@
     return false;
   }
 
+  // the box around a block's visible children (a scrim or panel drawn around the block does not count)
+  function inked(block) {
+    if (!block) return null;
+    var top = Infinity, bottom = -Infinity, left = Infinity, right = -Infinity;
+    for (var k = 0; k < block.children.length; k++) { var cr = block.children[k].getBoundingClientRect(); if (!cr.height) continue; top = Math.min(top, cr.top); bottom = Math.max(bottom, cr.bottom); left = Math.min(left, cr.left); right = Math.max(right, cr.right); }
+    return top < Infinity ? { top: top, bottom: bottom, left: left, right: right } : null;
+  }
+
   function fit(el) {
     if (!el.isConnected || !el.offsetWidth || !/\S/.test(el.textContent)) return;
     el.style.fontSize = ''; el.style.overflowWrap = 'normal'; el.style.wordBreak = 'normal';
@@ -40,7 +48,8 @@
     var langs = document.querySelector('.ix-langs');
     var underLangs = function () { // a name must not run up under the language buttons
       if (!langs || !langs.offsetWidth || el.closest('#opener')) return false;
-      var a = langs.getBoundingClientRect(), t = (el.closest('.cc-words') || el).getBoundingClientRect(); // the whole word block, with the line above the names
+      // the words themselves, with the line above the names (not the zone box, which may start under the bar while its words sit lower)
+      var a = langs.getBoundingClientRect(), block = el.closest('.cc-words, .v4-words'), t = inked(block) || el.getBoundingClientRect();
       return t.top < a.bottom + 2 && t.bottom > a.top && t.left < a.right && t.right > a.left;
     };
     var tooTall = function () {
@@ -48,12 +57,8 @@
       if (underLangs()) return true;
       // InviteX 4.0: the words block must fit its text-safe zone on the painting (or the Cartoon Couple box)
       // (measured from the words themselves: a scrim drawn around the zone must not count as overflow)
-      var zoneBox = el.closest('.v4-words, .cc-words');
-      if (zoneBox && zoneBox.clientHeight) {
-        var zr = zoneBox.getBoundingClientRect(), top = Infinity, bottom = -Infinity;
-        for (var k = 0; k < zoneBox.children.length; k++) { var cr = zoneBox.children[k].getBoundingClientRect(); if (!cr.height) continue; top = Math.min(top, cr.top); bottom = Math.max(bottom, cr.bottom); }
-        if (bottom - top > zr.height + 2) return true;
-      }
+      var zoneBox = el.closest('.v4-words, .cc-words'), ink = zoneBox && zoneBox.clientHeight && inked(zoneBox);
+      if (ink && ink.bottom - ink.top > zoneBox.getBoundingClientRect().height + 2) return true;
       if (el.classList.contains('cc-title')) {
         // Cartoon Couple: at most four lines, and the name ends above the couple's faces
         if (el.offsetHeight > lh() * 4 + 2) return true;
