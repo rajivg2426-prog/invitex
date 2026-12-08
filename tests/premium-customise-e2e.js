@@ -43,7 +43,7 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
     const tiles = () => p.locator('.design-tile [data-theme-pick]:not([data-pal-pick])').evaluateAll((els) => [...new Set(els.map((e) => e.dataset.themePick))]);
     const search = async (q) => { await p.fill('#galSearch', q); await p.waitForTimeout(350); return tiles(); };
     const all = await tiles();
-    ok('gallery: every design listed before searching', all.length === 30, String(all.length));
+    ok('gallery: every design listed before searching', all.length === 31, String(all.length));
     let r = await search('envelope');
     ok('search "envelope" finds the envelope designs (by animation)', r.includes('rose-envelope') && r.includes('lavender-letter') && !r.includes('palace-gold'), r.join());
     const env2 = await search('envelopes');
@@ -55,16 +55,16 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
     r = await search('Palace');
     ok('search by design name, any letter case ("Palace")', r.includes('palace-gold'), r.join());
     r = await search('animated');
-    ok('search "animated" lists the 16 animated designs (12 premium + 4 cartoon couple)', r.length === 16 && (await p.locator('.design-tile.premium').count()) === 16, String(r.length));
+    ok('search "animated" lists the 17 animated designs (12 premium + 4 cartoon couple + 1 premium artistic)', r.length === 17 && (await p.locator('.design-tile.premium').count()) === 17, String(r.length));
     await search('xyzzy');
     const empty = await p.locator('.gal-empty').innerText().catch(() => '');
     ok('an unknown word shows a helpful empty state', /No designs match “xyzzy”/.test(empty) && /Try another word/.test(empty), empty.replace(/\s+/g, ' '));
     await p.screenshot({ path: `${OUT}/1-search-empty.png` });
     await p.click('#galClear2'); await p.waitForTimeout(350);
-    ok('Show all designs clears the search', (await tiles()).length === 30 && (await p.inputValue('#galSearch')) === '');
+    ok('Show all designs clears the search', (await tiles()).length === 31 && (await p.inputValue('#galSearch')) === '');
     await search('envelope'); await p.screenshot({ path: `${OUT}/2-search-envelope.png` });
     await p.click('#galSearchClear'); await p.waitForTimeout(350);
-    ok('the Clear button in the search box clears it', (await tiles()).length === 30);
+    ok('the Clear button in the search box clears it', (await tiles()).length === 31);
 
     // choose a premium design
     await p.locator('[data-theme-pick="rose-envelope"]').first().click(); await p.waitForTimeout(800);
@@ -144,7 +144,7 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
     const p = await ctx.newPage();
     p.on('pageerror', (e) => errs.push('guest: ' + e.message));
     await p.goto(BASE + 'invite.html?preview=1'); await p.waitForFunction(() => !!window.IXMotion && !!window.IXStore);
-    const ids = await p.evaluate(() => IXMotion.list().filter((d) => !/^cc-/.test(d.id)).map((d) => d.id));
+    const ids = await p.evaluate(() => IXMotion.list().filter((d) => !/^(cc|pa)-/.test(d.id)).map((d) => d.id));
     ok('12 premium designs to customise', ids.length === 12, ids.join(', '));
     const photo = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const g = c.getContext('2d'); g.fillStyle = '#8a5a44'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#fff'; g.beginPath(); g.arc(300, 360, 180, 0, 7); g.fill(); return c.toDataURL('image/jpeg', 0.8); });
     const VARIANTS = [

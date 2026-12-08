@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- Source of the Royal Rajasthan Heritage artwork layers (revision 2, miniature style). Rendered to WebP by build.sh.
+     ?layer=sky|palace|terrace|couple|thumb|groom|bride   Scene box: 310 x 470 design units (x 40..350, y 60..530). -->
+<style>html,body{margin:0;width:310px;height:470px;overflow:hidden;background:transparent}svg{display:block}</style>
+<script src="miniature.js"></script></head><body>
+<script>
+const M=Mini, q=new URLSearchParams(location.search), layer=q.get('layer')||'thumb';
+const L={sky:M.sky(),palace:M.palace(),terrace:M.terrace(),couple:M.couple()};
+L.thumb=L.sky+L.palace+L.terrace+L.couple;
+if(layer==='groom'||layer==='bride'){document.body.innerHTML=`<svg width="310" height="470" viewBox="-110 -70 220 380" xmlns="http://www.w3.org/2000/svg">${M.defs()}<rect x="-110" y="-70" width="220" height="380" fill="#3a2a40"/>${M[layer]()}</svg>`;}
+else document.body.innerHTML=`<svg width="310" height="470" viewBox="40 60 310 470" xmlns="http://www.w3.org/2000/svg">${M.defs()}${L[layer]}</svg>`;
+</script></body></html>

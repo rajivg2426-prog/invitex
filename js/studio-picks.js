@@ -31,6 +31,8 @@
 
   const fontLine = (t) => [...new Set([t.fonts.script, t.fonts.head, t.fonts.body])].join(' · ');
   const OPENER = { doors: 'Palace doors open', curtain: 'Curtains part', envelope: 'Envelope opens', pop: 'Confetti pop', fade: 'Gentle fade' };
+  // Premium designs carry their own opening scene (e.g. "Palace doors"); classic ones use the table above.
+  const openerName = (id, t) => (window.IXMotion && IXMotion.sceneName(id)) || OPENER[t.opener] || 'Gentle fade';
   const swatch = (p) => `<i class="ql-sw" style="background:linear-gradient(135deg,${p.bg} 50%,${p.accent} 50%)" title="${esc(p.name)}"></i>`;
 
   /* Quick look: build(themeId, pal) returns the invitation to show; onUse(themeId, pal) chooses it. */
@@ -43,7 +45,7 @@
         <div class="ql-info stack">
           <p class="small muted" style="margin:0">${esc(G.DESC[themeId] || '')}</p>
           <dl class="ql-facts"><dt>Style</dt><dd>${esc((G.META[themeId] || {}).style || '')}</dd>
-            <dt>Fonts</dt><dd>${esc(fontLine(t))}</dd><dt>Opening</dt><dd>${esc(OPENER[t.opener] || 'Gentle fade')}</dd>
+            <dt>Fonts</dt><dd>${esc(fontLine(t))}</dd><dt>Opening</dt><dd>${esc(openerName(themeId, t))}</dd>
             <dt>Languages</dt><dd>English · हिन्दी · ਪੰਜਾਬੀ</dd></dl>
           <div class="field"><span class="lbl">Colours</span><div class="ql-pals" role="radiogroup" aria-label="Colours">${t.palettes.map((x, i) => `<button type="button" role="radio" class="ql-pal ${i === p ? 'on' : ''}" aria-checked="${i === p}" data-ql-pal="${i}">${swatch(x)}${esc(x.name)}</button>`).join('')}</div></div>
           <p class="tiny muted" style="margin:0">Sample names are shown. Your own details go in after you choose.</p>
@@ -71,7 +73,7 @@
       return `<div class="cmp-col"><h3>${esc(t.name.replace(' (blank)', ''))}</h3><div class="cmp-pv" data-cmp-pv="${i}"></div>
         <dl class="ql-facts"><dt>Style</dt><dd>${esc((G.META[id] || {}).style || '')}</dd>
           <dt>Colours</dt><dd class="cmp-sw">${t.palettes.map(swatch).join('')}<span class="tiny muted">${esc(t.palettes[pal].name)} shown</span></dd>
-          <dt>Fonts</dt><dd>${esc(fontLine(t))}</dd><dt>Opening</dt><dd>${esc(OPENER[t.opener] || 'Gentle fade')}</dd>
+          <dt>Fonts</dt><dd>${esc(fontLine(t))}</dd><dt>Opening</dt><dd>${esc(openerName(id, t))}</dd>
           <dt>About</dt><dd>${esc(G.DESC[id] || '')}</dd></dl>
         <button type="button" class="btn primary" data-cmp-use="${i}">Use this one</button></div>`;
     }).join('')}</div>`;

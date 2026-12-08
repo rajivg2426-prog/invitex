@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'SC';src:url('../../fonts/calligraphy/cormorantsc-600.ttf')}
+@font-face{font-family:'TD';src:url('../../fonts/calligraphy/tirodevanagarihindi-400.ttf')}
+@font-face{font-family:'IX Great Vibes';src:url('../../fonts/calligraphy/greatvibes-400.ttf')}
+@font-face{font-family:'GV';src:url('../../fonts/calligraphy/greatvibes-400.ttf')}
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#3e0a16}
+body{display:flex;align-items:center;background-image:repeating-linear-gradient(45deg,rgba(217,174,78,.1) 0 1px,transparent 1px 15px),repeating-linear-gradient(-45deg,rgba(217,174,78,.1) 0 1px,transparent 1px 15px)}
+#a{width:472px;height:630px;margin-left:70px}#a svg{width:100%;height:100%}
+.t{flex:1;text-align:center;color:#f7e7c1;padding-right:40px}
+.t p{margin:0;font:34px 'TD';color:#d9ae4e}.t h1{margin:18px 0 6px;font:600 92px/1 'SC';letter-spacing:.04em}.t i{display:block;font:64px 'GV';color:#d9ae4e}
+</style></head><body><div id="a"></div><div class="t"><p>॥ शुभ विवाह ॥</p><h1>You're<br>invited</h1><i>tap to open</i></div>
+<script src="../../js/motion/heritage-thumbs.js"></script><script src="../../js/motion/heritage.js"></script>
+<script>const t=IXHeritage.TEMPLATES['royal-rajasthan'];const card=new URLSearchParams(location.search).get('card')||'';
+document.getElementById('a').innerHTML=IXHeritage.heroFor(t,t.palettes[0],card==='scene'?'':card,'og');</script>
+</body></html>

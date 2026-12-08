@@ -149,7 +149,7 @@
     const o = opts || { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz };
     const out = new Intl.DateTimeFormat(IX.locale(lang), o).format(d);
     // Some browsers ship without Punjabi date names and print "2027 M01 21, Thu". Spell it out ourselves.
-    if (lang === 'pa' && /M\d\d|[A-Za-z]{3}/.test(out) && o.month === 'long') {
+    if (lang === 'pa' && /M\d\d|[A-Za-z]{3}/.test(out) && (o.month === 'long' || o.month === 'short')) {
       const pt = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: o.timeZone || tz, weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d).map((x) => [x.type, x.value]));
       const wd = PA_DAYS[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(pt.weekday)];
       return (o.weekday ? wd + ', ' : '') + pt.day + ' ' + PA_MONTHS[+pt.month - 1] + (o.year ? ' ' + pt.year : '');
@@ -158,6 +158,18 @@
   };
   const PA_MONTHS = ['ਜਨਵਰੀ', 'ਫ਼ਰਵਰੀ', 'ਮਾਰਚ', 'ਅਪ੍ਰੈਲ', 'ਮਈ', 'ਜੂਨ', 'ਜੁਲਾਈ', 'ਅਗਸਤ', 'ਸਤੰਬਰ', 'ਅਕਤੂਬਰ', 'ਨਵੰਬਰ', 'ਦਸੰਬਰ'];
   const PA_DAYS = ['ਐਤਵਾਰ', 'ਸੋਮਵਾਰ', 'ਮੰਗਲਵਾਰ', 'ਬੁੱਧਵਾਰ', 'ਵੀਰਵਾਰ', 'ਸ਼ੁੱਕਰਵਾਰ', 'ਸ਼ਨਿੱਚਰਵਾਰ'];
+  // One part of a date (weekday, month, day or year) in the guest's language. Browsers without Punjabi
+  // date names print "M02" or "Mon"; Punjabi then uses our own month and weekday names.
+  IX.dateBit = (d, lang, tz, kind) => {
+    const o = kind === 'weekday' ? { weekday: 'long' } : kind === 'month' ? { month: 'short' } : kind === 'day' ? { day: 'numeric' } : { year: 'numeric' };
+    let out = '';
+    try { out = new Intl.DateTimeFormat(IX.locale(lang), { ...o, timeZone: tz }).format(d); } catch (e) { out = new Intl.DateTimeFormat(IX.locale(lang), o).format(d); }
+    if (lang === 'pa' && (kind === 'weekday' || kind === 'month') && /M\d|[A-Za-z]/.test(out)) {
+      const pt = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz || undefined, weekday: 'short', month: 'numeric' }).formatToParts(d).map((x) => [x.type, x.value]));
+      return kind === 'month' ? PA_MONTHS[+pt.month - 1] : PA_DAYS[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(pt.weekday)];
+    }
+    return out;
+  };
   IX.fmtTime = (date, time, tz, lang = 'en') => {
     if (!date || !time) return '';
     const d = IX.zonedToUtc(date, time, tz);

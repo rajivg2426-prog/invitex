@@ -115,6 +115,17 @@ ok('default picture is small enough for WhatsApp (under 300 KB)', fs.statSync(ne
   const b = buildMeta(DB['bad-card'], 'https://invitex.pages.dev/invite?i=bad-card');
   ok('a broken card link is ignored (falls back to the designer picture)', b.image === inv.design.market.image, b.image);
 }
+{ // premium artistic template without a photo: its own preview picture; a host photo still wins
+  const rr = { text: { en: { title: 'Aanya & Vihaan' } }, theme: 'pa-royal-rajasthan', events: [{ date: '2027-02-13', start: '19:00', venue: 'Rajmahal Gardens' }], media: {}, design: {} };
+  const m = buildMeta({ status: 'ok', invitation: rr }, 'https://invitex.pages.dev/invite?i=aanya-vihaan');
+  ok('Royal Rajasthan Heritage gets its own 1200×630 preview picture', m.image === 'https://invitex.pages.dev/img/premium/royal-rajasthan/og.jpg' && !m.hasOwnImage && fs.existsSync(new URL('../img/premium/royal-rajasthan/og.jpg', import.meta.url)), m.image);
+  for (const card of ['floral', 'arch']) {
+    const c = buildMeta({ status: 'ok', invitation: { ...rr, design: { card } } }, 'https://invitex.pages.dev/invite?i=aanya-vihaan');
+    ok(`Royal Rajasthan ${card} card gets its own preview picture`, c.image === `https://invitex.pages.dev/img/premium/royal-rajasthan/og-${card}.jpg` && fs.existsSync(new URL(`../img/premium/royal-rajasthan/og-${card}.jpg`, import.meta.url)), c.image);
+  }
+  const w = buildMeta({ status: 'ok', invitation: { ...rr, media: { cover: inv.media.cover } } }, 'https://invitex.pages.dev/invite?i=aanya-vihaan');
+  ok('…but the host’s own photo still comes first', w.image === inv.media.cover, w.image);
+}
 const routes = JSON.parse(fs.readFileSync(new URL('../_routes.json', import.meta.url), 'utf8'));
 ok('_routes.json limits the function to invitation pages', routes.version === 1 && routes.include.join() === '/invite,/invite.html');
 

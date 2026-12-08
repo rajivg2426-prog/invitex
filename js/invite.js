@@ -396,12 +396,27 @@
       const logo = url(inv.media.logo);
       const dateBlock = ev ? (() => {
         const d = IX.zonedToUtc(ev.date, ev.start || '12:00', tz);
-        const f = (o) => new Intl.DateTimeFormat(IX.locale(S.lang), { ...o, timeZone: tz }).format(d);
-        return `<div class="ix-datebar"><span>${esc(f({ weekday: 'long' }))}</span><span class="ix-datebig"><small>${esc(f({ month: 'short' }))}</small><b>${esc(f({ day: 'numeric' }))}</b><small>${esc(f({ year: 'numeric' }))}</small></span><span>${esc(ev.start ? IX.fmtTime(ev.date, ev.start, tz, S.lang) : '')}</span></div>`;
+        const f = (kind) => IX.dateBit(d, S.lang, tz, kind);
+        return `<div class="ix-datebar"><span>${esc(f('weekday'))}</span><span class="ix-datebig"><small>${esc(f('month'))}</small><b>${esc(f('day'))}</b><small>${esc(f('year'))}</small></span><span>${esc(ev.start ? IX.fmtTime(ev.date, ev.start, tz, S.lang) : '')}</span></div>`;
       })() : '';
       const mk = inv.design && inv.design.market && inv.design.market.image ? inv.design.market : null;
       if (mk) return withQuick(marketCard(ctx, mk, ev), inv);
       if (S.callig) return withQuick(`<section class="ix-hero ix-callig" id="sec-opening" aria-label="${esc(ctx.title)}"><div class="ix-callig-card">${S.callig.svg}</div>${isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`}</section>`, inv);
+      // Premium artistic templates (InviteX 3.2): layered illustrated scene, words stay editable text
+      if (window.IXHeritage && IXHeritage.is(inv.theme)) {
+        return IXHeritage.heroHTML({
+          themeId: inv.theme, palette: ctx.pal, lang: S.lang, photo: cover, card: (inv.design && inv.design.card) || undefined,
+          title: isPreview ? M.txt(inv, S.lang, 'title') : ctx.title, edTitle: ed('title'),
+          line: M.txt(inv, S.lang, 'coupleLine'), edLine: ed('coupleLine'),
+          sub, edSub: isPreview ? ed('subtitle') : '',
+          greet: S.guest ? `<p class="ix-greet">${esc(t('dear'))} ${esc(S.guest.name)},</p>` : '',
+          details: `${host || isPreview ? `<p class="ix-kicker"${ed('familyName')}>${esc(host)}</p>` : ''}${dateBlock}
+            ${ev && ev.venue ? `<p class="ix-hero-venue">${esc(ev.venue)}${ev.city ? `<br><small>${esc(ev.city)}</small>` : ''}</p>` : ''}
+            ${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}
+            ${quickActions(inv)}`,
+          scroll: isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`,
+        });
+      }
       // InviteX 4.0 painted templates (js/motion/v4.js): text-free artwork layers, all words live text
       if (window.IXV4 && IXV4.active(inv)) {
         return IXV4.heroHTML({
@@ -769,7 +784,7 @@
     let when = '';
     if (ev) {
       const d = IX.zonedToUtc(ev.date, ev.start || '12:00', tz);
-      when = new Intl.DateTimeFormat(IX.locale(S.lang), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz }).format(d)
+      when = IX.fmtDate(d, tz, S.lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz })
         + (ev.start ? '\n' + IX.fmtTime(ev.date, ev.start, tz, S.lang) : '');
     }
     const TXT = {

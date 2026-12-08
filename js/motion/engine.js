@@ -114,6 +114,7 @@
     if (spec.heroPlace && !HERO_PLACES.includes(spec.heroPlace)) errors.push('heroPlace: one of ' + HERO_PLACES.join(', ') + '.');
     const art = spec.art || {};
     if (!art.hero && !art.corner) errors.push('art: give at least a hero or a corner illustration.');
+    if (designer && art.door) errors.push('art.door: only InviteX house designs draw their own doors; leave it out.');
     ['hero', 'corner', 'top', 'divider', 'scene'].forEach((k) => {
       const v = art[k];
       if (v == null || v === '') return;
@@ -142,7 +143,9 @@
     const a = spec.art || {}, house = spec._source === 'house';
     const one = (v) => (typeof v === 'function' ? (house ? v(p) : '') : v ? sanitizeSVG(tokens(v, p)) : '');
     const dividerFallback = `<svg viewBox="0 0 200 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M0 10 H80 M120 10 H200" stroke="${p.accent}" stroke-width="1"/><path d="M100 3 L107 10 L100 17 L93 10Z" fill="${p.accent}"/></svg>`;
-    return { hero: one(a.hero), corner: one(a.corner), top: one(a.top), divider: one(a.divider) || dividerFallback, scene: one(a.scene) };
+    // house designs may also draw their own opening doors (left / right); designers get the standard doors
+    const door = house && typeof a.door === 'function' ? (right) => a.door(p, right) : null;
+    return { hero: one(a.hero), corner: one(a.corner), top: one(a.top), divider: one(a.divider) || dividerFallback, scene: one(a.scene), door };
   }
   function register(spec, opts = {}) {
     const source = opts.source || 'designer';
@@ -196,7 +199,7 @@
   const B = (cls, inner = '', attr = '') => `<div class="${cls}"${attr}>${inner}</div>`;
   const SCENE_HTML = {
     envelope: (c) => B('pm-env', B('pm-env-back') + B('pm-env-letter', `<span class="pm-t">${esc(c.title)}</span>`) + B('pm-env-pocket') + B('pm-env-flap') + B('pm-wax', `<span>${esc(c.initial)}</span>`)),
-    'palace-doors': (c) => B('pm-glow') + B('pm-door l', doorSVG(c.p, 0)) + B('pm-door r', doorSVG(c.p, 1)) + B('pm-arch', archSVG(c.p)),
+    'palace-doors': (c) => B('pm-glow') + B('pm-door l', c.door ? c.door(0) : doorSVG(c.p, 0)) + B('pm-door r', c.door ? c.door(1) : doorSVG(c.p, 1)) + B('pm-arch', archSVG(c.p)),
     scroll: (c) => B('pm-scroll', B('pm-rod t') + B('pm-paper', `<span class="pm-t">${esc(c.title)}</span>`) + B('pm-rod b')),
     trifold: (c) => B('pm-tri', B('pm-tri-mid', `<span class="pm-t">${esc(c.title)}</span>`) + B('pm-tri-top') + B('pm-tri-bot') + B('pm-ribbon')),
     'foil-frame': (c) => B('pm-foil', `<svg viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true"><rect class="pm-foil-a" x="12" y="12" width="276" height="376" rx="6" pathLength="1"/><rect class="pm-foil-b" x="26" y="26" width="248" height="348" rx="3" pathLength="1"/></svg>` + B('pm-mono', `<span>${esc(c.initial)}</span>`) + B('pm-sheen')),
@@ -232,8 +235,8 @@
   // Full-screen opening overlay. Keeps the ids the guest page and tests rely on (#opener, #openBtn).
   function openerHTML(themeId, o) {
     const s = DESIGNS[themeId]; if (!s) return '';
-    const c = { p: o.palette, title: o.title || 'Invitation', initial: (o.title || 'I').trim().charAt(0) || 'I' };
     const art = artFor(s, o.palette);
+    const c = { p: o.palette, title: o.title || 'Invitation', initial: (o.title || 'I').trim().charAt(0) || 'I', door: art.door };
     return `<div class="ix-opener op-premium pm-opener pm-s-${s.opener.scene}" id="opener" data-design="${esc(s.id)}" style="--pm-dur:${s.opener.duration}ms">
       <div class="pm-stage" aria-hidden="true">
         <div class="pm-bg"></div>
@@ -298,7 +301,7 @@
   function miniStage(themeId, o) {
     const s = DESIGNS[themeId]; if (!s) return '';
     const p = o.palette, art = artFor(s, p);
-    const c = { p, title: o.title || 'You are invited', initial: (o.title || 'Y').trim().charAt(0) };
+    const c = { p, title: o.title || 'You are invited', initial: (o.title || 'Y').trim().charAt(0), door: art.door };
     return `<span class="pm-mini pm-opener pm-s-${s.opener.scene}" data-pm-mini="${esc(s.id)}" style="--pm-dur:${s.opener.duration}ms;--bg:${p.bg};--bg2:${p.bg2};--text:${p.text};--muted:${p.muted};--accent:${p.accent};--accent2:${p.accent2};--gold:${p.gold || p.accent};--on-accent:${p.onAccent || '#fff'};--f-script:'${esc(s.fonts.script)}',cursive;--f-head:'${esc(s.fonts.head)}',serif" aria-hidden="true">
       <span class="pm-face pm-hp-${s.heroPlace}">
         ${art.hero ? `<span class="pm-face-hero">${art.hero}</span>` : ''}

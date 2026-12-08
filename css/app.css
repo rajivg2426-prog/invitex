@@ -1381,6 +1381,13 @@ main:has(.ax) { max-width: 1400px; }
 .io-tag { display: inline-grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: color-mix(in srgb, var(--gold) 35%, #fff); color: var(--plum); font: 700 11px/1 system-ui, sans-serif; margin-right: .35em; font-style: normal; vertical-align: .1em; }
 .io-empty { color: var(--muted); font-size: 13px; margin: 0; }
 
+/* Royal Rajasthan painting style picker (wizard step 1) */
+.rr-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+.rr-style { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .4rem; border: 2px solid var(--line, #ddd); border-radius: 12px; background: var(--card, #fff); font: inherit; font-size: .82rem; cursor: pointer; color: inherit; }
+.rr-style img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; display: block; }
+.rr-style.on { border-color: var(--accent, #8e1b2b); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #8e1b2b) 25%, transparent); font-weight: 600; }
+.rr-style:focus-visible { outline: 3px solid var(--accent, #8e1b2b); outline-offset: 2px; }
+
 /* InviteX 4.0 painted gallery tiles (js/motion/v4.js tileHTML): the painting with the names in its calm area */
 .v4-tile { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 10px; container-type: inline-size; background: #eee; isolation: isolate; }
 .v4-tile-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
