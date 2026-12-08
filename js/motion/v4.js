@@ -161,6 +161,8 @@
     if (!inv || !is(inv.theme)) return false;
     if (FORCE === '1') return true;
     if (FORCE === '0') return false;
+    const c = inv.design && inv.design.couple;
+    if (c && c.look === 'own' && inv.media && inv.media.couple) return false; // the couple's own cartoon lives in the cartoon scene
     return Number(inv.design && inv.design.artVersion) >= ART_VERSION;
   }
   const url = (t, f) => BASE + t.key + '/' + f;

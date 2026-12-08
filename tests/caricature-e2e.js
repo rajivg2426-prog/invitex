@@ -125,7 +125,7 @@ const SAMPLE = {
   const rm = await browser.newContext({ ...PROFILE, reducedMotion: 'reduce' }); await serve(rm);
   const q = await rm.newPage();
   await q.goto(BASE + 'invite.html?preview=1'); await q.waitForFunction(() => !!window.IXCaricature && !!window.IXStore);
-  await q.evaluate(() => { const inv = IX.model.newInvitation('wedding', 'cc-dance'); inv.text.en.title = 'Still'; window.postMessage({ type: 'ix-preview', inv, opened: true, lang: 'en' }, location.origin); });
+  await q.evaluate(() => { const inv = IX.model.newInvitation('wedding', 'cc-dance'); inv.design.artVersion = 3; inv.text.en.title = 'Still'; window.postMessage({ type: 'ix-preview', inv, opened: true, lang: 'en' }, location.origin); });
   await q.waitForSelector('.cc-stage'); await q.waitForTimeout(500);
   ok('reduce motion: the cartoon stands still', (await q.evaluate(() => document.getAnimations().filter((a) => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('.cc-stage') && a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity).length)) === 0);
   await rm.close();

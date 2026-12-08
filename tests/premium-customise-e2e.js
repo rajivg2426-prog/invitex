@@ -115,8 +115,15 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
     const g = await ctx.newPage(); g.on('pageerror', (e) => errs.push('guest: ' + e.message));
     await g.goto(BASE + 'invite.html?preview=1'); await g.waitForFunction(() => !!window.IXMotion && !!window.IXStore);
     const coverUrl = await p.evaluate(async (ref) => H.store.resolveMedia(ref), saved.media.cover);
-    await g.evaluate(([inv, url]) => { inv.media.cover = url; window.postMessage({ type: 'ix-preview', inv, opened: false, lang: inv.defaultLang }, location.origin); }, [saved, coverUrl]);
-    await g.waitForSelector('#opener[data-design="rose-envelope"]'); await g.waitForTimeout(500);
+    // InviteX 4.0: a new invitation shows the painted artwork. The host's font and photo are used on it;
+    // the words on the painting keep the painting's own readable inks.
+    await g.evaluate(([inv, url]) => { inv.media.cover = url; window.postMessage({ type: 'ix-preview', inv, opened: true, lang: inv.defaultLang }, location.origin); }, [saved, coverUrl]);
+    await g.waitForSelector('#sec-opening.v4-hero'); await g.waitForTimeout(600);
+    const painted = await g.evaluate(() => { const t = document.querySelector('#sec-opening .ix-title'), img = document.querySelector('#sec-opening .v4-photo img'); return { title: t.textContent.trim(), font: getComputedStyle(t).fontFamily, img: !!img && img.complete && img.naturalWidth > 0 }; });
+    ok('guest card (painted 4.0): names in the chosen font, the uploaded photo in the painting', painted.title === WORDS.title && /^"?Pacifico/.test(painted.font) && painted.img, JSON.stringify(painted));
+    // the same invitation on the artwork published before 4.0 (Artwork: Classic), with the host's colours
+    await g.evaluate(([inv, url]) => { inv.media.cover = url; inv.design.artVersion = 3; window.postMessage({ type: 'ix-preview', inv, opened: false, lang: inv.defaultLang }, location.origin); }, [saved, coverUrl]);
+    await g.waitForSelector('#opener[data-design="rose-envelope"]:not(.v4-opener)'); await g.waitForTimeout(500);
     await g.screenshot({ path: `${OUT}/5-guest-opening.png` });
     await g.click('#openBtn'); await g.waitForTimeout(250); await g.locator('.ix-op-skip').click({ force: true }); await g.waitForSelector('#opener', { state: 'detached' });
     await g.waitForTimeout(400);
