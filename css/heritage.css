@@ -6,6 +6,7 @@
  * motion", "Animation: none" and print get the finished still picture. */
 @font-face { font-family: 'IX Cormorant SC'; font-weight: 500; font-display: swap; src: url('../fonts/calligraphy/cormorantsc-500.ttf') format('truetype'); }
 @font-face { font-family: 'IX Cormorant SC'; font-weight: 600; font-display: swap; src: url('../fonts/calligraphy/cormorantsc-600.ttf') format('truetype'); }
+@font-face { font-family: 'IX Great Vibes'; font-display: swap; src: url('../fonts/calligraphy/greatvibes-400.ttf') format('truetype'); }
 @font-face { font-family: 'IX Tiro Devanagari'; font-display: swap; src: url('../fonts/calligraphy/tirodevanagarihindi-400.ttf') format('truetype'); }
 @font-face { font-family: 'IX Tiro Gurmukhi'; font-display: swap; src: url('../fonts/calligraphy/tirogurmukhi-400.ttf') format('truetype'); }
 
@@ -36,6 +37,44 @@
 .rr-details .ix-datebig b { color: var(--gold); }
 .rr-details .ix-hero-venue { color: var(--gold); font-family: var(--rr-display); letter-spacing: .14em; }
 .rr-hero .ix-scroll { color: var(--gold); }
+
+/* ---- revision 4: complete painted card, live words laid on top ---- */
+.rr-cardhero.ix-hero { padding: 3.4rem 0 4rem; }
+.rr-card { width: min(100%, 460px, calc((100vh - 3.6rem) * 2 / 3 / .66)); margin: 0 auto; container-type: inline-size; color: var(--ink); }
+@supports (height: 100svh) { .rr-card { width: min(100%, 460px, calc((100svh - 3.6rem) * 2 / 3 / .66)); } }
+.is-print .rr-card { width: min(100%, 460px); }
+.rr-card-in { position: relative; min-height: 150cqw; background: var(--base); overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.35); text-align: center; isolation: isolate; }
+.rr-card-art { position: absolute; inset: 0 0 auto 0; width: 100%; height: 150cqw; display: block; transform-origin: 50% 40%; animation: rr-cardpush 14s cubic-bezier(.25,.6,.3,1) both; z-index: -1; }
+.rr-lamps { position: absolute; inset: 0 0 auto 0; height: 150cqw; pointer-events: none; }
+.rr-lamp { position: absolute; width: calc(16cqw * var(--s)); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,236,180,.75), rgba(255,190,90,.28) 45%, rgba(255,150,60,0)); mix-blend-mode: screen; animation: rr-flicker 3.2s calc(var(--i) * -.9s) ease-in-out infinite; }
+.rr-cz-names { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6cqw; }
+.rr-card .rr-line { margin: 0; font-size: 3.6cqw; color: var(--cgold); }
+.rr-card .rr-title.ix-title { margin: 0; color: var(--ink); text-shadow: 0 1px 0 rgba(255,250,235,.6); font: 400 calc(10cqw * var(--scale, 1))/1.05 'IX Great Vibes', 'Great Vibes', var(--f-script); letter-spacing: 0; text-wrap: balance; }
+.rr-card .rr-amp { font-family: inherit; font-size: .8em; color: var(--cgold); margin: 0 .1em; }
+.rr-card-arch .rr-title.ix-title { font-size: calc(13.5cqw * var(--scale, 1)); line-height: 1.1; }
+.rr-card-arch .rr-title .rr-amp { display: block; font-size: .62em; line-height: 1; }
+.rr-card .rr-title.rr-long { font-size: calc(7.6cqw * var(--scale, 1)); }
+.rr-card .rr-title.rr-xlong { font-size: calc(5.9cqw * var(--scale, 1)); line-height: 1.15; }
+.rr-card-arch .rr-title.rr-long .rr-amp, .rr-card-arch .rr-title.rr-xlong .rr-amp { display: inline; }
+.lang-hi .rr-card .rr-title.ix-title, .lang-pa .rr-card .rr-title.ix-title { font: 400 calc(8.4cqw * var(--scale, 1))/1.3 var(--rr-display); }
+.lang-hi .rr-card .rr-title.rr-long, .lang-pa .rr-card .rr-title.rr-long { font-size: calc(6.6cqw * var(--scale, 1)); }
+.lang-hi .rr-card .rr-title.rr-xlong, .lang-pa .rr-card .rr-title.rr-xlong { font-size: calc(5.6cqw * var(--scale, 1)); }
+.rr-card .ix-greet { margin: 0; font-size: 3.4cqw; color: var(--ink); }
+.rr-cz-words { position: relative; padding: calc(var(--top) * 1.5cqw) 0 7cqw; }
+.rr-card .rr-sub { margin: 0 auto 1.6cqw; font-size: 3.6cqw; line-height: 1.35; color: var(--ink); max-width: none; }
+.rr-card .rr-details { font-size: 3.1cqw; }
+.rr-card .rr-details .ix-datebar > span:last-child { white-space: nowrap; }
+.rr-card .rr-details .ix-kicker { color: var(--cgold); margin: 0 0 1.4cqw; font-size: 1em; letter-spacing: .16em; }
+.rr-card .rr-details .ix-datebar { color: var(--ink); margin: 1.6cqw auto; gap: 2cqw; font-size: 1em; max-width: none; }
+.rr-card .rr-details .ix-datebar > span:first-child, .rr-card .rr-details .ix-datebar > span:last-child { border-color: color-mix(in srgb, var(--cgold) 70%, transparent); padding: 1.4cqw 0; }
+.rr-card .ix-datebig b { color: var(--ink); font-size: 2.4em; }
+.rr-card .ix-datebig small { color: var(--cgold); }
+.rr-card .rr-details .ix-hero-venue { color: var(--ink); margin-top: 1.4cqw; font-size: 1em; }
+.rr-card .rr-details .ix-hero-venue small { color: var(--cgold); }
+.rr-card .ix-voice-btn { font-size: 3.4cqw; }
+.rr-cardhero .rr-cz-names > *, .rr-cardhero .rr-cz-words > * { animation: rr-fade 1.4s both; }
+.rr-cardhero .rr-cz-names > :nth-child(2) { animation-delay: .4s; } .rr-cardhero .rr-cz-words > * { animation-delay: .9s; }
+@keyframes rr-cardpush { from { transform: scale(1.06); } to { transform: none; } }
 
 /* ---- calm motion ---- */
 .rr-l, .rr-lantern, .rr-star, .rr-shimmer, .rr-photo { transform-box: view-box; }

@@ -75,6 +75,22 @@
       music: 'shehnai-welcome',
       // painted artwork (the default): one painted background (palace, lake, terrace) + a see-through couple
       painted: { dir: 'royal-rajasthan-painted', layers: ['scene', 'couple'], shimmerY: [272, 280, 288, 296] },
+      // Revision 4: complete painted cards in the owner's two reference formats (text-free; the words
+      // are laid on top as live text). Zones are % of the card (2:3): [top, bottom, left, right].
+      cards: {
+        floral: {
+          name: 'Floral portrait', file: 'royal-rajasthan-cards/floral.webp', ink: '#6e1424', gold: '#9a6a22', base: '#f5d8b5',
+          alt: 'Painting: a smiling bride and groom in Indian wedding dress under flowering palace arches with lanterns, a domed pavilion and a peacock; below them an empty cream plaque and a parchment panel framed with roses.',
+          names: [49.5, 64.5, 18, 82], words: [66, 20, 80],
+          lamps: [[19.5, 13.7, 1], [89, 13.7, 1], [7, 70, 0.8], [92.4, 71, 0.8]],
+        },
+        arch: {
+          name: 'Maroon arch', file: 'royal-rajasthan-cards/arch.webp', ink: '#5a1018', gold: '#9a6a22', base: '#671b13',
+          alt: 'Painting: a carved gold arch with hanging lanterns on a maroon card with peonies; a groom stands at the lower left and a bride at the lower right, both in profile, with paisleys and diyas along the bottom.',
+          names: [15, 41, 28, 72], words: [42, 24, 72],
+          lamps: [[23, 33.5, 1], [76.8, 33.5, 1], [26, 97, 0.6], [50, 97, 0.6], [73, 97, 0.6]],
+        },
+      },
     },
   };
   const BY_ID = {};
@@ -83,6 +99,8 @@
   const is = (themeId) => !!BY_ID[themeId];
   const layerURL = (t, name, painted) => BASE + (painted && t.painted ? t.painted.dir : t.key) + '/' + name + '.webp';
   // The old vector artwork only shows in the host preview with &art=vector in the address (for comparison).
+  // Card formats: the host's choice (inv.design.card) or, in the host preview only, &card=floral|arch.
+  const CARD_PREVIEW = (() => { try { const q = new URLSearchParams(location.search); return q.get('preview') === '1' ? (q.get('card') || '') : ''; } catch (e) { return ''; } })();
   const VECTOR_PREVIEW = (() => { try { const q = new URLSearchParams(location.search); return q.get('preview') === '1' && q.get('art') === 'vector'; } catch (e) { return false; } })();
   const thumbURL = (t) => (window.IXHeritageThumbs && IXHeritageThumbs[t.key]) || layerURL(t, 'thumb', true);
 
@@ -201,8 +219,35 @@
     if (warmed[k] || typeof Image === 'undefined') return; warmed[k] = true;
     (painted ? t.painted.layers : t.layers).forEach((n) => { const im = new Image(); im.src = layerURL(t, n, painted); if (im.decode) im.decode().catch(() => {}); });
   }
+  function cardHTML(t, key, o) {
+    const c = t.cards[key];
+    const line = o.line || t.line[o.lang] || t.line.en;
+    const z = c.names, w = c.words;
+    const n = String(o.title || '').length, fit = n > 30 ? ' rr-xlong' : n > 18 ? ' rr-long' : '';
+    const lamps = c.lamps.map(([x, y, s], i) => `<span class="rr-lamp" style="left:${x}%;top:${y}%;--s:${s};--i:${i}"></span>`).join('');
+    return `<section class="ix-hero rr-hero rr-cardhero rr-card-${key}" id="sec-opening" aria-label="${esc(o.title)}">
+      <div class="rr-card" style="--ink:${c.ink};--cgold:${c.gold};--base:${c.base}"><div class="rr-card-in">
+        <img class="rr-card-art" src="${esc(BASE + c.file)}" alt="${esc(c.alt)}" decoding="async" fetchpriority="high">
+        <div class="rr-lamps" aria-hidden="true">${lamps}</div>
+        <div class="rr-cz-names" style="top:${z[0]}%;height:${z[1] - z[0]}%;left:${z[2]}%;right:${100 - z[3]}%">
+          ${o.greet || ''}
+          <p class="rr-line"${o.edLine || ''}>${esc(line)}</p>
+          <h1 class="ix-title rr-title${fit}"${o.edTitle || ''}>${esc(o.title).replace(/&amp;/g, '<span class="rr-amp">&amp;</span>')}</h1>
+        </div>
+        <div class="rr-cz-words" style="--top:${w[0]};margin-left:${w[1]}%;margin-right:${100 - w[2]}%">
+          ${o.sub || o.edSub ? `<p class="rr-sub"${o.edSub || ''}>${esc(o.sub)}</p>` : ''}
+          <div class="rr-details">${o.details || ''}</div>
+        </div>
+      </div></div>
+      ${o.scroll || ''}
+    </section>`;
+  }
+  const cardOf = (t, o) => { const k = o.card !== undefined ? o.card : CARD_PREVIEW; return !o.photo && t.cards && t.cards[k] ? k : ''; };
+
   function heroHTML(o) {
     const t = templateOf(o.themeId); if (!t) return '';
+    const ck = cardOf(t, o);
+    if (ck) return cardHTML(t, ck, o);
     const painted = !o.photo && !!t.painted && (o.painted !== undefined ? !!o.painted : !VECTOR_PREVIEW);
     if (!o.photo) setTimeout(() => warm(t, painted), 0);
     const p = o.palette;
@@ -237,5 +282,5 @@
     });
   }
 
-  window.IXHeritage = { TEMPLATES, is, templateOf, artSVG, heroHTML, layerURL, shade, VECTOR_PREVIEW };
+  window.IXHeritage = { TEMPLATES, is, templateOf, artSVG, heroHTML, layerURL, shade, VECTOR_PREVIEW, CARD_PREVIEW };
 })();

@@ -72,3 +72,12 @@ It runs in `tests/run-regression.sh browser chromium|webkit` and so in the *Stag
 - Phone cover: names on the first screen (checked at 360×640, 390×664, 412×780 and 390×844 by `tests/heritage-cover-shots.js`).
 - Quick look and compare now name each premium design's own opening (for example *Palace doors*) instead of falling back to *Gentle fade*.
 - Punjabi dates use Gurmukhi month and weekday names when the browser has no Punjabi date names (`IX.dateBit` in `js/util.js`).
+
+### Revision 4: complete painted cards (8 Dec 2026)
+
+Two card formats from the owner's reference cards, each one text-free painting (`img/premium/royal-rajasthan-cards/floral.webp`, `arch.webp`, 930×1395) with the live words laid on top in fixed zones (`cards` in `js/motion/heritage.js`):
+
+- **Floral portrait** (`card: 'floral'`): smiling couple under flowering arches with lanterns, pavilion and peacock; the blessing and names sit in the painted plaque, the message, family, date and venue on the parchment below.
+- **Maroon arch** (`card: 'arch'`): scalloped gold arch with lanterns, the couple in profile at either side, peonies, paisleys and diyas; all words in the arch.
+
+A host's invitation uses a card when `inv.design.card` is `floral` or `arch`; in the host preview `&card=floral|arch` shows it. Doors, glowing lanterns, the slow push-in, petals, the three languages, long-name fitting, sharing and RSVP work the same. The card's own ink colours are used for its words; the colourway still colours the rest of the invitation. Generate with `node tools/premium-art/ai/generate-royal-rajasthan.mjs draft|final cards`.

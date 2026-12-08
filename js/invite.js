@@ -353,7 +353,7 @@
       // Premium artistic templates (InviteX 3.2): layered illustrated scene, words stay editable text
       if (window.IXHeritage && IXHeritage.is(inv.theme)) {
         return IXHeritage.heroHTML({
-          themeId: inv.theme, palette: ctx.pal, lang: S.lang, photo: cover,
+          themeId: inv.theme, palette: ctx.pal, lang: S.lang, photo: cover, card: (inv.design && inv.design.card) || undefined,
           title: isPreview ? M.txt(inv, S.lang, 'title') : ctx.title, edTitle: ed('title'),
           line: M.txt(inv, S.lang, 'coupleLine'), edLine: ed('coupleLine'),
           sub, edSub: isPreview ? ed('subtitle') : '',

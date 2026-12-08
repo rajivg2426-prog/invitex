@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Royal Rajasthan: before and after (review page)</title>
+<title>Royal Rajasthan: artwork options (review page)</title>
 <!-- Review page for the painted sample. Not linked from the app. Each phone is the real guest page
-     (invite.html in host-preview mode) with the same sample words; the left one adds &art=vector to show the old artwork. -->
+     (invite.html in host-preview mode) with the same sample words; &art=vector shows the old artwork, &card=floral|arch the new card formats. -->
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4efe6;font:15px/1.5 system-ui,sans-serif;color:#1c1a17;padding:20px}
 h1{font-size:22px;text-align:center;margin:0 0 4px}p.k{text-align:center;color:#6b6152;margin:0 0 14px}
@@ -13,20 +13,24 @@ h1{font-size:22px;text-align:center;margin:0 0 4px}p.k{text-align:center;color:#
 .col.new .tag{background:#1c1a17;color:#f3e3bc}
 iframe{width:390px;height:844px;border:8px solid #1c1a17;border-radius:34px;background:#3e0a16;display:block}
 </style></head><body>
-<h1>Royal Rajasthan Heritage: before (vector, revision 2) and after (painted, revision 3)</h1>
-<p class="k">Both phones run the real guest page. All words are live text. Tap a phone to open the palace doors.</p>
+<h1>Royal Rajasthan Heritage: artwork options</h1>
+<p class="k">All four phones run the real guest page. All words are live text. Tap a phone to open the palace doors.</p>
 <div class="bar"><select id="lang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="pa">ਪੰਜਾਬੀ</option></select>
 <select id="pal"><option value="0">Maroon &amp; Gold</option><option value="1">Emerald Durbar</option><option value="2">Ivory Haveli</option></select>
 <button id="doors">Replay doors</button><button id="open">Show opened</button></div>
-<div class="row"><div class="col"><span class="tag">Before · vector (rev 2)</span><iframe id="a" title="Vector version" src="../invite.html?preview=1&amp;art=vector"></iframe></div>
-<div class="col new"><span class="tag">After · painted (rev 3)</span><iframe id="b" title="Painted version" src="../invite.html?preview=1"></iframe></div></div>
+<div class="row">
+<div class="col"><span class="tag">Rev 2 · vector</span><iframe title="Vector version" src="../invite.html?preview=1&amp;art=vector"></iframe></div>
+<div class="col"><span class="tag">Rev 3 · painted arch</span><iframe title="Painted arch version" src="../invite.html?preview=1"></iframe></div>
+<div class="col new"><span class="tag">Rev 4 · floral portrait card</span><iframe title="Floral portrait card" src="../invite.html?preview=1&amp;card=floral"></iframe></div>
+<div class="col new"><span class="tag">Rev 4 · maroon arch card</span><iframe title="Maroon arch card" src="../invite.html?preview=1&amp;card=arch"></iframe></div>
+</div>
 <script>
 const WORDS = {
   en: { title: 'Aanya & Vihaan', subtitle: 'Together with their families, request the honour of your presence at their wedding', familyName: 'The Rathore & Singh families' },
   hi: { title: 'आन्या & विहान', subtitle: 'आपको हमारे विवाह में सादर आमंत्रित करते हैं', familyName: 'राठौड़ एवं सिंह परिवार' },
   pa: { title: 'ਆਨਿਆ ਅਤੇ ਵਿਹਾਨ', subtitle: 'ਤੁਹਾਨੂੰ ਸਾਡੇ ਵਿਆਹ ਵਿੱਚ ਸਤਿਕਾਰ ਸਹਿਤ ਸੱਦਾ ਦਿੰਦੇ ਹਾਂ', familyName: 'ਰਾਠੌਰ ਅਤੇ ਸਿੰਘ ਪਰਿਵਾਰ' },
 };
-const frames = [document.getElementById('a'), document.getElementById('b')];
+const frames = [...document.querySelectorAll('iframe')];
 function send(opened) {
   const lang = document.getElementById('lang').value, pal = +document.getElementById('pal').value;
   frames.forEach((f) => {
@@ -38,7 +42,7 @@ function send(opened) {
     w.postMessage({ type: 'ix-preview', inv, opened, lang }, location.origin);
   });
 }
-let loaded = 0; frames.forEach((f) => f.addEventListener('load', () => { if (++loaded === 2) send(false); }));
+let loaded = 0; frames.forEach((f) => f.addEventListener('load', () => { if (++loaded === frames.length) send(false); }));
 document.getElementById('doors').onclick = () => send(false);
 document.getElementById('open').onclick = () => send(true);
 document.getElementById('lang').onchange = document.getElementById('pal').onchange = () => send(true);

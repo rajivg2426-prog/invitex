@@ -287,6 +287,28 @@ const show = (p, o) => p.evaluate((o) => {
     await g.close();
   }
 
+  // 11. revision 4 card formats (floral portrait, maroon arch): painted card, live words on top
+  for (const card of ['floral', 'arch']) {
+    const cp = await ctx.newPage(); cp.on('pageerror', (e) => errs.push(e.message));
+    await cp.goto(BASE + 'invite.html?preview=1&card=' + card); await cp.waitForFunction(() => !!window.IXHeritage && !!window.IXStore);
+    await show(cp, { lang: 'en', words: WORDS.en }); await cp.waitForSelector(`#opener[data-design="${ID}"]`); await cp.waitForTimeout(500);
+    const closed = await cp.evaluate(() => document.querySelectorAll('#opener .pm-door svg pattern[id^="rrd"]').length);
+    await cp.click('#openBtn'); await cp.waitForSelector('#opener', { state: 'detached', timeout: 8000 }); await cp.waitForTimeout(1600);
+    const r = await cp.evaluate((card) => {
+      const box = document.querySelector('.rr-card-in').getBoundingClientRect(), img = document.querySelector('.rr-card-art');
+      const inBox = (s) => { const e = document.querySelector(s); if (!e) return false; const b = e.getBoundingClientRect(); return b.left >= box.left - 1 && b.right <= box.right + 1 && b.top >= box.top - 1; };
+      return { card: !!document.querySelector('.rr-card-' + card), art: img.complete && img.naturalWidth >= 900, alt: img.alt.length > 40, title: document.querySelector('.rr-title').textContent, inside: inBox('.rr-title') && inBox('.ix-datebar') && inBox('.ix-hero-venue'),
+        moving: document.getAnimations().filter((a) => a.playState === 'running').length, lamps: document.querySelectorAll('.rr-lamp').length, wide: document.documentElement.scrollWidth > innerWidth + 1, namesBottom: document.querySelector('.rr-title').getBoundingClientRect().bottom, h: innerHeight };
+    }, card);
+    ok(`${card} card: doors open onto the painted card, words are live text inside it, lanterns glow`, closed === 2 && r.card && r.art && r.alt && /Aanya/.test(r.title) && r.inside && r.lamps >= 4 && r.moving > 0 && !r.wide && r.namesBottom <= r.h, JSON.stringify(r));
+    await cp.screenshot({ path: `${OUT}/card-${card}.png` });
+    await show(cp, { lang: 'en', opened: true, words: { title: 'Aishwaryalakshmi Venkataraman & Siddharth Raghunathan Iyer', subtitle: WORDS.en.subtitle } });
+    await cp.waitForTimeout(900);
+    const ln = await cp.evaluate(() => { const t = document.querySelector('.rr-title'), z = t.parentElement.getBoundingClientRect(), b = t.getBoundingClientRect(); return { size: parseFloat(getComputedStyle(t).fontSize), inZone: b.top >= z.top - 2 && b.bottom <= z.bottom + 2 && b.left >= z.left - 1 && b.right <= z.right + 1 }; });
+    ok(`${card} card: long names fit their space at a readable size`, ln.inZone && ln.size >= 22, JSON.stringify(ln));
+    await cp.close();
+  }
+
   ok('no page errors', !errs.length, errs.slice(0, 5).join(' | '));
   await browser.close();
   const failed = results.filter((r) => !r[1]).length;
