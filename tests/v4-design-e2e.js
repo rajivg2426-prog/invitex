@@ -172,7 +172,8 @@ async function pixelContrast(p, sel) {
     const img = await photo(p);
     for (const id of ids.all) {
       await show(p, { id, words: { en: WORDS.long }, events: [Object.assign({}, EVENTS[1], LONG_VENUE)], couple: /^cc-/.test(id) });
-      await p.waitForSelector('#openBtn'); const closedBad = await problems(p);
+      // measured once the fonts are in and the names have been fitted (as in section 1)
+      await p.waitForSelector('#openBtn'); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300); const closedBad = await problems(p);
       await p.click('#openBtn'); await p.waitForTimeout(150); await p.evaluate(() => document.querySelector('.ix-op-skip')?.click());
       await p.waitForSelector('#opener', { state: 'detached', timeout: 6000 }); await p.evaluate(() => { scrollTo(0, 0); document.querySelectorAll('.reveal').forEach((e) => e.classList.add('in')); }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
       const bad = await problems(p);
