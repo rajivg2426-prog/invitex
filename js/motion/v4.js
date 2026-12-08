@@ -12,7 +12,8 @@
  *
  * Template ids are the existing ones, so nothing else in the app changes. The new artwork is versioned:
  * an invitation shows it only when inv.design.artVersion >= 4 (every invitation created from now on, or
- * one the host switches over in the editor). Invitations published earlier keep their artwork.
+ * one the host switches over in the editor). Invitations from before 4.0 (no artVersion) show it too,
+ * by the owner's decision of 8 Dec 2026; only Artwork: Classic (artVersion 3) keeps the old look.
  * In the host preview, &v4=1 / &v4=0 forces the new / old artwork for side-by-side comparison.
  *
  * Pilots (approved by the owner 8 Dec 2026): Ivory Heirloom, Varmala, Candy Celebration, Executive Reveal.
@@ -163,7 +164,10 @@
     if (FORCE === '0') return false;
     const c = inv.design && inv.design.couple;
     if (c && c.look === 'own' && inv.media && inv.media.couple) return false; // the couple's own cartoon lives in the cartoon scene
-    return Number(inv.design && inv.design.artVersion) >= ART_VERSION;
+    // Owner decision (8 Dec 2026): every invitation so far was a trial, so all of them move to the painted
+    // artwork. Only an invitation whose host picked Artwork: Classic (artVersion 3) keeps the classic look.
+    const v = inv.design && inv.design.artVersion;
+    return v == null || v === '' || Number(v) >= ART_VERSION;
   }
   const url = (t, f) => BASE + t.key + '/' + f;
   const zone = (z) => `top:${z[0]}%;height:${z[1] - z[0]}%;left:${z[2]}%;width:${z[3] - z[2]}%`;
