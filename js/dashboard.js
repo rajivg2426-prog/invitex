@@ -558,6 +558,7 @@
           <a class="btn" target="_blank" rel="noopener" href="${esc(IX.inviteUrl(inv.slug, { print: '1', lang: l === (inv.defaultLang || 'en') ? '' : l }))}">Print / Save as PDF</a></div>
           <p class="tiny muted">In the print dialog choose “Save as PDF”. Turn on “Background graphics” for full colours.</p>
         </div>
+        ${window.IXReel ? reelCardHTML(inv) : ''}
       </div>`;
     body.querySelector('[data-goto=guests]').onclick = () => goTab('guests');
     wireLangPicker(body, () => shareTools(body));
@@ -639,6 +640,106 @@
     body.querySelector('#dlImg').onclick = async () => {
       await paint();
       cv.toBlob((b) => IX.download((inv.slug || 'invitation') + '.png', b), 'image/png');
+    };
+    if (window.IXReel) wireReel(body, inv, { lang: l, link: plainLink, message: () => mp.value, track, touch });
+  }
+
+  /* ---------- Reel video (js/reel.js) ---------- */
+  // A 9:16 video of the invitation for Instagram Reels and WhatsApp Status, made in this browser.
+  const REEL = { seconds: 20, style: '', music: null, stop: null, url: '', abort: null };
+  function reelMusicChoices(inv) {
+    const own = inv.media.music, lib = window.IXLibrary ? IXLibrary.MUSIC : [];
+    const out = [];
+    if (own) out.push({ ref: own, title: (IXLibrary && IXLibrary.find(own) ? IXLibrary.find(own).title : 'Your music') + ' (on your invitation)' });
+    lib.forEach((m) => m.ref !== own && out.push({ ref: m.ref, title: m.title }));
+    out.push({ ref: '', title: 'No music' });
+    return out;
+  }
+  function reelCardHTML(inv) {
+    const photos = IXReel.photosOf(inv).length;
+    if (!REEL.style || (REEL.style !== 'design' && !photos)) REEL.style = photos ? 'slideshow' : 'design';
+    if (REEL.music === null) REEL.music = inv.media.music || '';
+    const opt = (v, cur, label, dis) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}${dis ? ' disabled' : ''}>${esc(label)}</option>`;
+    return `<div class="card stack reel-card" id="reelCard"><h2>Reel video <span class="pill published">New</span></h2>
+      <p class="small muted">A ${REEL.seconds}-second vertical video of your invitation for <b>Instagram Reels</b> and <b>WhatsApp Status</b>, with music. It is made on this device: your photos are not uploaded anywhere.</p>
+      <div class="reel-opts">
+        <div class="field"><label for="reelLen">Length</label><select class="input" id="reelLen">${IXReel.SECONDS.map((n) => opt(n, REEL.seconds, n + ' seconds')).join('')}</select></div>
+        <div class="field"><label for="reelStyle">Style</label><select class="input" id="reelStyle">${Object.entries(IXReel.STYLES).map(([k, v]) => opt(k, REEL.style, v + (k !== 'design' && !photos ? ' (add photos first)' : ''), k !== 'design' && !photos)).join('')}</select></div>
+        <div class="field"><label for="reelMusic">Music</label><select class="input" id="reelMusic">${reelMusicChoices(inv).map((m) => opt(m.ref, REEL.music, m.title)).join('')}</select></div>
+      </div>
+      <div class="reel-stage"><canvas id="reelPrev" width="360" height="640" aria-label="Reel preview"></canvas>
+        <video id="reelVid" playsinline controls hidden aria-label="Your reel video"></video></div>
+      <div class="reel-bar" id="reelBar" hidden><div class="reel-bar-fill" id="reelFill"></div></div>
+      <p class="tiny muted" id="reelStatus" aria-live="polite">${photos ? `Uses ${photos} ${photos === 1 ? 'photo' : 'photos'} from your invitation.` : 'Add a cover or gallery photos to your invitation for a photo reel.'} The preview plays without sound.</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" id="reelMake">Make reel video</button><button class="btn" id="reelCancel" hidden>Cancel</button></div>
+      <div class="row" id="reelDone" style="justify-content:center" hidden>
+        <button class="btn wa" id="reelShare">Share video</button>
+        <button class="btn" id="reelDl">Download video</button>
+        <button class="btn" id="reelCap">Copy caption with link</button></div>
+      <p class="tiny muted">Post the video, then add your invitation link as the caption: Instagram doesn't make links inside reels clickable, so paste it in the caption or your bio. On WhatsApp Status the link in the caption can be tapped.</p>
+    </div>`;
+  }
+  function wireReel(body, inv, o) {
+    const card = body.querySelector('#reelCard'); if (!card) return;
+    const $ = (s) => card.querySelector(s);
+    const prev = $('#reelPrev'), vid = $('#reelVid'), status = $('#reelStatus');
+    let plan = null, result = null, gen = 0;
+    const stopPrev = () => { if (REEL.stop) { REEL.stop(); REEL.stop = null; } };
+    const build = async () => {
+      const my = ++gen; stopPrev();
+      const p = await IXReel.prepare(inv, { lang: o.lang, link: o.link, style: REEL.style, seconds: REEL.seconds, resolve: (r) => H.store.resolveMedia(r) });
+      if (my !== gen || !document.body.contains(prev)) return;
+      plan = p;
+      const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) IXReel.still(prev, plan, plan.scenes[0].dur - 0.2);
+      else REEL.stop = IXReel.preview(prev, plan, () => { if (!document.body.contains(prev)) stopPrev(); });
+    };
+    const reset = () => { result = null; vid.hidden = true; prev.hidden = false; $('#reelDone').hidden = true; if (REEL.url) { URL.revokeObjectURL(REEL.url); REEL.url = ''; } build(); };
+    $('#reelLen').onchange = (e) => { REEL.seconds = +e.target.value; reset(); };
+    $('#reelStyle').onchange = (e) => { REEL.style = e.target.value; reset(); };
+    $('#reelMusic').onchange = (e) => { REEL.music = e.target.value; reset(); };
+    build();
+    const name = () => (inv.slug || 'invitation') + '-reel.' + (result ? result.ext : 'mp4');
+    $('#reelMake').onclick = async () => {
+      if (!plan) await build();
+      stopPrev();
+      const btn = $('#reelMake'), bar = $('#reelBar'), fill = $('#reelFill');
+      btn.disabled = true; bar.hidden = false; $('#reelCancel').hidden = false; $('#reelDone').hidden = true;
+      REEL.abort = new AbortController();
+      $('#reelCancel').onclick = () => REEL.abort && REEL.abort.abort();
+      const t0 = performance.now();
+      try {
+        const music = REEL.music ? await H.store.resolveMedia(REEL.music) : '';
+        result = await IXReel.make(plan, { music, signal: REEL.abort.signal, onProgress: (f, msg) => { fill.style.width = Math.round(f * 100) + '%'; status.textContent = msg + ' ' + Math.round(f * 100) + '%'; } });
+        REEL.url = URL.createObjectURL(result.blob);
+        vid.src = REEL.url; vid.hidden = false; prev.hidden = true;
+        $('#reelDone').hidden = false;
+        const secs = ((performance.now() - t0) / 1000).toFixed(0);
+        status.textContent = `Your ${result.seconds}-second reel is ready (${IX.fmtBytes(result.blob.size)}${result.audio ? ', with music' : ', no sound'}, made in ${secs} s).` +
+          (result.ext !== 'mp4' ? ' This browser can only save WebM videos, which Instagram and WhatsApp may not accept: for an MP4, open InviteX in Chrome, Edge or Safari.' : '');
+        o.track('reel', 'make');
+      } catch (e) {
+        if (e && e.name === 'AbortError') status.textContent = 'Cancelled. Press Make reel video to start again.';
+        else { console.error('Reel failed', e); status.textContent = 'The reel could not be made on this device: ' + (e && e.message ? e.message : e) + '. Try Chrome or Edge, or a shorter reel.'; }
+        build();
+      } finally { btn.disabled = false; bar.hidden = true; $('#reelCancel').hidden = true; REEL.abort = null; }
+    };
+    $('#reelDl').onclick = () => { if (result) { IX.download(name(), result.blob); o.track('reel', 'download'); } };
+    $('#reelCap').onclick = async () => { await IX.copy(o.message()); IX.toast('Caption copied, with your invitation link. Paste it under the video.', 'ok'); };
+    // Phones: the share sheet hands the video and the message (with the link) to WhatsApp or Instagram together.
+    // Computers: the video is saved and the message copied, ready to paste.
+    $('#reelShare').onclick = async () => {
+      if (!result) return;
+      o.track('reel', 'share');
+      const file = typeof File === 'function' ? new File([result.blob], name(), { type: result.type }) : null;
+      if (o.touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await IX.copy(o.message()); } catch (e) { /* clipboard optional */ }
+        try { await navigator.share({ files: [file], text: o.message() }); } catch (e) { /* closed the share sheet */ }
+        return;
+      }
+      IX.download(name(), result.blob);
+      try { await IX.copy(o.message()); } catch (e) { /* */ }
+      IX.toast('Video saved and caption copied. Post the video on Instagram or WhatsApp Status from your phone, and paste the caption with the link.', 'ok', 12000);
     };
   }
 
