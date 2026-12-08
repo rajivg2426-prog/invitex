@@ -77,8 +77,16 @@
 @keyframes rr-cardpush { from { transform: scale(1.06); } to { transform: none; } }
 
 /* painted palace gate on the opening screen: no drawn arch outline over it */
-#opener[data-design="pa-royal-rajasthan"] .pm-arch { display: none; }
-#opener[data-design="pa-royal-rajasthan"] .pm-door { box-shadow: inset 0 0 4cqmin #0005; }
+#opener[data-design^="pa-"] .pm-arch { display: none; }
+#opener[data-design^="pa-"] .pm-door { box-shadow: inset 0 0 4cqmin #0005; }
+
+/* Royal collection cards: light words on a dark painting (Cinematic 3D), light words on the drape below a light plaque (Grand Varmala) */
+.rr-card-dark .rr-card .rr-title.ix-title, .rr-words-dark .rr-cz-words * { text-shadow: 0 1px 3px rgba(0,0,0,.55); }
+.rr-card-dark .rr-card .rr-title.ix-title { text-shadow: 0 0 18px rgba(255,200,110,.35), 0 1px 3px rgba(0,0,0,.6); }
+.rr-k-minimalist-luxury .rr-card .rr-title.ix-title { font-family: 'IX Cormorant SC', 'Cormorant Garamond', var(--f-head); font-weight: 500; font-size: calc(7.4cqw * var(--scale, 1)); letter-spacing: .04em; text-shadow: none; }
+.rr-k-minimalist-luxury .rr-card .rr-title.rr-long { font-size: calc(6cqw * var(--scale, 1)); }
+.rr-k-minimalist-luxury .rr-card .rr-title.rr-xlong { font-size: calc(4.8cqw * var(--scale, 1)); }
+.rr-k-minimalist-luxury .rr-card .rr-line { letter-spacing: .3em; text-transform: uppercase; font-size: 2.6cqw; }
 
 /* ---- calm motion ---- */
 .rr-l, .rr-lantern, .rr-star, .rr-shimmer, .rr-photo { transform-box: view-box; }
@@ -126,3 +134,5 @@ body.pm-d-pa-royal-rajasthan.lang-hi .ix-h2 { font-family: 'IX Tiro Devanagari',
 body.pm-d-pa-royal-rajasthan.lang-pa .ix-h2 { font-family: 'IX Tiro Gurmukhi', var(--f-head); letter-spacing: 0; }
 body.pm-d-pa-royal-rajasthan .ix-btn-primary { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 70%, #fff), var(--gold) 55%, color-mix(in srgb, var(--gold) 80%, #000)); color: var(--on-accent); border: 0; }
 body.is-print .rr-stage { break-inside: avoid; }
+.lang-hi .rr-k-minimalist-luxury .rr-card .rr-title.ix-title, .lang-pa .rr-k-minimalist-luxury .rr-card .rr-title.ix-title { font: 400 calc(7cqw * var(--scale, 1))/1.3 var(--rr-display); letter-spacing: 0; }
+.lang-hi .rr-k-minimalist-luxury .rr-card .rr-line, .lang-pa .rr-k-minimalist-luxury .rr-card .rr-line { letter-spacing: .05em; font-size: 3.4cqw; }

@@ -566,7 +566,7 @@
     const inv = IX.deepClone(W.inv), t = IXT.THEMES[themeId];
     inv.theme = themeId; inv.paletteIndex = pal || 0; inv.design.fonts = { ...t.fonts };
     Object.assign(inv.design, { textColor: '', bgColor: '', accentColor: '', aiArt: '' });
-    if (window.IXHeritage && IXHeritage.is(themeId) && IXHeritage.templateOf(themeId).cards && !inv.design.card) inv.design.card = IXHeritage.CARD_STYLES[0];
+    if (window.IXHeritage && IXHeritage.is(themeId) && IXHeritage.templateOf(themeId).cards) inv.design.card = heritageCard(themeId, inv.design.card);
     inv.media.background = ''; if (inv.calligraphy) inv.calligraphy.active = false;
     withSamples(inv, inv.defaultLang);
     return inv;
@@ -1103,17 +1103,23 @@
   const RR_STYLE_NAMES = { floral: 'Floral portrait', arch: 'Maroon arch', scene: 'Palace arch scene' };
   function styleChooser(inv) {
     if (!window.IXHeritage || !IXHeritage.is(inv.theme) || inv.media.background) return '';
-    const t = IXHeritage.templateOf(inv.theme); if (!t.cards) return '';
+    const t = IXHeritage.templateOf(inv.theme); if (!t.cards || IXHeritage.stylesOf(t).length < 2) return '';
     const cur = inv.design.card || 'scene', thumbs = window.IXHeritageThumbs || {};
-    return `<div class="field"><span class="lbl">Painting style</span><div class="rr-styles" role="radiogroup" aria-label="Painting style">${IXHeritage.CARD_STYLES.map((k) => {
+    return `<div class="field"><span class="lbl">Painting style</span><div class="rr-styles" role="radiogroup" aria-label="Painting style">${IXHeritage.stylesOf(t).map((k) => {
       const src = thumbs[t.key + (k === 'scene' ? '' : ':' + k)] || '';
       return `<button type="button" class="rr-style ${cur === k ? 'on' : ''}" role="radio" aria-checked="${cur === k}" data-rr-card="${k}">${src ? `<img src="${src}" alt="" loading="lazy">` : ''}<span>${RR_STYLE_NAMES[k]}</span></button>`;
     }).join('')}</div></div>`;
   }
+  // Keep the host's painting style when the new design has it, otherwise start on the design's first style.
+  // (An invitation made before the styles existed has no style and keeps the palace arch scene.)
+  function heritageCard(id, cur) {
+    const st = IXHeritage.stylesOf(IXHeritage.templateOf(id));
+    return st.includes(cur) ? cur : st[0];
+  }
   function setTheme(id) {
     const t = IXT.THEMES[id];
     W.inv.theme = id; W.inv.paletteIndex = 0;
-    if (window.IXHeritage && IXHeritage.is(id) && IXHeritage.templateOf(id).cards && !W.inv.design.card) W.inv.design.card = IXHeritage.CARD_STYLES[0];
+    if (window.IXHeritage && IXHeritage.is(id) && IXHeritage.templateOf(id).cards) W.inv.design.card = heritageCard(id, W.inv.design.card);
     W.inv.design.fonts = { ...t.fonts };
     Object.assign(W.inv.design, { textColor: '', bgColor: '', accentColor: '' });
   }

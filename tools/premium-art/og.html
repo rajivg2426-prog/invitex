@@ -11,6 +11,8 @@ body{display:flex;align-items:center;background-image:repeating-linear-gradient(
 .t p{margin:0;font:34px 'TD';color:#d9ae4e}.t h1{margin:18px 0 6px;font:600 92px/1 'SC';letter-spacing:.04em}.t i{display:block;font:64px 'GV';color:#d9ae4e}
 </style></head><body><div id="a"></div><div class="t"><p>॥ शुभ विवाह ॥</p><h1>You're<br>invited</h1><i>tap to open</i></div>
 <script src="../../js/motion/heritage-thumbs.js"></script><script src="../../js/motion/heritage.js"></script>
-<script>const t=IXHeritage.TEMPLATES['royal-rajasthan'];const card=new URLSearchParams(location.search).get('card')||'';
-document.getElementById('a').innerHTML=IXHeritage.heroFor(t,t.palettes[0],card==='scene'?'':card,'og');</script>
+<script>const q=new URLSearchParams(location.search),t=IXHeritage.TEMPLATES[q.get('t')||'royal-rajasthan'],card=q.get('card')||'',p=t.palettes[0];
+document.getElementById('a').innerHTML=IXHeritage.heroFor(t,p,card==='scene'?'':card,'og');
+// the Royal collection: the design's own colours and blessing line
+if(t.cardStyles){document.body.style.backgroundColor=p.bg;document.querySelector('.t').style.color=p.text;document.querySelectorAll('.t p,.t i').forEach((e)=>e.style.color=p.gold||p.accent);document.querySelector('.t p').textContent=t.line.hi;}</script>
 </body></html>

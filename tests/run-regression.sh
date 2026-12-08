@@ -72,6 +72,8 @@ case $GROUP in
     run "caricature-e2e.js ($BROWSER)" node tests/caricature-e2e.js "tests/e2e-output/caricature-$BROWSER"
     # InviteX 3.2 premium artistic pilot: Royal Rajasthan Heritage (layers, en/hi/pa, long names, own photo and colour, reduced motion, editor, publish + RSVP + QR), with a recording
     run "heritage-e2e.js ($BROWSER)" env RECORD=1 node tests/heritage-e2e.js "tests/e2e-output/heritage-$BROWSER"
+    # InviteX 3.2 Royal collection: the pilot + five painted designs (doors, painted card, live words in en/hi/pa, long names, photo, share card, reduced motion, editor)
+    run "royal-collection-e2e.js ($BROWSER, six designs)" node tests/royal-collection-e2e.js "tests/e2e-output/royal-collection-$BROWSER"
     # check-in QR scanner: real InviteX passes through ZXing/jsQR, photo upload, Undo; live fake camera in Chromium
     run "qr-checkin-e2e.js ($BROWSER)" node tests/qr-checkin-e2e.js "tests/e2e-output/qr-checkin-$BROWSER"
     # check-in in online mode: real supabase-js + real database rules in a throwaway PostgreSQL, with network delay

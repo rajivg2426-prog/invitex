@@ -1,6 +1,6 @@
 # Premium Artistic templates (InviteX 3.2)
 
-Layered, illustrated wedding invitations. The pilot is **Royal Rajasthan Heritage** (`pa-royal-rajasthan`). The other five approved concepts (Cinematic 3D, Watercolour Garden, Vintage Scooter, Grand Varmala, Minimalist Luxury) follow the same pattern after the pilot is approved. Their concept art is in [`premium-concepts/`](premium-concepts/).
+Layered, illustrated wedding invitations. The pilot is **Royal Rajasthan Heritage** (`pa-royal-rajasthan`). The other five approved concepts (Cinematic 3D, Watercolour Garden, Vintage Scooter, Grand Varmala, Minimalist Luxury) are now built as painted cards too: see *Royal collection* at the end. Their concept art is in [`premium-concepts/`](premium-concepts/).
 
 ## What the host gets
 
@@ -88,3 +88,21 @@ A host's invitation uses a card when `inv.design.card` is `floral` or `arch`; in
 - Gallery tiles show the floral card. The share card and the WhatsApp link preview follow the host's style (`og-floral.jpg`, `og-arch.jpg`, `og.jpg`); print uses the chosen card.
 - The opening gate is an AI-painted pair of palace doors (maroon and gilded, elephants, peacocks, mirror work, marigold toran), split down the centre: `img/premium/royal-rajasthan-gate/{left,right}.webp` (`tools/premium-art/ai/build-gate.sh`). The swing animation is unchanged.
 - Rebuild the small pictures with `tools/premium-art/ai/build-cards.sh` and `set-thumb.py`.
+
+### Royal collection: five more painted designs (8 Dec 2026)
+
+Approved by the owner with a hard cap of $5 for this batch. Ten pictures were made (`IX_AI_BATCH=royal5`, high quality): **$0.64** in total, recorded call by call in `tools/premium-art/ai/spend-log.json`. The generator refuses any call that could take the batch over its cap (`IX_AI_BATCH_CAP`, default $5) and now counts the committed ledger, so earlier spend always counts.
+
+| Design | id | Card | Opening doors |
+|---|---|---|---|
+| Cinematic 3D Wedding | `pa-cinematic-3d` | 3D film-style couple under a fairy-light mandap at night, marigolds, diyas, bokeh; dark glass plaque | midnight-teal velvet curtains with fairy lights |
+| Watercolour Garden Romance | `pa-watercolour-garden` | watercolour couple in a wreath of roses, peonies and eucalyptus; ribbon banner | rose-covered white garden gate |
+| Vintage Scooter Love Story | `pa-vintage-scooter` | retro film-poster couple on a mint scooter, sunburst sunset; ticket plaque | painted mint and mustard garage doors with a marigold toran |
+| Grand Varmala Celebration | `pa-grand-varmala` | the varmala moment on a stage of marigold strands and fuchsia drapes, falling petals; gold plaque | fuchsia silk stage curtains with marigold strands |
+| Contemporary Minimalist Luxury | `pa-minimalist-luxury` | embossed gold-foil line portrait on ivory cotton paper; blind-embossed panel | ivory paper doors with a gold-foil seal |
+
+- Every card uses the layout of the approved floral card: the couple above, a blank plaque for the blessing line and the names, a blank area for the message, family line, date and venue. All of those words are live text (typed in step 2 or on the preview, in English, हिन्दी and ਪੰਜਾਬੀ). Nothing is written in the pictures.
+- Each design has one painting style (`cardStyles: ['painted']`), so step 1 shows no style picker. Two colourways each colour the rest of the invitation. The host's own photo still replaces the painting.
+- Files: `img/premium/royal-collection/<key>.webp` (930×1395), `<key>-gate-{left,right}.webp`, `<key>-og.jpg` (link preview), and `'<key>:painted'` in `js/motion/heritage-thumbs.js` for tiles, the share card and print. Rebuild with `tools/premium-art/ai/build-royal-collection.sh <key> <card.png> <gate.png> …`.
+- Fix for all painted cards (Royal Rajasthan included): the names zone is now measured on the painting, not on the whole card, so a long message no longer pushes the names out of the plaque and over the message.
+- Tests: `tests/royal-collection-e2e.js` (six designs: registration, pictures, doors, live words in three languages, edit on the preview, long names, photo, share card, reduced motion, editor), in `tests/run-regression.sh` for Chromium and WebKit. Before/after pictures: `docs/royal-collection/`.

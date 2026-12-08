@@ -255,8 +255,273 @@
    },
    "usd": 0.0424,
    "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:01:16.408Z",
+   "name": "cinematic-card",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "cinematic-card-high-1796731276397-0.png",
+    "cinematic-card-high-1796731276404-1.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 704,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 704
+    },
+    "output_tokens": 2744,
+    "output_tokens_details": {
+     "image_tokens": 2744,
+     "text_tokens": 0
+    },
+    "total_tokens": 3448
+   },
+   "usd": 0.0858,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:01:55.867Z",
+   "name": "watercolour-card",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "watercolour-card-high-1796731315859-0.png",
+    "watercolour-card-high-1796731315863-1.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 590,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 590
+    },
+    "output_tokens": 2744,
+    "output_tokens_details": {
+     "image_tokens": 2744,
+     "text_tokens": 0
+    },
+    "total_tokens": 3334
+   },
+   "usd": 0.0853,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:02:34.963Z",
+   "name": "scooter-card",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "scooter-card-high-1796731354945-0.png",
+    "scooter-card-high-1796731354956-1.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 652,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 652
+    },
+    "output_tokens": 2744,
+    "output_tokens_details": {
+     "image_tokens": 2744,
+     "text_tokens": 0
+    },
+    "total_tokens": 3396
+   },
+   "usd": 0.0856,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:03:14.191Z",
+   "name": "varmala-card",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "varmala-card-high-1796731394179-0.png",
+    "varmala-card-high-1796731394186-1.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 662,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 662
+    },
+    "output_tokens": 2744,
+    "output_tokens_details": {
+     "image_tokens": 2744,
+     "text_tokens": 0
+    },
+    "total_tokens": 3406
+   },
+   "usd": 0.0856,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:03:49.821Z",
+   "name": "minimal-card",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "minimal-card-high-1796731429808-0.png",
+    "minimal-card-high-1796731429816-1.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 554,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 554
+    },
+    "output_tokens": 2744,
+    "output_tokens_details": {
+     "image_tokens": 2744,
+     "text_tokens": 0
+    },
+    "total_tokens": 3298
+   },
+   "usd": 0.0851,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:04:43.982Z",
+   "name": "cinematic-gate",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 1,
+   "files": [
+    "cinematic-gate-high-1796731483976-0.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 145,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 145
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 1517
+   },
+   "usd": 0.0419,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:05:22.569Z",
+   "name": "watercolour-gate",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 1,
+   "files": [
+    "watercolour-gate-high-1796731522559-0.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 146,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 146
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 1518
+   },
+   "usd": 0.0419,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:05:57.907Z",
+   "name": "scooter-gate",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 1,
+   "files": [
+    "scooter-gate-high-1796731557899-0.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 153,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 153
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 1525
+   },
+   "usd": 0.0419,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:06:27.493Z",
+   "name": "varmala-gate",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 1,
+   "files": [
+    "varmala-gate-high-1796731587487-0.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 143,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 143
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 1515
+   },
+   "usd": 0.0419,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T12:06:54.760Z",
+   "name": "minimal-gate",
+   "quality": "high",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 1,
+   "files": [
+    "minimal-gate-high-1796731614756-0.png"
+   ],
+   "batch": "royal5",
+   "usage": {
+    "input_tokens": 147,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 147
+    },
+    "output_tokens": 1372,
+    "output_tokens_details": {
+     "image_tokens": 1372,
+     "text_tokens": 0
+    },
+    "total_tokens": 1519
+   },
+   "usd": 0.0419,
+   "priced": "from usage"
   }
  ],
- "note": "All successful calls. usd priced from the API usage report (image output $30/M tokens, text input $5/M). Rev 3: background-high-1796653925025-0.png, couple-high-1796653959378-0.png. Rev 4 cards (owner approved $0.50): card-floral-high-1796693828473-0.png, card-arch-high-1796693865276-0.png. Rev 4b gate (owner approved $0.25): gate-high-1796695099061-0.png.",
- "totalUSD": 0.5199
+ "note": "All successful calls. usd priced from the API usage report (image output $30/M tokens, text input $5/M). Rev 3: background-high-1796653925025-0.png, couple-high-1796653959378-0.png. Rev 4 cards (owner approved $0.50): card-floral-high-1796693828473-0.png, card-arch-high-1796693865276-0.png. Rev 4b gate (owner approved $0.25): gate-high-1796695099061-0.png. Royal collection batch 'royal5' (owner approved 8 Dec 2026, hard cap $5): 10 calls, $0.6369. Chosen: cinematic-card-high-1796731276397-0, watercolour-card-high-1796731315859-0, scooter-card-high-1796731354956-1, varmala-card-high-1796731394179-0, minimal-card-high-1796731429808-0, and the five *-gate-high pictures.",
+ "totalUSD": 1.1568
 }

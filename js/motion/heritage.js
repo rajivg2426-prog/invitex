@@ -76,7 +76,7 @@
       // painted artwork (the default): one painted background (palace, lake, terrace) + a see-through couple
       painted: { dir: 'royal-rajasthan-painted', layers: ['scene', 'couple'], shimmerY: [272, 280, 288, 296] },
       // Revision 4: complete painted cards in the owner's two reference formats (text-free; the words
-      // are laid on top as live text). Zones are % of the card (2:3): [top, bottom, left, right].
+      // are laid on top as live text). Zones are % of the painting (2:3): [top, bottom, left, right]; the words zone grows downwards, so a long message makes the card taller without moving the names out of their plaque.
       cards: {
         floral: {
           name: 'Floral portrait', file: 'royal-rajasthan-cards/floral.webp', ink: '#6e1424', gold: '#9a6a22', base: '#f5d8b5',
@@ -92,7 +92,75 @@
         },
       },
     },
+    /* Royal collection (8 Dec 2026): five more designs, each one complete painted card in the format of
+     * the Royal Rajasthan floral card (couple above, a blank plaque for the names, a blank area for the
+     * message, date and venue) and its own painted opening doors. All words stay live text. */
+    'cinematic-3d': collection('cinematic-3d', 'Cinematic 3D Wedding', ['luxury', 'modern', 'traditional'],
+      'A 3D film-style bride and groom under a fairy-light mandap at night, with marigolds, diyas and golden bokeh.',
+      'cinematic 3d film movie night mandap fairy lights bokeh marigold diya teal navy pink sherwani lehenga glow premiere',
+      { en: 'Two families present', hi: 'दो परिवार प्रस्तुत करते हैं', pa: 'ਦੋ ਪਰਿਵਾਰ ਪੇਸ਼ ਕਰਦੇ ਹਨ' },
+      { script: 'Great Vibes', head: 'Cormorant Garamond', body: 'Lora' },
+      [{ name: 'Midnight Teal', bg: '#0b2a2e', bg2: '#11393e', text: '#f6e7c4', muted: '#d9c08b', accent: '#e2b85c', accent2: '#123f45', gold: '#e2b85c', onAccent: '#0b2a2e' },
+        { name: 'Rose Premiere', bg: '#2a0f1f', bg2: '#3c1730', text: '#f9e4e6', muted: '#e5b9c2', accent: '#e8a0b4', accent2: '#5a1e3c', gold: '#e2b85c', onAccent: '#2a0f1f' }],
+      { file: 'cinematic-3d.webp', ink: '#fbe9bf', gold: '#e9c06a', base: '#0d2f33', dark: true,
+        alt: 'Painting in a 3D film style: a smiling bride and groom hold hands under a mandap of fairy lights and marigolds at night; below them an empty dark plaque and a night area with diyas and bokeh.',
+        names: [55.5, 68.5, 10, 90], words: [70.5, 14, 86], lamps: [[4, 46, 0.8], [96, 46, 0.8], [7, 92, 0.7], [46, 95, 0.6], [92, 90, 0.7]] },
+      { scene: 'palace-doors', duration: 2600 }, { kind: 'sparkles', density: 8, colors: ['gold', 'accent'] }),
+    'watercolour-garden': collection('watercolour-garden', 'Watercolour Garden Romance', ['floral', 'minimal', 'modern'],
+      'A soft watercolour bride and groom in a wreath of blush roses, peonies and eucalyptus.',
+      'watercolour watercolor garden romance floral flowers rose roses peony eucalyptus pastel blush sage painted botanical wreath',
+      { en: 'Together with their families', hi: 'अपने परिवारों के साथ', pa: 'ਆਪਣੇ ਪਰਿਵਾਰਾਂ ਨਾਲ' },
+      { script: 'Allura', head: 'Cormorant Garamond', body: 'Lora' },
+      [{ name: 'Blush & Sage', bg: '#fbf6f1', bg2: '#f3e6df', text: '#4b3a3a', muted: '#7d6a66', accent: '#7f9c86', accent2: '#e9c6c6', gold: '#b48a5a', onAccent: '#fff' },
+        { name: 'Peach Garden', bg: '#fdf4ec', bg2: '#f7e2d2', text: '#523a2e', muted: '#866b5d', accent: '#c98667', accent2: '#e7cdb9', gold: '#b48a5a', onAccent: '#fff' }],
+      { file: 'watercolour-garden.webp', ink: '#5b3a3c', gold: '#9c7448', base: '#fbf8f4',
+        alt: 'Watercolour painting: a smiling bride and groom hold hands inside a wreath of pink roses, peonies and eucalyptus; below them an empty ribbon banner and white paper with roses at the corners.',
+        names: [50.5, 65, 12, 88], words: [67, 16, 84], lamps: [] },
+      { scene: 'palace-doors', duration: 2600 }, { kind: 'petals', density: 6, colors: ['accent2', 'accent'] }),
+    'vintage-scooter': collection('vintage-scooter', 'Vintage Scooter Love Story', ['vintage', 'fun', 'modern'],
+      'A retro film-poster painting of the bride and groom riding a vintage scooter into a sunburst sunset.',
+      'vintage scooter retro bollywood poster sunburst sunset ride love story road trip halftone mustard orange teal punjabi pagg marigold fun',
+      { en: 'Chalo, ek lambi sawaari pe…', hi: 'चलो, एक लंबी सवारी पे…', pa: 'ਵਿਆਹ ਦਾ ਸੱਦਾ' },
+      { script: 'Kaushan Script', head: 'Baloo 2', body: 'Lora' },
+      [{ name: 'Sunset Poster', bg: '#f6e7c8', bg2: '#efd6a6', text: '#4a2412', muted: '#7a4a2a', accent: '#d9532a', accent2: '#3f8f86', gold: '#c98a1e', onAccent: '#fff' },
+        { name: 'Teal Road', bg: '#16393a', bg2: '#1f4a4a', text: '#fbe9c8', muted: '#e1c79a', accent: '#f08a3c', accent2: '#3f8f86', gold: '#e8b34a', onAccent: '#16393a' }],
+      { file: 'vintage-scooter.webp', ink: '#5a2410', gold: '#b5521f', base: '#f6e3b9',
+        alt: 'Retro poster painting: the groom in a red turban and sunglasses rides a mint vintage scooter with the bride waving behind him, a big orange sunset and hills behind; below them an empty ticket-shaped plaque and cream paper with marigold strings.',
+        names: [56, 69, 10, 90], words: [71, 15, 85], lamps: [] },
+      { scene: 'palace-doors', duration: 2400 }, { kind: 'confetti', density: 6, colors: ['accent', 'gold'] }),
+    'grand-varmala': collection('grand-varmala', 'Grand Varmala Celebration', ['royal', 'traditional', 'luxury'],
+      'A richly painted varmala moment on a grand stage of marigold strands, fuchsia drapes and falling rose petals.',
+      'grand varmala jaimala jaymala garland stage marigold fuchsia magenta drapes spotlight petals bride groom red lehenga celebration shaadi',
+      { en: '॥ Jaimala ॥', hi: '॥ जयमाला ॥', pa: '॥ ਜੈਮਾਲਾ ॥' },
+      { script: 'Great Vibes', head: 'Playfair Display', body: 'Lora' },
+      [{ name: 'Fuchsia Stage', bg: '#3d0a24', bg2: '#56102f', text: '#fbe6cf', muted: '#ecc79a', accent: '#f2a531', accent2: '#8a1442', gold: '#e9b44c', onAccent: '#3d0a24' },
+        { name: 'Marigold Night', bg: '#2a1206', bg2: '#3d1c0b', text: '#fde9c7', muted: '#eac28d', accent: '#f39a1e', accent2: '#a3123c', gold: '#e9b44c', onAccent: '#2a1206' }],
+      { file: 'grand-varmala.webp', ink: '#6e1430', gold: '#9a6a22', base: '#8a1442', wink: '#fff1d6', wgold: '#f4c35c',
+        alt: 'Painting: on a stage hung with marigold strands and fuchsia drapes, the bride places a marigold and rose garland on the smiling groom as rose petals fall; below them an empty gold-edged plaque and a fuchsia drape with diyas.',
+        names: [52.5, 68, 12, 88], words: [71, 14, 86], lamps: [[5, 96, 0.7], [47, 95, 0.7], [94, 96, 0.7]] },
+      { scene: 'palace-doors', duration: 2600 }, { kind: 'petals', density: 9, colors: ['accent2', 'accent'] }),
+    'minimalist-luxury': collection('minimalist-luxury', 'Contemporary Minimalist Luxury', ['minimal', 'modern', 'luxury'],
+      'An embossed gold-foil line portrait of the bride and groom on warm ivory cotton paper, with calm white space.',
+      'minimalist minimal contemporary modern luxury gold foil line art embossed ivory cotton paper elegant simple clean profile portrait',
+      { en: 'The wedding of', hi: 'शुभ विवाह', pa: 'ਸ਼ੁਭ ਵਿਆਹ' },
+      { script: 'Great Vibes', head: 'Cormorant Garamond', body: 'Inter' },
+      [{ name: 'Ivory & Gold', bg: '#f5efe4', bg2: '#ece3d3', text: '#2b2620', muted: '#6b6255', accent: '#1f1c18', accent2: '#d8c7a4', gold: '#b08d4c', onAccent: '#f5efe4' },
+        { name: 'Black Tie', bg: '#17150f', bg2: '#24211a', text: '#f3ead8', muted: '#c9bd9f', accent: '#c9a45c', accent2: '#3a342a', gold: '#c9a45c', onAccent: '#17150f' }],
+      { file: 'minimalist-luxury.webp', ink: '#3a2e1c', gold: '#9a7a3c', base: '#efe6d6',
+        alt: 'Gold-foil line drawing on ivory paper: the bride and groom in profile, foreheads almost touching, inside a thin gold circle; below them an empty embossed panel and plain paper.',
+        names: [55.5, 68.5, 8, 92], words: [71, 12, 88], lamps: [] },
+      { scene: 'palace-doors', duration: 2400 }, { kind: 'sparkles', density: 4, colors: ['gold'] }),
   };
+  function collection(key, name, styles, description, tags, line, fonts, palettes, card, opener, ambient) {
+    return {
+      id: 'pa-' + key, key, name, style: 'Premium artistic', styles, occasions: ['wedding', 'engagement', 'reception', 'anniversary'],
+      description, tags: 'premium artistic painted royal collection ' + tags, line, fonts, palettes,
+      alt: card.alt, opener, ambient, music: 'shehnai-welcome',
+      cards: { painted: Object.assign({ name: 'Painted card' }, card, { file: 'royal-collection/' + card.file }) },
+      cardStyles: ['painted'],
+      gate: { left: 'img/premium/royal-collection/' + key + '-gate-left.webp', right: 'img/premium/royal-collection/' + key + '-gate-right.webp' },
+    };
+  }
   const BY_ID = {};
   Object.values(TEMPLATES).forEach((t) => { BY_ID[t.id] = t; });
   const templateOf = (themeId) => BY_ID[themeId] || null;
@@ -102,7 +170,9 @@
   // Card formats: the host's choice (inv.design.card) or, in the host preview only, &card=floral|arch.
   const CARD_PREVIEW = (() => { try { const q = new URLSearchParams(location.search); return q.get('preview') === '1' ? (q.get('card') || '') : ''; } catch (e) { return ''; } })();
   const VECTOR_PREVIEW = (() => { try { const q = new URLSearchParams(location.search); return q.get('preview') === '1' && q.get('art') === 'vector'; } catch (e) { return false; } })();
-  const thumbURL = (t) => (window.IXHeritageThumbs && IXHeritageThumbs[t.key]) || layerURL(t, 'thumb', true);
+  const TH = () => window.IXHeritageThumbs || {};
+  // painted-card designs of the Royal collection have no separate scene: their small picture is the card
+  const thumbURL = (t) => TH()[t.key] || (t.cardStyles ? TH()[t.key + ':' + t.cardStyles[0]] || BASE + t.cards[t.cardStyles[0]].file : layerURL(t, 'thumb', true));
 
   /* The artwork as one responsive SVG.
    * mode 'live'  (guest page): separate WebP layers + animated SVG pieces.
@@ -187,7 +257,10 @@
   /* Still picture of one style, for gallery tiles, the share card, print and link previews:
    * a painted card ('floral' | 'arch') on the colourway's background, or the arch scene ('' / 'scene'). */
   const CARD_STYLES = ['floral', 'arch', 'scene'];
+  // the painting styles a host can pick for one design (Royal Rajasthan: three; the Royal collection: one)
+  const stylesOf = (t) => (t && t.cardStyles) || CARD_STYLES;
   function heroFor(t, p, card, uid, o) {
+    if (t.cardStyles && !(t.cards && t.cards[card])) card = t.cardStyles[0];
     const c = t.cards && t.cards[card];
     if (!c) return artSVG(t, p, { mode: 'thumb', uid: uid || 'rrt' });
     const src = (window.IXHeritageThumbs && IXHeritageThumbs[t.key + ':' + card]) || BASE + c.file;
@@ -212,10 +285,12 @@
   // and a marigold toran), split down the centre. Each door keeps its seam edge and the top of the arch;
   // a narrow phone crops the outer pillars. The drawn doors below stay as the fallback for other templates.
   const GATE = { left: BASE + 'royal-rajasthan-gate/left.webp', right: BASE + 'royal-rajasthan-gate/right.webp' };
-  function gateSVG(p, right) {
+  const gateOf = (t) => (t && t.gate) || GATE;
+  function gateSVG(p, right, t) {
+    const gt = gateOf(t);
     return `<svg viewBox="0 0 512 1536" preserveAspectRatio="${right ? 'xMinYMin' : 'xMaxYMin'} slice" ${X} aria-hidden="true">
       <rect width="512" height="1536" fill="${p.accent2 || '#5a1018'}"/>
-      <image href="${esc(right ? GATE.right : GATE.left)}" x="0" y="0" width="512" height="1536" preserveAspectRatio="none"/>
+      <image href="${esc(right ? gt.right : gt.left)}" x="0" y="0" width="512" height="1536" preserveAspectRatio="none"/>
       <rect x="${right ? 0 : 506}" y="0" width="6" height="1536" fill="#000" opacity=".28"/>
     </svg>`;
   }
@@ -253,16 +328,17 @@
     const z = c.names, w = c.words;
     const n = String(o.title || '').length, fit = n > 30 ? ' rr-xlong' : n > 18 ? ' rr-long' : '';
     const lamps = c.lamps.map(([x, y, s], i) => `<span class="rr-lamp" style="left:${x}%;top:${y}%;--s:${s};--i:${i}"></span>`).join('');
-    return `<section class="ix-hero rr-hero rr-cardhero rr-card-${key}" id="sec-opening" aria-label="${esc(o.title)}">
+    const wv = (c.wink ? `--ink:${c.wink};` : '') + (c.wgold ? `--cgold:${c.wgold};` : '');
+    return `<section class="ix-hero rr-hero rr-cardhero rr-card-${key} rr-k-${t.key}${c.dark ? ' rr-card-dark' : ''}${c.wink ? ' rr-words-dark' : ''}" id="sec-opening" aria-label="${esc(o.title)}">
       <div class="rr-card" style="--ink:${c.ink};--cgold:${c.gold};--base:${c.base}"><div class="rr-card-in">
         <img class="rr-card-art" src="${esc(BASE + c.file)}" alt="${esc(c.alt)}" decoding="async" fetchpriority="high">
         <div class="rr-lamps" aria-hidden="true">${lamps}</div>
-        <div class="rr-cz-names" style="top:${z[0]}%;height:${z[1] - z[0]}%;left:${z[2]}%;right:${100 - z[3]}%">
+        <div class="rr-cz-names" style="top:${f1(z[0] * 1.5)}cqw;height:${f1((z[1] - z[0]) * 1.5)}cqw;left:${z[2]}%;right:${100 - z[3]}%">
           ${o.greet || ''}
           <p class="rr-line"${o.edLine || ''}>${esc(line)}</p>
           <h1 class="ix-title rr-title${fit}"${o.edTitle || ''}>${esc(o.title).replace(/&amp;/g, '<span class="rr-amp">&amp;</span>')}</h1>
         </div>
-        <div class="rr-cz-words" style="--top:${w[0]};margin-left:${w[1]}%;margin-right:${100 - w[2]}%">
+        <div class="rr-cz-words" style="${wv}--top:${w[0]};margin-left:${w[1]}%;margin-right:${100 - w[2]}%">
           ${o.sub || o.edSub ? `<p class="rr-sub"${o.edSub || ''}>${esc(o.sub)}</p>` : ''}
           <div class="rr-details">${o.details || ''}</div>
         </div>
@@ -270,7 +346,11 @@
       ${o.scroll || ''}
     </section>`;
   }
-  const cardOf = (t, o) => { const k = o.card !== undefined ? o.card : CARD_PREVIEW; return !o.photo && t.cards && t.cards[k] ? k : ''; };
+  const cardOf = (t, o) => {
+    const k = o.card !== undefined ? o.card : CARD_PREVIEW;
+    if (o.photo || !t.cards) return '';
+    return t.cards[k] ? k : t.cardStyles ? t.cardStyles[0] : '';
+  };
 
   function heroHTML(o) {
     const t = templateOf(o.themeId); if (!t) return '';
@@ -302,16 +382,16 @@
         fonts: t.fonts, palettes: t.palettes,
         art: {
           // gallery tiles and the default share picture show the first style (the floral card)
-          hero: (p) => heroFor(t, p, t.cards ? CARD_STYLES[0] : '', 'rrt'),
+          hero: (p) => heroFor(t, p, t.cards ? stylesOf(t)[0] : '', 'rrt'),
           scene: (p) => `<svg viewBox="40 60 310 470" preserveAspectRatio="xMidYMid slice" ${X} aria-hidden="true"><rect x="40" y="60" width="310" height="470" fill="${p.bg}"/><image href="${esc(thumbURL(t))}" x="40" y="60" width="310" height="470" preserveAspectRatio="none" opacity="0.92"/></svg>`,
-          divider: dividerSVG, corner: cornerSVG, door: gateSVG,
+          divider: dividerSVG, corner: cornerSVG, door: (p, right) => gateSVG(p, right, t),
         },
         opener: t.opener, ambient: t.ambient, reveal: 'rise', heroPlace: 'center',
       }, { source: 'house' });
     });
   }
 
-  window.IXHeritage = { TEMPLATES, is, templateOf, artSVG, heroHTML, layerURL, shade, VECTOR_PREVIEW, CARD_PREVIEW, CARD_STYLES, heroFor, GATE };
+  window.IXHeritage = { TEMPLATES, is, templateOf, artSVG, heroHTML, layerURL, shade, VECTOR_PREVIEW, CARD_PREVIEW, CARD_STYLES, stylesOf, heroFor, GATE, gateOf };
   // fetch the gate early: it is the first thing a guest sees
   if (typeof Image !== 'undefined' && typeof location !== 'undefined' && /invite/.test(location.pathname)) [GATE.left, GATE.right].forEach((u) => { const im = new Image(); im.src = u; });
 })();

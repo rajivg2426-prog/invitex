@@ -123,6 +123,10 @@ ok('default picture is small enough for WhatsApp (under 300 KB)', fs.statSync(ne
     const c = buildMeta({ status: 'ok', invitation: { ...rr, design: { card } } }, 'https://invitex.pages.dev/invite?i=aanya-vihaan');
     ok(`Royal Rajasthan ${card} card gets its own preview picture`, c.image === `https://invitex.pages.dev/img/premium/royal-rajasthan/og-${card}.jpg` && fs.existsSync(new URL(`../img/premium/royal-rajasthan/og-${card}.jpg`, import.meta.url)), c.image);
   }
+  for (const k of ['cinematic-3d', 'watercolour-garden', 'vintage-scooter', 'grand-varmala', 'minimalist-luxury']) {
+    const c = buildMeta({ status: 'ok', invitation: { ...rr, theme: 'pa-' + k, design: { card: 'painted' } } }, 'https://invitex.pages.dev/invite?i=aanya-vihaan');
+    ok(`Royal collection ${k} gets its own preview picture`, c.image === `https://invitex.pages.dev/img/premium/royal-collection/${k}-og.jpg` && fs.existsSync(new URL(`../img/premium/royal-collection/${k}-og.jpg`, import.meta.url)) && /painted bride and groom/.test(c.imageAlt), c.image);
+  }
   const w = buildMeta({ status: 'ok', invitation: { ...rr, media: { cover: inv.media.cover } } }, 'https://invitex.pages.dev/invite?i=aanya-vihaan');
   ok('…but the host’s own photo still comes first', w.image === inv.media.cover, w.image);
 }
