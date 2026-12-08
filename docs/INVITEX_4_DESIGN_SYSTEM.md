@@ -110,6 +110,9 @@ invitations on the painted artwork, so a tile is never blank.
 ## Rollback
 
 * One invitation: Editor → Look & sections → Artwork → *Classic*, then Update published invitation.
+* Since 8 Dec 2026 (owner decision, all earlier invitations were trials) invitations with no `artVersion`
+  also show the painted artwork; to return them all to the classic look, make `IXV4.active()` treat a
+  missing `artVersion` as 3 again.
 * All new invitations: set `artVersion: 3` in `js/store.js` (`newInvitation`) or remove `js/motion/v4.js`
   from `invite.html`; `IXV4.active()` then returns false everywhere and the classic artwork shows.
 * Phase A fixes: revert `css/design-system.css` and the `IXDS` calls in `js/invite.js`; they do not change

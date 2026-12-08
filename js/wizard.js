@@ -595,7 +595,7 @@
       const picked = g.cmp.includes(id), full = g.cmp.length >= 3 && !picked;
       return `<article class="design-tile ${on ? 'on' : ''} ${G.isPremium(id) ? 'premium' : ''}" aria-label="${esc(t.name)} design${G.isPremium(id) ? ', premium animated' : ''}">${G.isPremium(id) ? '<span class="dp-premium">✦ Premium animated</span>' : ''}
         <button type="button" class="design-pick ${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-theme-pick="${id}" ${pal != null ? `data-pal-pick="${pal}"` : ''} aria-describedby="dd-${id}">
-          <span class="dp-visual">${window.IXV4 && IXV4.is(id) && Number(inv.design && inv.design.artVersion) >= IXV4.ART_VERSION ? IXV4.tileHTML(id, { title: name }) : G.isPremium(id) ? IXMotion.miniStage(id, { palette: t.palettes[pal != null ? pal : on ? inv.paletteIndex : 0] || t.palettes[0], title: name }) : miniCard(id, inv, name, pal != null ? pal : on ? inv.paletteIndex : 0)}<span class="dp-visual-hint">Preview card</span></span>
+          <span class="dp-visual">${window.IXV4 && IXV4.active(Object.assign({}, inv, { theme: id })) ? IXV4.tileHTML(id, { title: name }) : G.isPremium(id) ? IXMotion.miniStage(id, { palette: t.palettes[pal != null ? pal : on ? inv.paletteIndex : 0] || t.palettes[0], title: name }) : miniCard(id, inv, name, pal != null ? pal : on ? inv.paletteIndex : 0)}<span class="dp-visual-hint">Preview card</span></span>
           <span class="dp-name">${esc(t.name.replace(' (blank)', ''))}<span class="dp-style">${esc(meta.style || '')}</span><span class="dp-desc" id="dd-${id}">${esc(G.DESC[id] || '')}</span>${id === cat.theme ? '<small>Best for ' + esc(cat.name) + '</small>' : ''}</span>
           ${on ? '<span class="dp-badge sel">✓ Selected</span>' : ''}</button>
         <div class="dp-card-actions">
@@ -1644,7 +1644,7 @@
     const sample = { script: M.txt(inv, inv.defaultLang, 'title') || 'Aarav & Diya', head: (inv.events[0] && inv.events[0].name) || 'Wedding Ceremony', body: 'Join us to celebrate' };
     const sel = (k, list) => `<div class="font-grid" role="radiogroup" aria-labelledby="fl-${k}">${list.map((f) => `<button type="button" class="font-opt ${f === d.fonts[k] ? 'on' : ''}" role="radio" aria-checked="${f === d.fonts[k]}" data-font="${k}" data-f="${esc(f)}">
         <span class="fs" style="font-family:'${esc(f)}',serif">${esc(sample[k])}</span><span class="fn">${esc(f)}${FONT_INFO[f] ? ` · ${esc(FONT_INFO[f])}` : ''}</span></button>`).join('')}</div>`;
-    const seg = (k, opts) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${k}" value="${v}" ${String(d[k] ?? (k === 'artVersion' ? 3 : '')) === v ? 'checked' : ''} data-seg="${k}">${l}</label>`).join('')}</div>`;
+    const seg = (k, opts) => `<div class="seg" role="radiogroup">${opts.map(([v, l]) => `<label><input type="radio" name="${k}" value="${v}" ${String(d[k] ?? (k === 'artVersion' ? 4 : '')) === v ? 'checked' : ''} data-seg="${k}">${l}</label>`).join('')}</div>`;
     body.innerHTML = `
       <div class="card stack"><h2>Fonts</h2>
         <div class="field"><span class="lbl">Fonts that go well together</span>
@@ -1670,7 +1670,7 @@
         <div class="field"><span class="lbl">Border style</span>${seg('border', [['none', 'None'], ['thin', 'Thin'], ['double', 'Double'], ['ornate', 'Ornate']])}</div>
         <div class="field"><span class="lbl">Photo shape</span>${seg('photoShape', [['arch', 'Arch'], ['circle', 'Circle'], ['rounded', 'Rounded'], ['square', 'Square']])}</div>
         <div class="field"><span class="lbl">Animations</span>${seg('animation', [['none', 'None'], ['gentle', 'Gentle'], ['lively', 'Lively']])}</div>
-        ${window.IXV4 && IXV4.is(inv.theme) ? `<div class="field"><span class="lbl">Artwork</span>${seg('artVersion', [['4', 'Painted (InviteX 4.0)'], ['3', 'Classic']])}<span class="tiny muted">Painted artwork is new in InviteX 4.0. Invitations published before it keep the classic artwork until you switch here.</span></div>` : ''}
+        ${window.IXV4 && IXV4.is(inv.theme) ? `<div class="field"><span class="lbl">Artwork</span>${seg('artVersion', [['4', 'Painted (InviteX 4.0)'], ['3', 'Classic']])}<span class="tiny muted">Painted artwork is new in InviteX 4.0. Choose Classic to keep the earlier artwork.</span></div>` : ''}
         <div class="field"><span class="lbl">Spacing</span>${seg('spacing', [['compact', 'Compact'], ['comfortable', 'Comfortable'], ['airy', 'Airy']])}</div>
         <label class="check"><input type="checkbox" data-k="design.decorations"> Show decorative illustrations (flowers, mountains, mandalas…)</label>
         <label class="check"><input type="checkbox" data-k="design.musicAutoplay"> Start background music when the guest opens the invitation</label>

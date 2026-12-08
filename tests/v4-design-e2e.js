@@ -253,7 +253,7 @@ async function pixelContrast(p, sel) {
       await show(p, { id, words: WORDS, events: evs1, couple: /^cc-/.test(id) }); await p.waitForSelector('#openBtn');
       const painted = await p.evaluate(() => !!document.querySelector('.v4-opener'));
       const noVersion = await p.evaluate((id) => { const inv = IX.model.newInvitation('wedding', id); delete inv.design.artVersion; return IXV4.active(inv); }, id);
-      ok(`${id}: classic artwork without 4.0, painted artwork with it, older invitations unchanged`, classic && painted && !noVersion);
+      ok(`${id}: Classic keeps the old artwork, 4.0 and older invitations (no version) show the painting`, classic && painted && noVersion);
     }
     await ctx.close();
   }
