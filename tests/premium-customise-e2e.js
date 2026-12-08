@@ -19,6 +19,10 @@ const ok = (t, c, n = '') => { res.push(!!c); console.log((c ? 'PASS ' : 'FAIL '
 const stub = (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: "window.INVITEX_CONFIG={ENV:'staging',SUPABASE_URL:'',SUPABASE_ANON_KEY:'',DEFAULT_TIMEZONE:'Asia/Kolkata'};" });
 const PHONE = pw.devices[BROWSER === 'webkit' ? 'iPhone 13' : 'Pixel 7'];
 const ACCENT = '#1f8a70', ACCENT_RGB = 'rgb(31, 138, 112)';
+// InviteX 4.0: names use the host's accent, darkened or lightened only as far as needed to read at
+// 4.5:1 (--accent-text). So the names must show that colour, and it must keep the chosen colour's hue.
+const hue = (rgb) => { const [r, g, b] = rgb.match(/\d+/g).map((v) => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
+const chosenColour = (colour, want) => !!colour && colour === want && Math.abs(hue(colour) - hue(ACCENT_RGB)) < 12;
 const WORDS = { title: 'Zara & Kabir', subtitle: 'Request the pleasure of your company', familyName: 'With love from both families', message: 'Join us for dinner, music and dancing under the stars.' };
 
 // contrast of two css colours, in the page
@@ -117,9 +121,9 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
     await g.click('#openBtn'); await g.waitForTimeout(250); await g.locator('.ix-op-skip').click({ force: true }); await g.waitForSelector('#opener', { state: 'detached' });
     await g.waitForTimeout(400);
     const card = await g.evaluate((fn) => { const C = eval(fn); const t = document.querySelector('#sec-opening .ix-title'), img = document.querySelector('.ix-hero-photo img'), cs = getComputedStyle(t);
-      return { title: t.textContent.trim(), font: cs.fontFamily, colour: cs.color, bg: getComputedStyle(document.body).backgroundColor, text: getComputedStyle(document.body).color,
+      return { title: t.textContent.trim(), font: cs.fontFamily, colour: cs.color, want: (() => { const d = document.createElement('i'); d.style.color = 'var(--accent-text)'; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; })(), titleC: C(cs.color, getComputedStyle(document.body).backgroundColor), bg: getComputedStyle(document.body).backgroundColor, text: getComputedStyle(document.body).color,
         textC: C(getComputedStyle(document.body).color, getComputedStyle(document.body).backgroundColor), img: !!img && img.complete && img.naturalWidth > 0, sub: (document.querySelector('.ix-sub') || {}).textContent || '' }; }, CONTRAST_FN);
-    ok('guest card: names in the chosen font and accent colour', card.title === WORDS.title && /^"?Pacifico/.test(card.font) && card.colour === ACCENT_RGB, JSON.stringify(card));
+    ok('guest card: names in the chosen font and accent colour', card.title === WORDS.title && /^"?Pacifico/.test(card.font) && chosenColour(card.colour, card.want) && card.titleC >= 4.5, JSON.stringify(card));
     ok('guest card: the uploaded photo, the new wording and background', card.img && card.sub === WORDS.subtitle && card.bg === 'rgb(253, 246, 227)');
     ok('guest card: words stay readable on the new background (4.5:1)', card.textC >= 4.5, card.textC.toFixed(1));
     await g.screenshot({ path: `${OUT}/6-guest-card.png` });
@@ -161,7 +165,7 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
           const bg = getComputedStyle(document.body).backgroundColor, root = getComputedStyle(document.documentElement);
           // the softer text colour, measured on a real element that uses it
           const small = q('main .ix-small, main .ix-muted, main .ix-kicker');
-          return { title: t && t.textContent.trim(), tFont: t && getComputedStyle(t).fontFamily, tColour: t && getComputedStyle(t).color, h2Font: h2 && getComputedStyle(h2).fontFamily,
+          return { title: t && t.textContent.trim(), tFont: t && getComputedStyle(t).fontFamily, tColour: t && getComputedStyle(t).color, want: (() => { const d = document.createElement('i'); d.style.color = 'var(--accent-text)'; document.body.append(d); const v = getComputedStyle(d).color; d.remove(); return v; })(), h2Font: h2 && getComputedStyle(h2).fontFamily,
             bodyFont: getComputedStyle(document.body).fontFamily, msg: !!msg && msg.innerText.includes('dinner, music and dancing'), img: !!img && img.complete && img.naturalWidth > 0,
             bg, textC: C(getComputedStyle(document.body).color, bg), mutedC: C(root.getPropertyValue('--muted').trim().startsWith('#') ? (() => { const d = document.createElement('i'); d.style.color = root.getPropertyValue('--muted'); document.body.appendChild(d); const v = getComputedStyle(d).color; d.remove(); return v; })() : getComputedStyle(small || document.body).color, bg),
             wide: document.documentElement.scrollWidth > innerWidth + 1 }; }, CONTRAST_FN);
@@ -174,7 +178,7 @@ const CONTRAST_FN = `(a, b) => { const rgb = (c) => { const m = String(c).match(
         if (!/^"?Pacifico/.test(c.tFont || '')) bad.push('names font: ' + c.tFont);
         if (!/^"?Merriweather/.test(c.h2Font || '')) bad.push('heading font: ' + c.h2Font);
         if (!/^"?Nunito/.test(c.bodyFont)) bad.push('body font: ' + c.bodyFont);
-        if (colours.accentColor && c.tColour !== ACCENT_RGB) bad.push('names colour: ' + c.tColour);
+        if (colours.accentColor && !chosenColour(c.tColour, c.want)) bad.push('names colour: ' + c.tColour);
         if (!c.msg) bad.push('message wording missing');
         if (!c.img) bad.push('photo not shown');
         if (c.bg !== want) bad.push('background: ' + c.bg);
