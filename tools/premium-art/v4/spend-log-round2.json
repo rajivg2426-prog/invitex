@@ -1,0 +1,397 @@
+{
+ "capUSD": 1,
+ "round": "2",
+ "approved": "2026-12-08 by owner (decision card)",
+ "calls": [
+  {
+   "at": "2026-12-08T05:32:47.235Z",
+   "name": "dance-couple",
+   "quality": "medium",
+   "model": "gpt-image-2.5-sunburst",
+   "n": 2,
+   "files": [
+    "dance-couple-medium-0-1796707967226.png",
+    "dance-couple-medium-1-1796707967231.png"
+   ],
+   "usage": {
+    "input_tokens": 322,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 322
+    },
+    "output_tokens": 686,
+    "output_tokens_details": {
+     "image_tokens": 686,
+     "text_tokens": 0
+    },
+    "total_tokens": 1008
+   },
+   "usd": 0.0222,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:49.003Z",
+   "name": "midnight-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "midnight-scene-medium-0-1796707968997.png",
+    "midnight-scene-medium-1-1796707969000.png"
+   ],
+   "usage": {
+    "input_tokens": 312,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 312
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2576
+   },
+   "usd": 0.0695,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:50.813Z",
+   "name": "lavender-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "lavender-scene-medium-0-1796707970807.png",
+    "lavender-scene-medium-1-1796707970811.png"
+   ],
+   "usage": {
+    "input_tokens": 300,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 300
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2564
+   },
+   "usd": 0.0694,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:51.334Z",
+   "name": "scooter-couple",
+   "quality": "medium",
+   "model": "gpt-image-2.5-sunburst",
+   "n": 2,
+   "files": [
+    "scooter-couple-medium-0-1796707971329.png",
+    "scooter-couple-medium-1-1796707971332.png"
+   ],
+   "usage": {
+    "input_tokens": 336,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 336
+    },
+    "output_tokens": 686,
+    "output_tokens_details": {
+     "image_tokens": 686,
+     "text_tokens": 0
+    },
+    "total_tokens": 1022
+   },
+   "usd": 0.0223,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:51.850Z",
+   "name": "sacred-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "sacred-scene-medium-0-1796707971845.png",
+    "sacred-scene-medium-1-1796707971848.png"
+   ],
+   "usage": {
+    "input_tokens": 318,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 318
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2582
+   },
+   "usd": 0.0695,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:52.537Z",
+   "name": "palace-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "palace-scene-medium-0-1796707972533.png",
+    "palace-scene-medium-1-1796707972535.png"
+   ],
+   "usage": {
+    "input_tokens": 340,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 340
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2604
+   },
+   "usd": 0.0696,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:53.276Z",
+   "name": "alpine-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "alpine-scene-medium-0-1796707973272.png",
+    "alpine-scene-medium-1-1796707973274.png"
+   ],
+   "usage": {
+    "input_tokens": 350,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 350
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2614
+   },
+   "usd": 0.0697,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:54.160Z",
+   "name": "rose-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "rose-scene-medium-0-1796707974154.png",
+    "rose-scene-medium-1-1796707974156.png"
+   ],
+   "usage": {
+    "input_tokens": 332,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 332
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2596
+   },
+   "usd": 0.0696,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:54.257Z",
+   "name": "marigold-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "marigold-scene-medium-0-1796707974253.png",
+    "marigold-scene-medium-1-1796707974255.png"
+   ],
+   "usage": {
+    "input_tokens": 358,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 358
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2622
+   },
+   "usd": 0.0697,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:54.318Z",
+   "name": "ghar-couple",
+   "quality": "medium",
+   "model": "gpt-image-2.5-sunburst",
+   "n": 2,
+   "files": [
+    "ghar-couple-medium-0-1796707974312.png",
+    "ghar-couple-medium-1-1796707974315.png"
+   ],
+   "usage": {
+    "input_tokens": 302,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 302
+    },
+    "output_tokens": 686,
+    "output_tokens_details": {
+     "image_tokens": 686,
+     "text_tokens": 0
+    },
+    "total_tokens": 988
+   },
+   "usd": 0.0221,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:32:57.157Z",
+   "name": "emerald-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "emerald-scene-medium-0-1796707977153.png",
+    "emerald-scene-medium-1-1796707977155.png"
+   ],
+   "usage": {
+    "input_tokens": 308,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 308
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2572
+   },
+   "usd": 0.0695,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:33:16.617Z",
+   "name": "stellar-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "stellar-scene-medium-0-1796707996611.png",
+    "stellar-scene-medium-1-1796707996615.png"
+   ],
+   "usage": {
+    "input_tokens": 292,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 292
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2556
+   },
+   "usd": 0.0694,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:33:22.199Z",
+   "name": "scooter-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "scooter-scene-medium-0-1796708002191.png",
+    "scooter-scene-medium-1-1796708002196.png"
+   ],
+   "usage": {
+    "input_tokens": 334,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 334
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2598
+   },
+   "usd": 0.0696,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:33:23.121Z",
+   "name": "dance-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "dance-scene-medium-0-1796708003115.png",
+    "dance-scene-medium-1-1796708003118.png"
+   ],
+   "usage": {
+    "input_tokens": 354,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 354
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2618
+   },
+   "usd": 0.0697,
+   "priced": "from usage"
+  },
+  {
+   "at": "2026-12-08T05:33:24.231Z",
+   "name": "ghar-scene",
+   "quality": "medium",
+   "model": "gpt-image-2.6-sunburst",
+   "n": 2,
+   "files": [
+    "ghar-scene-medium-0-1796708004224.png",
+    "ghar-scene-medium-1-1796708004228.png"
+   ],
+   "usage": {
+    "input_tokens": 372,
+    "input_tokens_details": {
+     "image_tokens": 0,
+     "text_tokens": 372
+    },
+    "output_tokens": 2264,
+    "output_tokens_details": {
+     "image_tokens": 2264,
+     "text_tokens": 0
+    },
+    "total_tokens": 2636
+   },
+   "usd": 0.0698,
+   "priced": "from usage"
+  }
+ ]
+}

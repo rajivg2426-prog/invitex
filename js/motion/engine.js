@@ -247,6 +247,7 @@
       <div class="ix-op-center pm-cta">
         ${o.greet || ''}
         <p class="pm-kicker">${esc(o.kicker || '')}</p>
+        ${o.facts || ''}
         <button type="button" class="ix-btn ix-btn-primary ix-op-btn" id="openBtn">${esc(o.openLabel || 'Open invitation')}</button>
         <p class="ix-op-hint">${esc(o.hint || '')}</p>
       </div></div>`;

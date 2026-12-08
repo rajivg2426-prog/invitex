@@ -669,7 +669,8 @@ details.more-details[open]>summary,details.more-options[open]>summary{margin-bot
 .design-tile .dp-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.65em; font-size: 11.5px; line-height: 1.35; }
 .dp-badge { top: .75rem; left: .75rem; }
 .dp-card-actions { display: flex; align-items: center; gap: .3rem; padding: .3rem .25rem .2rem; border-top: 1px solid #f1ecef; }
-.dp-card-actions .dp-preview-btn { flex: 1; min-height: 36px; justify-content: center; }
+.dp-card-actions .dp-preview-btn { flex: 1; min-height: 36px; justify-content: center; gap: .3rem; }
+.dp-eye { flex: none; }
 .dp-card-actions .dp-fav { position: static; flex: none; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 19px; }
 .dp-card-actions .dp-fav.on { color: var(--plum2); background: #fbf4f8; border-color: #e7d4df; }
 .dp-card-actions .dp-cmp { flex: none; font-size: 11.5px; }
@@ -1386,3 +1387,16 @@ main:has(.ax) { max-width: 1400px; }
 .rr-style img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 8px; display: block; }
 .rr-style.on { border-color: var(--accent, #8e1b2b); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #8e1b2b) 25%, transparent); font-weight: 600; }
 .rr-style:focus-visible { outline: 3px solid var(--accent, #8e1b2b); outline-offset: 2px; }
+
+/* InviteX 4.0 painted gallery tiles (js/motion/v4.js tileHTML): the painting with the names in its calm area */
+.v4-tile { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 10px; container-type: inline-size; background: #eee; isolation: isolate; }
+.v4-tile-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.v4-tile-fg { position: absolute; left: 50%; bottom: 1%; transform: translateX(-50%); width: auto; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(40, 10, 10, .22)); }
+.v4-tile-words { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2cqw; text-align: center; }
+.v4-tile-words small { font: 600 4.2cqw/1.2 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+.v4-tile-words b { font: 400 11cqw/1.05 var(--f-script, 'Great Vibes'), 'Cormorant Garamond', serif; color: var(--ink); overflow-wrap: anywhere; }
+.v4-tile.v4-scrim-soft .v4-tile-words::before, .v4-tile.v4-scrim-dark .v4-tile-words::before, .v4-tile.v4-scrim-glass .v4-tile-words::before { content: ''; position: absolute; inset: -6% -8%; z-index: -1; }
+.v4-tile.v4-scrim-soft .v4-tile-words::before { background: radial-gradient(closest-side, rgba(255, 246, 236, .85), rgba(255, 246, 236, .5) 65%, rgba(255, 246, 236, 0)); }
+.v4-tile.v4-scrim-glass .v4-tile-words::before { inset: -2% 0; border-radius: 6cqw; background: rgba(255, 248, 252, .66); }
+.v4-tile.v4-scrim-dark .v4-tile-words::before { background: radial-gradient(closest-side, rgba(8, 14, 32, .66), rgba(8, 14, 32, .3) 70%, rgba(8, 14, 32, 0)); }
+.v4-tile.v4-k-candy-celebration .v4-tile-words b, .v4-tile.v4-k-executive-reveal .v4-tile-words b, .v4-tile.v4-k-stellar-launch .v4-tile-words b { font: 700 9.5cqw/1.05 var(--f-head, system-ui), sans-serif; }

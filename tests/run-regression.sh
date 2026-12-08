@@ -85,6 +85,12 @@ case $GROUP in
     run "premium-customise-e2e.js ($BROWSER: gallery search; photo, colour, font, wording on all 12 designs)" node tests/premium-customise-e2e.js "tests/e2e-output/premium-customise-$BROWSER"
     run "premium-designs-e2e.js ($BROWSER, phone)" env DEVICE=phone node tests/premium-designs-e2e.js "tests/e2e-output/premium-$BROWSER-phone"
     run "premium-designs-e2e.js ($BROWSER, desktop)" env DEVICE=desktop SHOTS=0 node tests/premium-designs-e2e.js "tests/e2e-output/premium-$BROWSER-desktop"
+    # InviteX 4.0: all 16 templates at 320/360/390/430/1366 px, every palette, long names, hi/pa, photo, calm and reduced motion, versions
+    run "v4-design-e2e.js ($BROWSER, 16 templates, 320-1366 px)" node tests/v4-design-e2e.js "tests/e2e-output/v4-design-$BROWSER"
+    ;;
+  firefox)
+    # Firefox: the guest page design suite (the full browser suite was written for Chromium and WebKit)
+    run "v4-design-e2e.js (firefox, 16 templates, 320-1366 px)" env BROWSER=firefox node tests/v4-design-e2e.js "tests/e2e-output/v4-design-firefox"
     ;;
 esac
 echo "" >> "$SUMMARY"

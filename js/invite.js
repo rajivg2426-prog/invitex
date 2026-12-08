@@ -133,11 +133,13 @@
     const set = (k, v) => root.style.setProperty(k, v);
     set('--bg', p.bg); set('--bg2', p.bg2); set('--surface', p.surface); set('--text', p.text); set('--muted', p.muted);
     set('--accent', p.accent); set('--accent2', p.accent2); set('--gold', p.gold || p.accent); set('--on-accent', p.onAccent || '#fff');
+    // InviteX 4.0: text-only accent shades that read at 4.5:1 (artwork keeps the original colours)
+    if (window.IXDS) Object.entries(IXDS.tokens(p)).forEach(([k, v]) => set(k, v));
     set('--f-script', IXT.fontStack(d.fonts.script, 'script')); set('--f-head', IXT.fontStack(d.fonts.head, 'head')); set('--f-body', IXT.fontStack(d.fonts.body, 'body'));
     set('--scale', d.fontScale || 1);
     set('--gap', { compact: '2.2rem', comfortable: '3.4rem', airy: '4.8rem' }[d.spacing] || '3.4rem');
     const b = document.body;
-    b.className = ['ix-guest', 'layout-' + (inv.layout || 'portrait'), 'border-' + (d.border || 'thin'), 'anim-' + (d.animation || 'gentle'), 'shape-' + (d.photoShape || 'rounded'), 'motif-' + IXT.THEMES[inv.theme]?.motif, isPreview ? 'is-preview' : '', isPrint ? 'is-print' : '', 'lang-' + S.lang].concat(window.IXMotion ? IXMotion.bodyClasses(inv.theme) : []).join(' ');
+    b.className = ['ix-guest', 'layout-' + (inv.layout || 'portrait'), 'border-' + (d.border || 'thin'), 'anim-' + (d.animation || 'gentle'), 'shape-' + (d.photoShape || 'rounded'), 'motif-' + IXT.THEMES[inv.theme]?.motif, isPreview ? 'is-preview' : '', isPrint ? 'is-print' : '', 'lang-' + S.lang].concat(window.IXMotion ? IXMotion.bodyClasses(inv.theme) : []).concat(window.IXV4 && IXV4.active(inv) ? ['v4-design', 'v4-d-' + inv.theme] : []).join(' ');
     document.querySelector('meta[name=theme-color]').setAttribute('content', p.bg);
     document.documentElement.lang = S.lang;
   }
@@ -208,11 +210,14 @@
       ${S.opened || !inv.design.sections.opening || isPrint ? '' : openerOverlay(inv)}
       <div class="ix-lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer"></div>`;
     wire(ctx);
+    if (window.IXV4 && IXV4.active(inv)) IXV4.warm(inv.theme);
     // Premium designs: a light ambient layer (petals, sparkles, snow…) behind the card.
     if (window.IXMotion) {
-      const key = [inv.theme, inv.paletteIndex, inv.design.animation, isPrint].join('|');
-      if (S.ambKey !== key) { S.ambKey = key; if (S.ambStop) S.ambStop(); S.ambStop = IXMotion.ambient(document.body, inv.theme, pal, { off: isPrint || inv.design.animation === 'none' }); }
+      const key = [inv.theme, inv.paletteIndex, inv.design.animation, isPrint, !!(window.IXV4 && IXV4.active(inv))].join('|');
+      if (S.ambKey !== key) { S.ambKey = key; if (S.ambStop) S.ambStop(); S.ambStop = IXMotion.ambient(document.body, inv.theme, pal, { off: isPrint || inv.design.animation === 'none' || !!(window.IXV4 && IXV4.active(inv)) }); }
     }
+    // InviteX 4.0: decorative loops stop after 8 s, or once the guest scrolls past the opening screen
+    if (window.IXDS && !isPrint) IXDS.calm();
     if (keepScroll) window.scrollTo(0, scrollY);
     if (isPrint) setTimeout(() => window.print(), 900);
   }
@@ -259,12 +264,25 @@
     fab.onclick = (e) => { e.preventDefault(); box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); setTimeout(() => box.querySelector('.ix-yes, #changeBtn')?.focus({ preventScroll: true }), 500); };
   }
 
+  // What the guest sees before tapping Open: names, the date and the place (audit 8 Dec 2026, item 4).
+  function closedFacts(inv) {
+    const ev = firstEvent(inv), tz = inv.timezone;
+    const names = M.txt(inv, S.lang, 'title') || '';
+    const when = ev && ev.date ? IX.fmtDate(ev.date, tz, S.lang, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz || 'Asia/Kolkata' }) : '';
+    const place = ev ? [ev.venue, ev.city].filter(Boolean).join(', ') : '';
+    return { names, when, place };
+  }
+  const closedFactsHTML = (f) => `${f.names ? `<p class="ix-op-names">${esc(f.names)}</p>` : ''}${f.when || f.place ? `<p class="ix-op-facts">${f.when ? `<span>${esc(f.when)}</span>` : ''}${f.place ? `<span>${esc(f.place)}</span>` : ''}</p>` : ''}`;
   function openerOverlay(inv) {
     const th = IXT.THEMES[inv.theme] || {};
     const greet = S.guest ? `<p class="ix-op-greet">${esc(t('dear'))} ${esc(S.guest.name)},</p>` : '';
+    const facts = closedFacts(inv);
+    if (window.IXV4 && IXV4.active(inv)) {
+      return IXV4.openerHTML(inv.theme, { palette: M.palette(inv), lang: S.lang, kicker: M.txt(inv, S.lang, 'familyName'), facts: closedFactsHTML(facts), greet, openLabel: t('openInvite'), hint: t('tapToOpen'), photo: url(inv.media.cover) });
+    }
     // Premium animated designs: the Motion Engine draws the design's own opening scene.
     if (window.IXMotion && IXMotion.isPremium(inv.theme)) {
-      return IXMotion.openerHTML(inv.theme, { palette: M.palette(inv), title: M.txt(inv, S.lang, 'title') || 'Invitation', kicker: M.txt(inv, S.lang, 'familyName'), greet, openLabel: t('openInvite'), hint: t('tapToOpen'), ambient: inv.design.animation !== 'none' });
+      return IXMotion.openerHTML(inv.theme, { palette: M.palette(inv), title: M.txt(inv, S.lang, 'title') || 'Invitation', kicker: M.txt(inv, S.lang, 'familyName'), facts: closedFactsHTML(facts), greet, openLabel: t('openInvite'), hint: t('tapToOpen'), ambient: inv.design.animation !== 'none' });
     }
     return `<div class="ix-opener op-${th.opener || 'fade'}" id="opener">
       <div class="ix-op-left" aria-hidden="true"></div><div class="ix-op-right" aria-hidden="true"></div>
@@ -272,6 +290,7 @@
         ${greet}
         ${th.opener === 'envelope' ? `<div class="ix-motion-envelope" aria-hidden="true"><div class="ix-motion-letter">${esc(M.txt(inv, S.lang, 'title') || 'Invitation')}</div><div class="ix-motion-pocket"></div><div class="ix-motion-flap"></div></div>` : ''}
         <div class="ix-seal" aria-hidden="true">${esc((M.txt(inv, S.lang, 'title') || 'I').trim().charAt(0))}</div>
+        ${closedFactsHTML(facts)}
         <button type="button" class="ix-btn ix-btn-primary ix-op-btn" id="openBtn">${esc(t('openInvite'))}</button>
         <p class="ix-op-hint">${esc(t('tapToOpen'))}</p>
       </div></div>`;
@@ -333,6 +352,39 @@
     return !shown(inv, 'schedule') || !evs.length || (evs.length === 1 && evs[0] === ev);
   };
 
+  /* Quick actions right under the names, date and venue (audit item 3): Reply, Directions and
+   * Contact the host, so no guest has to scroll 4 to 8 screens for them. Contact opens a small
+   * menu with Call and WhatsApp. Each button only shows when it has somewhere to go. */
+  function quickActions(inv) {
+    if (isPrint) return '';
+    const ev = venueEvent(inv), c = inv.contact || {};
+    const reply = inv.settings.rsvpEnabled && shown(inv, 'rsvp');
+    const dir = ev && (ev.venue || ev.address || ev.mapUrl);
+    const tel = IX.normPhone(c.phone || '');
+    const items = [];
+    if (reply) items.push(`<a class="ix-qa ix-qa-reply" href="#sec-rsvp" data-qa="reply">${ICON.check}<span>${esc(t('rsvpNow'))}</span></a>`);
+    if (dir) items.push(`<a class="ix-qa" target="_blank" rel="noopener" href="${isPreview ? '#' : esc(IX.mapsDirectionsUrl(ev))}" data-qa="directions">${ICON.pin}<span>${esc(t('qaDirections'))}</span></a>`);
+    if (tel) items.push(`<details class="ix-qa-menu" data-qa="contact"><summary class="ix-qa">${ICON.phone}<span>${esc(t('qaContact'))}</span></summary>
+      <div class="ix-qa-pop" role="group" aria-label="${esc(t('qaContact'))}${c.name ? ': ' + esc(c.name) : ''}">${c.name ? `<p class="ix-small">${esc(c.name)}</p>` : ''}
+        <a class="ix-chip" href="tel:+${esc(tel)}">${ICON.phone}${esc(t('call'))}</a><a class="ix-chip" target="_blank" rel="noopener" href="${esc(IX.whatsappUrl('', c.phone))}">${ICON.chat}WhatsApp</a></div></details>`);
+    return items.length ? `<nav class="ix-quick n${items.length}" aria-label="${esc(t('qaLabel'))}">${items.join('')}</nav>` : '';
+  }
+  // Adds the quick actions to the end of an opening section drawn by a design module (picture cards, calligraphy).
+  const withQuick = (html, inv) => html.replace(/(<a [^>]*class="ix-scroll"[\s\S]*?<\/a>)?\s*<\/section>\s*$/, (m, arrow) => `${quickActions(inv)}${arrow || ''}</section>`);
+
+  const v4Date = (ev, tz) => {
+    const d = IX.zonedToUtc(ev.date, ev.start || '12:00', tz);
+    const f = (kind) => (IX.dateBit ? IX.dateBit(d, S.lang, tz, kind) : new Intl.DateTimeFormat(IX.locale(S.lang), { [kind]: kind === 'month' ? 'long' : kind === 'weekday' ? 'long' : 'numeric', timeZone: tz }).format(d));
+    return `<span class="v4-wd">${esc(f('weekday'))}</span><span class="v4-dm"><b>${esc(f('day'))}</b> ${esc(f('month'))} ${esc(f('year'))}</span>${ev.start ? `<span class="v4-tm">${esc(IX.fmtTime(ev.date, ev.start, tz, S.lang))}</span>` : ''}`;
+  };
+  /* One calendar control instead of three links per event (audit item 7): "Add to calendar"
+   * opens Google Calendar for each event, and one phone/Apple/Outlook file with every event. */
+  function calendarMenu(inv, evs, link) {
+    if (isPrint || !evs.length) return '';
+    const g = evs.map((ev) => `<a class="ix-chip" target="_blank" rel="noopener" href="${esc(IX.googleCalendarUrl(inv, ev, link))}">${esc(t('googleCal'))}${evs.length > 1 ? ' · ' + esc(ev.name || IX.fmtDate(ev.date, inv.timezone, S.lang)) : ''}</a>`).join('');
+    return `<details class="ix-calmenu"><summary class="ix-btn ix-btn-ghost" id="gcalBtn">${ICON.cal}${esc(t('addCalendar'))}${evs.length > 1 ? ` · ${evs.length}` : ''}</summary>
+      <div class="ix-calmenu-pop"><button type="button" class="ix-chip" data-ics="${evs.length > 1 ? 'all' : esc(evs[0].id)}">${ICON.down}${esc(t('icsFile'))}${evs.length > 1 ? ` · ${esc(t('allEvents'))}` : ''}</button>${g}</div></details>`;
+  }
   const SECTIONS = {
     opening(ctx) {
       const { inv, motif } = ctx;
@@ -348,8 +400,8 @@
         return `<div class="ix-datebar"><span>${esc(f('weekday'))}</span><span class="ix-datebig"><small>${esc(f('month'))}</small><b>${esc(f('day'))}</b><small>${esc(f('year'))}</small></span><span>${esc(ev.start ? IX.fmtTime(ev.date, ev.start, tz, S.lang) : '')}</span></div>`;
       })() : '';
       const mk = inv.design && inv.design.market && inv.design.market.image ? inv.design.market : null;
-      if (mk) return marketCard(ctx, mk, ev);
-      if (S.callig) return `<section class="ix-hero ix-callig" id="sec-opening" aria-label="${esc(ctx.title)}"><div class="ix-callig-card">${S.callig.svg}</div>${isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`}</section>`;
+      if (mk) return withQuick(marketCard(ctx, mk, ev), inv);
+      if (S.callig) return withQuick(`<section class="ix-hero ix-callig" id="sec-opening" aria-label="${esc(ctx.title)}"><div class="ix-callig-card">${S.callig.svg}</div>${isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`}</section>`, inv);
       // Premium artistic templates (InviteX 3.2): layered illustrated scene, words stay editable text
       if (window.IXHeritage && IXHeritage.is(inv.theme)) {
         return IXHeritage.heroHTML({
@@ -360,7 +412,20 @@
           greet: S.guest ? `<p class="ix-greet">${esc(t('dear'))} ${esc(S.guest.name)},</p>` : '',
           details: `${host || isPreview ? `<p class="ix-kicker"${ed('familyName')}>${esc(host)}</p>` : ''}${dateBlock}
             ${ev && ev.venue ? `<p class="ix-hero-venue">${esc(ev.venue)}${ev.city ? `<br><small>${esc(ev.city)}</small>` : ''}</p>` : ''}
-            ${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}`,
+            ${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}
+            ${quickActions(inv)}`,
+          scroll: isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`,
+        });
+      }
+      // InviteX 4.0 painted templates (js/motion/v4.js): text-free artwork layers, all words live text
+      if (window.IXV4 && IXV4.active(inv)) {
+        return IXV4.heroHTML({
+          themeId: inv.theme, palette: ctx.pal, lang: S.lang, photo: cover,
+          title: isPreview ? M.txt(inv, S.lang, 'title') : ctx.title, edTitle: ed('title'),
+          kicker: host, edKicker: ed('familyName'), sub, edSub: ed('subtitle'), preview: isPreview,
+          greet: S.guest ? `<p class="ix-greet">${esc(t('dear'))} ${esc(S.guest.name)},</p>` : '',
+          date: ev ? v4Date(ev, tz) : '', venue: ev && ev.venue ? `${esc(ev.venue)}${ev.city ? `<small>${esc(ev.city)}</small>` : ''}` : '',
+          after: `${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}${quickActions(inv)}`,
           scroll: isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`,
         });
       }
@@ -376,7 +441,8 @@
           greet: S.guest ? `<p class="ix-greet">${esc(t('dear'))} ${esc(S.guest.name)},</p>` : '',
           details: `${host || isPreview ? `<p class="ix-kicker"${ed('familyName')}>${esc(host)}</p>` : ''}${dateBlock}
             ${ev && ev.venue ? `<p class="ix-hero-venue">${esc(ev.venue)}${ev.city ? `<br><small>${esc(ev.city)}</small>` : ''}</p>` : ''}
-            ${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}`,
+            ${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}
+            ${quickActions(inv)}`,
           scroll: isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`,
         });
       }
@@ -393,6 +459,7 @@
           ${dateBlock}
           ${ev && ev.venue ? `<p class="ix-hero-venue">${esc(ev.venue)}${ev.city ? `<br><small>${esc(ev.city)}</small>` : ''}</p>` : ''}
           ${url(inv.media.voice) && !isPrint ? `<button type="button" class="ix-btn ix-btn-ghost ix-voice-btn" data-voice>▶ ${esc(t('playVoice'))}</button>` : ''}
+          ${quickActions(inv)}
         </div>
         ${decoB(ctx)}
         ${isPrint ? '' : `<a href="#sec-${firstSec(inv)}" class="ix-scroll" aria-label="Scroll down"><span aria-hidden="true">⌄</span></a>`}
@@ -450,14 +517,12 @@
               ${ev.venue || ev.address ? `<p class="ix-where">${ICON.pin}${esc(IX.venueText(ev))}</p>` : ''}
               ${ev.dressCode ? `<p class="ix-small">${esc(t('dressCode'))}: ${esc(ev.dressCode)}</p>` : ''}
               ${ev.notes ? `<p class="ix-small">${esc(ev.notes)}</p>` : ''}
-              ${noLinks || !(ev.date || ev.venue || ev.address || ev.mapUrl) ? '' : `<div class="ix-evlinks">
-                ${ev.date ? `<a class="ix-link" target="_blank" rel="noopener" href="${esc(IX.googleCalendarUrl(inv, ev, link))}">${ICON.cal}<span>${esc(t('saveDate'))}</span></a>` : ''}
-                ${ev.venue || ev.address || ev.mapUrl ? `<a class="ix-link" target="_blank" rel="noopener" href="${esc(IX.mapsDirectionsUrl(ev))}">${ICON.pin}<span>${esc(t('directions'))}</span></a>` : ''}
-                ${ev.date ? `<button type="button" class="ix-link ix-link-sub" data-ics="${esc(ev.id)}" title="${esc(t('icsFile'))}">${esc(t('otherCal'))}</button>` : ''}
+              ${noLinks || !(ev.venue || ev.address || ev.mapUrl) ? '' : `<div class="ix-evlinks">
+                <a class="ix-link" target="_blank" rel="noopener" href="${esc(IX.mapsDirectionsUrl(ev))}">${ICON.pin}<span>${esc(t('directions'))}</span></a>
               </div>`}
             </div></li>`;
         }).join('')}</ol>
-        ${evs.length > 1 && !isPrint ? `<div class="ix-actions center"><button type="button" class="ix-btn ix-btn-ghost" data-ics="all">${ICON.down}${esc(t('addCalendar'))} · ${evs.length}</button></div>` : ''}`);
+        ${noLinks ? '' : calendarMenu(inv, evs.filter((e) => e.date), link)}`);
     },
     venue(ctx) {
       const { inv } = ctx;
@@ -467,9 +532,8 @@
       return sec('venue', `${h2('venue', t('venue'))}${divider(ctx)}
         ${ev.venue ? `<p class="ix-venue-name">${esc(ev.venue)}</p>` : ''}
         ${addr ? `<p class="ix-muted">${esc(addr)}</p>` : ''}
-        ${isPrint || !venueHasButtons(inv) ? '' : `<div class="ix-actions center"><a class="ix-btn ix-btn-primary" id="directionsBtn" target="_blank" rel="noopener" href="${esc(IX.mapsDirectionsUrl(ev))}">${ICON.pin}${esc(t('directions'))}</a>
-        ${ev.date ? `<a class="ix-btn ix-btn-ghost" target="_blank" rel="noopener" id="gcalBtn" href="${esc(IX.googleCalendarUrl(inv, ev, isPreview ? '' : location.href.split('#')[0]))}">${ICON.cal}${esc(t('saveDate'))}</a>` : ''}</div>
-        ${ev.date ? `<p class="ix-venue-ics"><button type="button" class="ix-link ix-link-sub" data-ics="${esc(ev.id)}" title="${esc(t('icsFile'))}">${esc(t('otherCal'))}</button></p>` : ''}`}`, 'ix-card');
+        ${isPrint || !venueHasButtons(inv) ? '' : `<div class="ix-actions center"><a class="ix-btn ix-btn-primary" id="directionsBtn" target="_blank" rel="noopener" href="${esc(IX.mapsDirectionsUrl(ev))}">${ICON.pin}${esc(t('directions'))}</a></div>
+        ${ev.date ? calendarMenu(inv, [ev], isPreview ? '' : location.href.split('#')[0]) : ''}`}`, 'ix-card');
     },
     highlights(ctx) {
       const list = (ctx.inv.highlights || []).filter((h) => h.title);
@@ -826,6 +890,7 @@
         document.querySelector('.ix-page').classList.add('opened');
         if (S.music && inv.design.musicAutoplay && !isPreview) S.music.play().catch(() => {});
         if (isPreview) parent.postMessage({ type: 'ix-preview-opened' }, location.origin);
+        if (window.IXDS) IXDS.calm();
         // Skip: once the opening plays, a tap anywhere on it (or the Skip button, or Esc) shows the card at once.
         let done = false;
         const finish = () => { if (done) return; done = true; document.removeEventListener('keydown', onKey); op.remove(); };
@@ -835,7 +900,8 @@
         sk.type = 'button'; sk.className = 'ix-op-skip'; sk.textContent = t('skip') + ' ›';
         op.appendChild(sk);
         setTimeout(() => { op.addEventListener('click', finish); document.addEventListener('keydown', onKey); }, 50);
-        if (op.classList.contains('op-premium') && window.IXMotion) IXMotion.play(op, { reduced: inv.design.animation === 'none' }).then(finish);
+        if (op.classList.contains('v4-opener') && window.IXV4) IXV4.play(op, { reduced: inv.design.animation === 'none' }).then(finish);
+        else if (op.classList.contains('op-premium') && window.IXMotion) IXMotion.play(op, { reduced: inv.design.animation === 'none' }).then(finish);
         else setTimeout(finish, 1300);
       };
     } else document.body.classList.remove('locked');
@@ -892,6 +958,9 @@
     }
     wireRsvp();
     wireFab();
+    // quick Reply: same behaviour as the floating Reply button
+    document.querySelectorAll('[data-qa="reply"]').forEach((a) => (a.onclick = (e) => { const box = document.getElementById('sec-rsvp'); if (!box) return; e.preventDefault(); box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); setTimeout(() => box.querySelector('.ix-yes, #changeBtn')?.focus({ preventScroll: true }), 500); }));
+    if (isPreview) document.querySelectorAll('[data-qa="directions"]').forEach((a) => (a.onclick = (e) => e.preventDefault()));
     const ux = document.getElementById('ixUpdatedX');
     if (ux) ux.onclick = () => { if (!isPreview) lsSet('ivx-upd-' + slug, inv.lastUpdate.at); document.getElementById('ixUpdated')?.remove(); };
   }

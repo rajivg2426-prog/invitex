@@ -184,7 +184,11 @@ const ok = (t, cond, note = '') => { results.push([t, !!cond, note]); console.lo
   const dir = await mob.getAttribute(dirSel, 'href');
   const [mp] = await Promise.all([ctx.waitForEvent('page'), mob.click(dirSel)]); const mpUrl = mp.url(); await mp.close();
   ok('TEST 8: Directions opens Google Maps with venue', mpUrl.startsWith('https://www.google.com/maps/dir/?api=1&destination=') && decodeURIComponent(dir).includes('The Leela Palace'), mpUrl.slice(0, 110));
-  const gc = await mob.getAttribute('.ix-event a[href*="calendar.google.com"]', 'href');
+  // InviteX 4.0 (audit item 7, requested by the owner): one "Add to calendar" control under the
+  // schedule replaces the three links per event. The same Google Calendar and .ics checks still run.
+  ok('TEST 9a: one calendar control for the schedule, one Directions link per event', (await mob.locator('#sec-schedule .ix-calmenu').count()) === 1 && (await mob.locator('.ix-event a[href*="calendar.google.com"]').count()) === 0);
+  await mob.click('#sec-schedule .ix-calmenu summary');
+  const gc = await mob.getAttribute('#sec-schedule .ix-calmenu a[href*="calendar.google.com"]', 'href');
   const u = new URL(gc);
   ok('TEST 9: Google Calendar link has correct UTC times + timezone', u.searchParams.get('dates') === '20270214T133000Z/20270214T180000Z' && u.searchParams.get('ctz') === 'Asia/Kolkata' && u.searchParams.get('location').includes('Leela'), u.searchParams.get('dates'));
   const [icsDl] = await Promise.all([mob.waitForEvent('download'), mob.click('[data-ics=all]')]);

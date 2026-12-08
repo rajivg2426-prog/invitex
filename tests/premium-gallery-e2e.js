@@ -31,12 +31,10 @@ const stub = (r) => r.fulfill({ status: 200, contentType: 'text/javascript', bod
     ok(`${label}: Opening filter "Envelopes & letters"`, letters.sort().join() === 'cc-scooter,emerald-vows,lavender-letter,rose-envelope', letters.join());
     await p.click('#galClear'); await p.waitForTimeout(300);
     await p.click('[data-gmotion]'); await p.waitForTimeout(300);
-    // live previews loop while on screen
-    const tile = p.locator('[data-pm-mini]').first();
-    await tile.scrollIntoViewIfNeeded();
-    const seen = new Set();
-    for (let i = 0; i < 16; i++) { seen.add(await tile.evaluate((e) => (e.classList.contains('pm-done') ? 'card' : e.classList.contains('opening') ? 'opening' : 'closed'))); await p.waitForTimeout(350); }
-    ok(`${label}: gallery preview loops closed → opening → card`, seen.size === 3, [...seen].join(' → '));
+    // InviteX 4.0: every premium tile shows its painting with the names (never a blank frame)
+    const tiles = await p.evaluate(async () => { const els = [...document.querySelectorAll('.design-tile [data-v4-tile]')]; for (const e of els) { e.scrollIntoView(); const im = e.querySelector('.v4-tile-scene'); if (!im.complete) await new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 4000); }); } scrollTo(0, 0);
+      return { n: els.length, painted: els.filter((e) => { const im = e.querySelector('.v4-tile-scene'); return im.complete && im.naturalWidth > 0; }).length, named: els.filter((e) => /\S/.test(e.querySelector('.v4-tile-words b').textContent)).length }; });
+    ok(`${label}: all 16 premium tiles show their painting with the names`, tiles.n === 16 && tiles.painted === 16 && tiles.named === 16, JSON.stringify(tiles));
     await p.screenshot({ path: `${OUT}/${label}-premium-gallery.png` });
     // choose one: the live preview switches to it
     await p.locator('[data-theme-pick="midnight-gala"]').first().click(); await p.waitForTimeout(1200);
@@ -45,7 +43,7 @@ const stub = (r) => r.fulfill({ status: 200, contentType: 'text/javascript', bod
     ok(`${label}: choosing a premium design saves it and updates the preview`, saved === 'midnight-gala' && (await fr.locator('body').getAttribute('class')).includes('pm-d-midnight-gala'));
     if (label === 'desktop') {
       await p.click('#replayOpen'); await p.waitForTimeout(500);
-      ok('desktop: Play opening shows the premium opening scene in the preview', (await fr.locator('#opener.op-premium.pm-s-curtain').count()) === 1);
+      ok('desktop: Play opening shows the painted opening in the preview', (await fr.locator('#opener.v4-opener[data-v4="midnight-gala"]').count()) === 1);
       await fr.locator('#openBtn').click(); await p.waitForTimeout(3300);
       ok('desktop: …and it opens', (await fr.locator('#opener').count()) === 0);
     }
